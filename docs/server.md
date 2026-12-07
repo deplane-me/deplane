@@ -142,14 +142,29 @@ Only releases count: the GitHub Releases tagged `vX.Y.Z`
 is cut, however much has been merged since; "2 releases behind" counts
 those releases.
 
+A build of main made from the very commit a release's tag points at is
+that release: "Up to date". Main's builds report the next version with
+`-dev` (docs/releasing.md), and the release commit is built before it's
+tagged, so its build says `0.2.0-dev` beside `<run>-<sha>`; the server
+compares that `<sha>` with the commit the latest release's tag points at.
+Only that exact commit counts: a build of main from any other commit
+reporting `0.2.0-dev` once 0.2.0 is out is counted a release behind (it's
+from before the release, unless it was built in the minutes between the
+release's merge and its tag), since telling which side of the tag a commit
+is on would take more of GitHub's requests.
+
 The server never updates itself: it only says. To know, it asks GitHub's
 API for this repository's list of releases a minute after it starts and
-every 6 hours after (an hour after a check that failed), and keeps the
-answer in memory. That request is all that goes: a plain HTTPS request with
-a fixed `User-Agent`, nothing about you, your flights or the server, which
-GitHub sees as it sees any visitor (its address). Offline, or past GitHub's
-60 requests an hour for an address, it keeps its last answer or says it
-couldn't check. `UPDATE_CHECK=off` turns it off; it's off under tests and
+every hour after (whether the last check worked or not), and keeps the
+answer in memory, so a release shows within the hour of coming out. It
+asks with the last answer's ETag, so an unchanged list comes back empty
+(a 304), though without a sign-in GitHub still counts it. A build of main
+that may be the latest release's commit (as above) also asks, once per
+release, which commit its tag points at: one or two more requests. That
+is all that goes: plain HTTPS requests with a fixed `User-Agent`, nothing
+about you, your flights or the server, which GitHub sees as it sees any
+visitor (its address). Offline, or past GitHub's 60 requests an hour for
+an address, it keeps its last answer or says it couldn't check. `UPDATE_CHECK=off` turns it off; it's off under tests and
 CI. The API answers the same as `serverInfo { updates }`, with
 `releasesBehind` (docs/api.md).
 

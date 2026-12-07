@@ -31,7 +31,7 @@ export class ServerRelease {
 
 @ObjectType({
   description:
-    'Added: whether a newer release of the server is out. The server asks GitHub itself, every 6 hours, and only says: it never updates itself (docs/server.md, “Upgrading”).',
+    'Added: whether a newer release of the server is out. The server asks GitHub itself, every hour, and only says: it never updates itself (docs/server.md, “Upgrading”).',
 })
 export class ServerUpdates {
   @Field(() => UpdateStatusEnum)

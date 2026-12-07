@@ -34,6 +34,6 @@ export const SERVER_ENV = {
     .enum(['on', 'off'])
     .optional()
     .describe(
-      'Whether the server asks GitHub every 6 hours for the latest release, to say in Settings and the API when a newer one is out (it never updates itself). Only a plain request for the list of releases goes to GitHub, nothing about you or the server. Unset: on, but off under tests and CI',
+      'Whether the server asks GitHub every hour for the latest release, to say in Settings and the API when a newer one is out (it never updates itself). Only plain requests for the list of releases (and which commit a release’s tag is) go to GitHub, nothing about you or the server. Unset: on, but off under tests and CI',
     ),
 };

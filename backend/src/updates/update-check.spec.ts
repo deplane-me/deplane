@@ -1,20 +1,6 @@
-import {
-  type CheckState,
-  type Fetcher,
-  RELEASES_URL,
-  releasesBehind,
-  UpdateCheck,
-  updatesOf,
-} from './update-check.js';
-
-const release = (tag: string, published = '2026-12-07T03:17:33Z', extra = {}) => ({
-  tag_name: tag,
-  html_url: `https://github.com/deplane-me/deplane/releases/tag/${tag}`,
-  draft: false,
-  prerelease: false,
-  published_at: published,
-  ...extra,
-});
+import { fakeFetch, json, release, T0, T1 } from './github.fixture.js';
+import { type CheckState, RELEASES_URL, UpdateCheck, updatesOf } from './update-check.js';
+import { releasesBehind } from './versions.js';
 
 /** GitHub's answer as it comes: newest first, the Mac app's among the server's. */
 const RELEASES = [
@@ -26,28 +12,6 @@ const RELEASES = [
   release('mac-0.1.0-202612062221', '2026-12-07T03:27:15Z'),
   release('v0.1.0'),
 ];
-
-/** A fetch that answers each call with the next of `answers`, and keeps what it was asked. */
-function fakeFetch(...answers: (Response | Error)[]) {
-  const asked: { url: string; headers: Record<string, string> }[] = [];
-  const fetcher: Fetcher = (url, init) => {
-    // The checker's headers are a plain object.
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-    asked.push({ url, headers: init.headers as Record<string, string> });
-    const answer = answers.shift() ?? new Error('no more answers');
-    return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer);
-  };
-  return { fetcher, asked };
-}
-
-const json = (body: unknown, headers: Record<string, string> = {}) =>
-  new Response(JSON.stringify(body), {
-    status: 200,
-    headers: { 'content-type': 'application/json', ...headers },
-  });
-
-const T0 = new Date('2026-12-21T12:00:00Z');
-const T1 = new Date('2026-12-21T18:00:00Z');
 
 describe('UpdateCheck', () => {
   it('finds the newest published vX.Y.Z, never the Mac app’s, a draft or a pre-release', async () => {
@@ -61,6 +25,7 @@ describe('UpdateCheck', () => {
       },
       // The server's published releases only, in GitHub's order.
       versions: ['0.2.0', '0.1.1', '0.1.0'],
+      tagCommit: null,
       checkedAt: T0,
       triedAt: T0,
       error: null,
@@ -101,6 +66,7 @@ describe('UpdateCheck', () => {
     expect(await check.check()).toEqual({
       latest: first.latest,
       versions: first.versions,
+      tagCommit: null,
       checkedAt: T0,
       triedAt: T1,
       error: 'GitHub couldn’t be reached: getaddrinfo ENOTFOUND.',
@@ -149,6 +115,7 @@ describe('updatesOf', () => {
   const checked: CheckState = {
     latest,
     versions: ['0.2.0', '0.1.1', '0.1.0'],
+    tagCommit: null,
     checkedAt: T0,
     triedAt: T0,
     error: null,
@@ -169,6 +136,7 @@ describe('updatesOf', () => {
     const none: CheckState = {
       latest: null,
       versions: [],
+      tagCommit: null,
       checkedAt: null,
       triedAt: null,
       error: null,

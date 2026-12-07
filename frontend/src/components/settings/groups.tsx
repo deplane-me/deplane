@@ -64,7 +64,7 @@ export function ServerGroup() {
   return (
     <SettingsGroup
       title="Server"
-      footer="The server asks GitHub for its latest release every 6 hours, and only says when one is out: updates come from your deploy, never from here."
+      footer="The server asks GitHub for its latest release every hour, and only says when one is out: updates come from your deploy, never from here."
     >
       <KeyValueRow label="Running as" mono>
         {valueOrDash(data?.runningAs)}
