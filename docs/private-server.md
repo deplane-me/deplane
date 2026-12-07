@@ -11,6 +11,9 @@ network, that should be private.
 reachable from your own devices on your tailnet, at `http://deplane:3375`,
 and nothing is published on the machine.
 
+Starting from a new cloud machine? [vps.md](vps.md) has every step, from
+picking a provider to backups, updates and checking it works.
+
 ## Run it
 
 On the VM, with Docker installed:
@@ -40,6 +43,13 @@ FlightAware, as in the README.
 - **The name doesn't resolve?** Your device may not use Tailscale's DNS
   (MagicDNS): use the server's tailnet address instead, from
   `docker compose exec tailscale tailscale ip -4`.
+- **Signed out after a few months?** Tailscale expires a device's login
+  (180 days by default): turn that off for the server, at
+  https://login.tailscale.com/admin/machines, its menu, Disable key expiry. A
+  tagged auth key's device never expires ([vps.md](vps.md), step 6).
+- **Stopped answering after the tailscale container restarted on its own?**
+  Deplane uses its network and is left with none:
+  `docker compose restart deplane`.
 
 ## Keep the machine closed
 
@@ -70,3 +80,4 @@ disk; it polls FlightAware all day, so a host that sleeps when idle won't do.
 - Paid, from a few dollars a month: OVH, Hetzner, Vultr, DigitalOcean.
 
 Free tiers change; check the provider's own page before you rely on one.
+[vps.md](vps.md), "Pick a machine", compares them, with prices.
