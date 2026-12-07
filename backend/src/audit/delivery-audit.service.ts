@@ -167,6 +167,41 @@ export class DeliveryAudit {
     });
   }
 
+  /**
+   * Another key of the same user took the device over (the phone paired
+   * again): which key had it, which has it now, and the key retired with it,
+   * if any (its id and name, never the key). A retired key is also a
+   * `pairing.revoked`, as revoking it by hand is, so the phones list hears.
+   */
+  async takenOver(
+    row: DeviceRow,
+    fromKeyId: string,
+    toKeyId: string,
+    retired: { keyId: string; name: string } | null,
+  ): Promise<void> {
+    await this.trail.record({
+      kind: 'device.taken_over',
+      dataSource: row.dataSource,
+      deviceId: row.id,
+      causeId: null,
+      summary: `${row.id.slice(0, 8)} taken over by key ${toKeyId} from key ${fromKeyId}, the same user’s${retired === null ? '' : `; key ${retired.keyId} (“${retired.name}”) retired`}`,
+      detail: { fromKeyId, toKeyId, retiredKeyId: retired?.keyId ?? null },
+    });
+    if (retired !== null) {
+      await this.trail.record({
+        kind: 'pairing.revoked',
+        summary: `Paired device “${retired.name}” revoked: key ${retired.keyId}, paired again as key ${toKeyId}`,
+        detail: {
+          keyId: retired.keyId,
+          name: retired.name,
+          byKeyId: toKeyId,
+          reason: 'paired_again',
+          deviceId: row.id,
+        },
+      });
+    }
+  }
+
   /** setDeviceNotify changed whether this server sends the device anything; what turning it off cancelled. */
   async notify(row: DeviceRow, cancelled: number[]): Promise<void> {
     await this.trail.record({

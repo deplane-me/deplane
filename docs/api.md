@@ -133,7 +133,7 @@ type Query {
 
 `FORBIDDEN` is the caller being known but not allowed (a 403's meaning,
 where `UNAUTHENTICATED` is a 401's). It answers a write to a device
-another key registered ("This device is registered by another key.": below,
+another user's key registered ("This device is registered by another key.": below,
 "Devices and their keys"), and a member asking for what only the owner may
 do, with the `message` "Only this server’s admin can do this.". It comes back in `errors` beside the
 request's other fields, with HTTP 200 like the other codes, not as an HTTP 403. The app shows its `message` as it is, and doesn't treat it as a wrong
@@ -299,10 +299,12 @@ the owner's are (the saved flights' share of the monthly cap).
 
 A device (`registerDevice`) belongs to the API key that registered it: the
 server keeps the key's id with it (`devices.api_key_id`, never the key), so
-one key can't change, silence, test or take off another's phone.
+one person's key can't change, silence, test or take off another person's
+phone (`backend/src/push/input.ts`).
 
 - **Refused with `FORBIDDEN`** ("This device is registered by another
-  key."), when the device is another working key's: `registerDevice`,
+  key."), when the device is a working key's of another user ("Users", above:
+  a key with no user is the owner's): `registerDevice`,
   `setDeviceNotify`, `removeDevice`, `registerLiveActivity` and
   `endLiveActivity`. `sendTestNotification` answers false with the same
   `FORBIDDEN` in `errors`, as it does its other reasons, and sends nothing.
@@ -312,9 +314,18 @@ one key can't change, silence, test or take off another's phone.
 - **Claimed**: a device with no owner (registered before devices had one, or
   by a request with no key) becomes the key's that next writes it (any of
   the writes above but `removeDevice`, which takes it off). So does a device
-  whose key was revoked or has expired: a phone that pairs again, its old
-  key revoked (`revokePairedDevice`), keeps its device. While the old key
-  still works, the new one is refused it.
+  whose key was revoked or has expired.
+- **Taken over by the same user's other key**: a phone that pairs again
+  gets a new key and keeps its device id, so the user's new key may do all
+  of the above with a device their other key registered, and the device
+  becomes the new key's. When the old key is that phone's earlier pairing
+  (both keys named as pairing names a phone's, `phone` or `phone: …`; the
+  old one made first; and it has no other device), the takeover revokes it,
+  so a phone paired again leaves one key working, not one per pairing. Any
+  other key of the user (the Mac app's, a script's, a browser's, a phone
+  key with another device) keeps working. The trail has a
+  `device.taken_over` (which key had it, which has it, the key retired) and,
+  for a retired key, a `pairing.revoked` as for `revokePairedDevice`.
 - **Open access**: a request with no key (`OPEN_ACCESS`, the web UI) is the
   server's admin today: it may act on any device, and claims none.
 - `sendTestNotifications` (every phone) and `pushSettings` are the server's,

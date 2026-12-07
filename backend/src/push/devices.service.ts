@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 
 import { DeliveryAudit } from '../audit/delivery-audit.service.js';
 import { Clock } from '../clock.js';
@@ -17,12 +17,14 @@ import {
   sourced,
 } from '../sourced/gate.js';
 import {
+  type Claim,
+  claim,
   deviceIdOf,
   keptInSandbox,
   mayTouch,
   nameOf,
-  type Owner,
   ownerAfter,
+  ownerOf,
   tokenOf,
 } from './input.js';
 import { LiveActivityStarter } from './starter.service.js';
@@ -72,8 +74,11 @@ async function moved(tx: Tx, device: Placed): Promise<{ id: number }[]> {
  * moves it, and what it had in the old one stays behind.
  *
  * Each belongs to the API key that registered it (`caller`, the request's
- * key id; null with no key): another key's writes are refused with
+ * key id; null with no key): another user's key's writes are refused with
  * FORBIDDEN, and a write claims a device with no owner (input.ts, ownerAfter).
+ * The same user's other key takes it over (the phone paired again), and
+ * retires the old key when it was this phone's earlier pairing (input.ts,
+ * retiredBy).
  * On a Preview Server a device in a sandbox is that sandbox's alone
  * (input.ts, keptInSandbox): registering, moving or silencing it from
  * anywhere else is FORBIDDEN, and removing it only works in its sandbox.
@@ -97,29 +102,17 @@ export class DevicesService {
     return row ?? null;
   }
 
-  /**
-   * A device's owner, and whether its key still works (unrevoked, unexpired,
-   * as authenticating it asks). Asked only when it matters: another key's
-   * device.
-   */
-  private async ownerOf(
-    db: Pick<Tx, 'execute'>,
-    row: DeviceRow | undefined,
-    caller: string | null,
-  ): Promise<Owner> {
-    const apiKeyId = row?.apiKeyId ?? null;
-    if (apiKeyId === null || caller === null || apiKeyId === caller) {
-      return { apiKeyId, live: true };
+  /** A takeover in the trail, once its write is in. */
+  private async audited(row: DeviceRow, took: Claim): Promise<void> {
+    if (took.takeover !== null) {
+      const { from, to, retired } = took.takeover;
+      await this.audit.takenOver(row, from, to, retired);
     }
-    const result = await db.execute(
-      sql`select 1 from api_keys where id = ${apiKeyId} and revoked_at is null and (expires_at is null or expires_at > now())`,
-    );
-    return { apiKeyId, live: result.rows.length > 0 };
   }
 
-  /** Whether `caller` may see or test the device: not another working key's. */
+  /** Whether `caller` may see or test the device: not another user's working key's (input.ts, mayTouch). */
   async visibleTo(row: DeviceRow, caller: string | null): Promise<boolean> {
-    return mayTouch(await this.ownerOf(this.database.db, row, caller), caller);
+    return mayTouch(await ownerOf(this.database.db, row, caller), caller);
   }
 
   /**
@@ -153,14 +146,12 @@ export class DevicesService {
       ...(input.notify === null ? {} : { notify: input.notify }),
       updatedAt: now,
     };
-    const { row, before, cancelled } = await this.database.db.transaction(async (tx) => {
+    const { row, before, cancelled, took } = await this.database.db.transaction(async (tx) => {
       // By its id, in whichever data source it's in: registering here moves it here.
       const had = await deviceById(tx, id);
       keptInSandbox(had, dataSource);
-      const owned = {
-        ...fields,
-        apiKeyId: ownerAfter(await this.ownerOf(tx, had, caller), caller),
-      };
+      const claimed = await claim(tx, had, caller);
+      const owned = { ...fields, apiKeyId: claimed.apiKeyId };
       let dropped = had !== undefined && had.dataSource !== dataSource ? await moved(tx, had) : [];
       if (input.notify === false && (had === undefined || had.notify)) {
         const silenced = await silence(tx, { id, dataSource });
@@ -171,11 +162,17 @@ export class DevicesService {
         .values({ id, ...owned, createdAt: now })
         .onConflictDoUpdate({ target: devices.id, set: { ...owned, dataSource } })
         .returning();
-      return { row: written, before: had, cancelled: dropped.map((each) => each.id) };
+      return {
+        row: written,
+        before: had,
+        cancelled: dropped.map((each) => each.id),
+        took: claimed,
+      };
     });
     if (row === undefined) {
       throw new Error('The device was not written');
     }
+    await this.audited(row, took);
     await this.audit.registered(row, before, cancelled);
     if (row.notify && row.liveActivities && row.startToken !== null) {
       await this.starter.startDue({ dataSource });
@@ -201,12 +198,13 @@ export class DevicesService {
     const changed = await this.database.db.transaction(async (tx) => {
       const had = await deviceById(tx, id);
       if (had === undefined) {
-        return { row: had, cancelled: undefined };
+        return { row: had, cancelled: undefined, took: undefined };
       }
       keptInSandbox(had, dataSource);
-      const apiKeyId = ownerAfter(await this.ownerOf(tx, had, caller), caller);
+      const took = await claim(tx, had, caller);
+      const { apiKeyId } = took;
       if (had.notify === notify) {
-        return { row: await this.claimed(tx, had, apiKeyId), cancelled: undefined };
+        return { row: await this.claimed(tx, had, apiKeyId), cancelled: undefined, took };
       }
       const cancelled = notify ? [] : await silence(tx, had);
       const [written] = await sourced(tx, had.dataSource)
@@ -214,12 +212,13 @@ export class DevicesService {
         .set({ notify, apiKeyId, updatedAt: now })
         .where(eq(devices.id, id))
         .returning();
-      return { row: written, cancelled };
+      return { row: written, cancelled, took };
     });
-    const { row, cancelled } = changed;
-    if (row === undefined) {
+    const { row, cancelled, took } = changed;
+    if (row === undefined || took === undefined) {
       return null;
     }
+    await this.audited(row, took);
     if (cancelled !== undefined) {
       await this.audit.notify(row, cancelled);
       if (notify && row.liveActivities && row.startToken !== null) {
@@ -253,7 +252,7 @@ export class DevicesService {
         keptInSandbox(await deviceById(tx, id), dataSource);
         return [];
       }
-      ownerAfter(await this.ownerOf(tx, had, caller), caller);
+      ownerAfter(await ownerOf(tx, had, caller), caller);
       return db.delete(devices).where(eq(devices.id, id)).returning({ id: devices.id });
     });
     for (const each of removed) {
@@ -277,12 +276,11 @@ export class DevicesService {
     if (found === null) {
       return null;
     }
-    const db = this.database.db;
-    const device = await this.claimed(
-      db,
-      found,
-      ownerAfter(await this.ownerOf(db, found, caller), caller),
-    );
+    const { device, took } = await this.database.db.transaction(async (tx) => {
+      const claimed = await claim(tx, found, caller);
+      return { device: await this.claimed(tx, found, claimed.apiKeyId), took: claimed };
+    });
+    await this.audited(device, took);
     const legId = await this.placement.legForId(dataSource, flightId);
     return legId === undefined ? null : { device, legId };
   }
