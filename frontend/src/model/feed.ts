@@ -15,15 +15,7 @@ type Named = Pick<FlightLike, 'id' | 'airline' | 'number'>;
 
 /** The kinds the feed has words for: what it asks latestAuditEvents for. */
 const KINDS = {
-  polls: [
-    'poll.finished',
-    'provider.refused',
-    'ingest',
-    'flight.saved',
-    'flight.removed',
-    // FlightAware's data at the end of its life: the retention job's runs.
-    'flightaware.retention',
-  ],
+  polls: ['poll.finished', 'provider.refused', 'ingest', 'flight.saved', 'flight.removed'],
   pushes: ['apns.attempt', 'push.test'],
   phones: [
     'client.app_opened',
@@ -33,9 +25,11 @@ const KINDS = {
     'pairing.revoked',
   ],
   settings: ['settings.changed', 'settings.key_tested'],
+  // FlightAware's data at the end of its life: the retention job's runs.
+  cleanUps: ['flightaware.retention'],
 } as const;
 
-export const FEED_FILTERS = ['All', 'Polls', 'Pushes', 'Phones', 'Settings'] as const;
+export const FEED_FILTERS = ['All', 'Polls', 'Pushes', 'Phones', 'Settings', 'Clean-ups'] as const;
 export type FeedFilter = (typeof FEED_FILTERS)[number];
 
 const FILTERED: Record<FeedFilter, readonly string[]> = {
@@ -44,6 +38,7 @@ const FILTERED: Record<FeedFilter, readonly string[]> = {
   Pushes: KINDS.pushes,
   Phones: KINDS.phones,
   Settings: KINDS.settings,
+  'Clean-ups': KINDS.cleanUps,
 };
 
 /** The kinds a filter asks for. */
