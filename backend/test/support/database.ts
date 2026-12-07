@@ -9,7 +9,13 @@ import { oneQueryAtATime } from '../../src/pglite/server.js';
 // pg driver and the same migrations as production, without Docker. Each test
 // file gets its own, empty.
 const db = await PGlite.create();
-const server = new PGLiteSocketServer({ db, port: 0, maxConnections: 10 });
+// Room for every connection the app opens, as production's (src/pglite/server.ts):
+// its pool (up to 10), Graphile Worker's (4), and a test's second app or
+// worker beside them. pglite-socket sets this as the net server's
+// maxConnections, which drops a connection over it on arrival, so with 10
+// a busy moment (three polls at once) failed a query with "Connection
+// terminated unexpectedly".
+const server = new PGLiteSocketServer({ db, port: 0, maxConnections: 100 });
 oneQueryAtATime(server, db);
 await server.start();
 const address = server.getServerConn();
