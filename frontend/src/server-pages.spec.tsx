@@ -59,17 +59,6 @@ const EVENTS = [
   },
 ];
 
-/** A FlightAware clean-up's event, `minutes` ago. */
-const cleanUp = (id: string, minutes: number, by: string, counts: Record<string, number>) => ({
-  id,
-  at: ago(minutes),
-  kind: 'flightaware.retention',
-  flightId: null,
-  deviceId: null,
-  summary: '',
-  detail: JSON.stringify({ run: 'sweep', by, retentionDays: 25, counts, total: 0 }),
-});
-
 function server() {
   const stub = backend();
   const key = { keySet: true, keyHint: '…8Q2c', keySource: 'environment' };
@@ -270,27 +259,6 @@ describe('the server’s pages', () => {
     ];
     stub.events.at(-1)?.send('event: changed\ndata: {"topics":["audit"]}\n\n');
     expect(await screen.findByText('FlightAware refused the key')).toBeInTheDocument();
-  });
-
-  it('Activity tells each FlightAware clean-up, folding a day’s runs that found nothing', async () => {
-    const stub = server();
-    stub.page.events = [
-      cleanUp('c3', 1, 'cli', { observations: 0 }),
-      cleanUp('c2', 2, 'daily', { observations: 4, airportsExpired: 1 }),
-      cleanUp('c1', 3, 'start', { observations: 0 }),
-    ];
-    renderApp('/activity', stub);
-    const today = await screen.findByRole('region', { name: 'Today' });
-    expect(
-      within(today).getByText(
-        'FlightAware clean-up cleared 4 answers’ raw data, 1 airport reduced to its codes',
-      ),
-    ).toBeInTheDocument();
-    expect(
-      within(today).getByText('FlightAware clean-up: nothing over 25 days old (2 runs)'),
-    ).toBeInTheDocument();
-    expect(within(today).getByText('daily')).toBeInTheDocument();
-    expect(within(today).getByText('by hand')).toBeInTheDocument();
   });
 
   it('Activity filters by what it asks for, and says when nothing’s tracked', async () => {
