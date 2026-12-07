@@ -10,6 +10,8 @@ export const POLL_TASK = 'poll-leg';
 export const PUSH_TASK = 'send-push';
 /** Every minute: the start window (Live Activities due to start). */
 export const START_TASK = 'start-window';
+/** Every minute: Live Activities on flights in the air redrawn when nothing's gone for 10 minutes. */
+export const REDRAW_TASK = 'redraw-activities';
 /** Every minute: jobs gone missing or stuck, and the sweeps (cache, outbox, audit trail). */
 export const TIDY_TASK = 'tidy';
 /** Every hour, on a Preview Server only: the sandboxes unused too long deleted (preview/cleanup.service.ts). */

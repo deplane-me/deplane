@@ -6,7 +6,7 @@ import { flyUa2012, UA2012 } from './support/journey.js';
 // The audit checks against UA 2012's real trail (support/journey.ts):
 // clean as it is, and each one firing on a copy doctored to break its rule:
 // a wrong alert, a missed one, a repeat, a flip-flop, a Live Activity left
-// stale or started twice, a bad stale-date, priority or connection, a late poll, a wrong
+// stale, started twice or redrawn too soon, a bad stale-date, priority or connection, a late poll, a wrong
 // cost, a read that paid, a phase going back, an APNs failure, a push past a switch, a stuck
 // outbox row, refreshes too close together, a push the phone never saw.
 const stub = await vi.hoisted(async () => {
@@ -93,6 +93,11 @@ const DOCTORS: Record<string, Doctor> = {
     aps(first(events, is('push.queued', 'end')))['dismissal-date'] = 1;
     return events;
   },
+  // A second redraw a minute after the first.
+  'activity-redraw': (events) => [
+    ...events,
+    later(first(events, is('push.queued', 'redraw')), 60_000, 9_000_006),
+  ],
   'activity-priority': (events) => {
     const update = first(
       events,

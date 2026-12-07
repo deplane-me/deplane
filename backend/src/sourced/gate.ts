@@ -31,6 +31,7 @@ export {
   sweepOutbox,
 } from './across/devices.js';
 export { reconcileJobs } from './across/jobs.js';
+export { legsInTheAir } from './across/redraw.js';
 export { idleSandboxes, ownClocks } from './across/sandboxes.js';
 export {
   devicesOf,

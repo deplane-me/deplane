@@ -1450,6 +1450,11 @@ type Query {
 
     """poll.finished, apns.attempt, client.app_opened …"""
     kinds: [String!]! = []
+
+    """
+    Added: include Live Activity redraws (every 10 minutes in the air, the state again: their push.queued and sent apns.attempt), left out by default. One that wasn’t sent is always in.
+    """
+    redraws: Boolean! = false
   ): [AuditEvent!]!
 
   """

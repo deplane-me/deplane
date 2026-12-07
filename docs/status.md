@@ -27,6 +27,10 @@ provider token's signature and the headers but isn't Apple:
   declares them, and starts an activity from the push-to-start.
 - How often APNs holds back priority-5 updates, and whether the activity
   shows its stale state at `stale-date`.
+- That a redraw in the air (the same content state again, priority 5, a new
+  `timestamp` and `stale-date`: docs/DESIGN.md "Redrawn in the air") gets the
+  widget drawn again on a phone, as Apple's docs say every ActivityKit push
+  does.
 
 ## Not verified about Iroh
 

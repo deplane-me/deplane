@@ -256,8 +256,10 @@ job keys fit a poll re-planned at every poll.
   written with `graphile_worker.add_job` through the caller's transaction,
   so a poll's plan and its job, or a push and its job, commit together. The
   tables stay the record: a job wakes a worker, and the row's claim says
-  whether there's work. Two cron jobs, once a minute across all pods:
-  `start-window` (Live Activities due to start) and `tidy`.
+  whether there's work. Three cron jobs, once a minute across all pods:
+  `start-window` (Live Activities due to start), `redraw-activities` (those
+  on flights in the air with nothing sent for 10 minutes: "Pushes") and
+  `tidy`.
 - **The worker** (`backend/src/jobs/worker.service.ts`). Every pod migrates
   Graphile's schema (`graphile_worker`, its own, made at startup by the
   database's owner) before serving, because every pod writes jobs. Where
@@ -350,7 +352,8 @@ alone (`contentStateOf`), every time in whole seconds. An update goes after
 every ingest of the flight: priority 10 when it differs from the last sent
 (`observedAt` aside) in a phase, gate, terminal, belt or diversion or a move
 of 5 minutes, else 5. Its `stale-date` is the flight's next poll and 15
-minutes: as stored (`tracking.next_poll_at`) for a start or a token reported
+minutes (while the flight is on its way, off the gate or in the air and not
+down, no later than 15 minutes after the push: below): as stored (`tracking.next_poll_at`) for a start or a token reported
 between polls, and, after a poll's ingest, the plan that poll stores next
 (`polling.ts`, the poller's own rule, from the state just written), so an update has to go
 even when nothing changed (in cruise most polls change nothing), or the
@@ -377,6 +380,28 @@ runs every minute of its own (the `start-window` cron job), because a flight can
 between polls; it reads only stored state, never a provider. It also runs when
 a flight is saved and when a device registers, so a flight saved inside the
 window starts at once.
+
+**Redrawn in the air.** The widget works its progress bar out from the clock,
+and iOS runs the widget only when it draws the activity: a push, or the
+activity going stale. In cruise the polls can be hours apart, so with nothing
+sent the bar would stand still where the last poll left it. The
+`redraw-activities` cron job (`backend/src/push/redraw.service.ts`, every
+minute, like the start window) looks at the open activities, with a token, on
+flights off the gate or in the air and not down, and sends any that has had
+nothing queued to it (a start, update or redraw:
+`backend/src/push/in-the-air.ts`, `redrawDue`) for 10 minutes its state
+again (the planner's `sync`, as after a poll): a `redraw` outbox row, an
+update payload with the same content state, a new `timestamp` and
+`stale-date`, at priority 5. Apple says each ActivityKit push wakes the widget
+extension to render the activity, and the update's `ActivityContent` differs
+anyway (its stale date moves), so the same state is drawn again; priority 5
+doesn't count against the activity's push budget, so redraws never hold back
+an urgent update. One whose state differs from the last sent is synced as a
+reported token is instead. Stored state only, no provider call: a redraw costs
+nothing. While a flight's on its way every update's `stale-date` is at most
+15 minutes after it's sent (activity.ts, `staleDateFor`), so a lost or
+delayed redraw still gets it drawn once. A poll's update puts the next redraw
+off 10 minutes; nothing goes before it leaves the gate or once it's down.
 
 **Where pushes go** (`PUSH`, `backend/src/push/mode.ts`). Apple delivers to
 an app only what's signed with a key of the team that signed it, so the App
@@ -540,7 +565,9 @@ functions run over a trail doctored in a test.
 per local day the polls finished (and how many were refused or failed), the
 pushes APNs took or turned down, and the phone's reports (its app opens among
 them), every day there; and `latestAuditEvents(limit, kinds)`, the newest
-events first. Generic, as any platform could use them: the Mac app's window
+events first, Live Activity redraws left out unless `redraws: true` (a long
+flight's would fill it, saying nothing new; one that wasn't sent stays in).
+Generic, as any platform could use them: the Mac app's window
 draws its 30-day strips and its latest lines from them.
 
 **Kept** 90 days in live and 14 in a preview data source, pruned hourly by the

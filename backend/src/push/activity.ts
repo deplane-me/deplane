@@ -1,6 +1,5 @@
 import { z } from 'zod';
 
-import type { Warp } from '../clock.js';
 import { isDownWithoutGate } from '../flights/phase.js';
 import { type PollSchedule, SHIPPED_SCHEDULE } from '../flights/poll-schedule.js';
 import { nextPoll } from '../flights/polling.js';
@@ -10,8 +9,11 @@ export { POLL_SCHEDULE, type PollSchedule } from '../flights/poll-schedule.js';
 import { arrivalOf, departureOf } from '../providers/observation.js';
 import { clockOf, hours, minutes } from '../time.js';
 import { connectionOf, ConnectionSchema } from './connection.js';
+import { inTheAirStaleAt, underway } from './in-the-air.js';
 import { codeOf, type PushAirport, type PushView, titleOf } from './view.js';
 import { asIs, type ToReal, worldClockOf, WorldClockSchema } from './world-clock.js';
+/** A data source's own time (Clock's Warp), as world-clock.ts reads it. */
+type Warp = Parameters<typeof worldClockOf>[0];
 
 // How a state differs from the last sent: state-diff.ts.
 export { changedKeys, priorityOf, sameState } from './state-diff.js';
@@ -111,11 +113,6 @@ export function contentStateOf(view: PushView, warp?: Warp): ContentState {
 const START_BEFORE_MS = hours(3);
 const START_AFTER_MS = minutes(30);
 
-/** The phases a flight on its way is in: off the gate or in the air, not down yet. */
-export const UNDERWAY = ['departed', 'en_route'] as const;
-
-const underway = (phase: string) => UNDERWAY.some((each) => each === phase);
-
 /**
  * Whether a push-to-start is due: not gone, its best departure within 3 hours
  * (and not 30 minutes past), or on its way (a flight saved, or a phone
@@ -199,9 +196,26 @@ const MOST_AHEAD = hours(4);
 const capped = (at: number, now: Date): number =>
   Math.min(at, seconds(new Date(now.getTime() + MOST_AHEAD)) ?? at);
 
-const withStale = (nextPollAt: Date | null, toReal: ToReal, now: Date) => {
-  const stale = staleDateOf(nextPollAt, toReal);
-  return stale === null ? {} : { 'stale-date': capped(stale, now) };
+/**
+ * A push's stale-date (real seconds, `now` the push's real time): the next
+ * poll and 15 minutes, and on its way no later than 15 minutes after the
+ * push (in-the-air.ts); none once polling stops on the ground.
+ */
+export function staleDateFor(
+  view: Pick<PushView, 'phase' | 'times'>,
+  nextPollAt: Date | null,
+  now: Date,
+  toReal: ToReal = asIs,
+): number | null {
+  const stale = [staleDateOf(nextPollAt, toReal), inTheAirStaleAt(view, now)].filter(
+    (each) => each !== null,
+  );
+  return stale.length === 0 ? null : capped(Math.min(...stale), now);
+}
+
+const withStale = (view: PushView, nextPollAt: Date | null, toReal: ToReal, now: Date) => {
+  const stale = staleDateFor(view, nextPollAt, now, toReal);
+  return stale === null ? {} : { 'stale-date': stale };
 };
 
 /**
@@ -226,7 +240,7 @@ export function startPayload(
       'attributes-type': 'FlightAttributes',
       attributes: attributesOf(view),
       'content-state': state,
-      ...withStale(nextPollAt, toReal, now),
+      ...withStale(view, nextPollAt, toReal, now),
       alert: { title: titleOf(view), body: startBodyOf(view) },
     },
   };
@@ -268,7 +282,7 @@ export function updatePayload(
       timestamp: seconds(now),
       event: 'update',
       'content-state': state,
-      ...withStale(nextPollAt, toReal, now),
+      ...withStale(view, nextPollAt, toReal, now),
     },
   };
 }

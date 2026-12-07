@@ -37,8 +37,8 @@ import {
 interface Against {
   view: PushView | undefined;
   saved: boolean;
-  /** After an ingest: an update goes even when nothing it shows changed. */
-  polled: boolean;
+  /** After an ingest, or a redraw in the air: an update goes even when nothing it shows changed. */
+  polled: boolean | 'redraw';
   /** What its stale-date is worked out from. */
   nextPollAt: Date | null;
   cause: number | null;
@@ -152,11 +152,11 @@ export class PushPlanner {
   /**
    * One activity against the flight now: ended (endOf, after an unchanged
    * ingest too; or no longer saved: dismissed at once), else updated: after
-   * an ingest (`polled`) always, else only if its content state differs from
-   * the last sent. Without a token yet it's only marked ended; the end goes when the
-   * app reports one. An update goes stale 15 minutes after `nextPollAt`.
+   * an ingest (`polled`) or for a redraw (redraw.service.ts) always, else only
+   * if its state differs from the last sent. Without a token yet it's only marked
+   * ended; the end goes when the app reports one. Stale from `nextPollAt` (staleDateFor).
    */
-  private async sync(tx: Tx, activity: ActivityRow, now: Against) {
+  async sync(tx: Tx, activity: ActivityRow, now: Against) {
     const { view, saved, polled } = now;
     const { dataSource } = activity;
     // The data source's time for the flight and the rows; the real one for APNs.
@@ -187,17 +187,19 @@ export class PushPlanner {
       await this.audit.skipped(tx, about, 'update', reason);
       return;
     }
-    if (!polled && sameState(last, state)) {
+    if (polled === false && sameState(last, state)) {
       await this.audit.skipped(tx, about, 'update', 'already showing the flight as stored');
       return;
     }
     await recordActivity(tx, activity, { lastState: state }, at);
+    const redraw = polled === 'redraw' && sameState(last, state);
+    const reason = polled === true ? 'after a poll' : 'changed since the last sent';
     await this.toActivity(tx, activity, about, {
-      kind: 'update',
+      kind: redraw ? 'redraw' : 'update',
       priority: priorityOf(last, state),
       payload: updatePayload(view, state, this.clock.now(), now.nextPollAt, toReal),
       why: {
-        reason: polled ? 'after a poll' : 'changed since the last sent',
+        reason: redraw ? 'redraw in the air' : reason,
         changed: changedKeys(last, state),
         previous: last,
       },
@@ -266,7 +268,7 @@ export class PushPlanner {
     activity: ActivityRow,
     about: About,
     push: {
-      kind: 'update' | 'end';
+      kind: 'update' | 'redraw' | 'end';
       priority: number;
       payload: unknown;
       why: Record<string, unknown>;

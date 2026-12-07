@@ -28,6 +28,7 @@ import {
   POLL_TASK,
   PUSH_TASK,
   reconcile,
+  REDRAW_TASK,
   RETENTION_TASK,
   SANDBOX_SWEEP_TASK,
   scheduleRetention,
@@ -47,7 +48,8 @@ const CONCURRENCY = 2;
  * says: every pod writes jobs). Where POLLER=on, a worker runs in this
  * process: each saved leg's `poll-leg` job, each outbox row's `send-push`
  * (jobs.ts), and, every minute (Graphile's cron, once across pods), the Live
- * Activity start window and a tidy (jobs gone missing or stuck, the search
+ * Activity start window, the redraw of those on flights in the air
+ * (push/redraw.service.ts) and a tidy (jobs gone missing or stuck, the search
  * cache, the outbox's done rows, the audit trail past its retention), and,
  * daily and once at start, FlightAware's raw data past its time cleared
  * (`flightaware-retention`, retention/). Only
@@ -121,6 +123,7 @@ export class JobWorker implements OnModuleInit, OnApplicationBootstrap, BeforeAp
       taskList: this.taskList(this.tasks.handlers()),
       parsedCronItems: parseCronItems([
         { task: START_TASK, match: '* * * * *', identifier: START_TASK },
+        { task: REDRAW_TASK, match: '* * * * *', identifier: REDRAW_TASK },
         { task: TIDY_TASK, match: '* * * * *', identifier: TIDY_TASK },
         // FlightAware's raw data past FLIGHTAWARE_RETENTION_DAYS, daily (retention/); and at start, above.
         { task: RETENTION_TASK, match: '43 4 * * *', identifier: RETENTION_TASK },

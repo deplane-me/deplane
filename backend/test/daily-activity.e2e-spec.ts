@@ -182,6 +182,34 @@ describe('the latest audit events (e2e)', () => {
     );
   });
 
+  it('leaves out the Live Activity redraws sent, unless asked for them', async () => {
+    const redraw = { push: 'redraw' };
+    await write(t, [
+      { at: '2026-11-27T19:00:00Z', kind: 'poll.finished' },
+      { at: '2026-11-27T19:10:00Z', kind: 'push.queued', detail: redraw },
+      { at: '2026-11-27T19:10:01Z', kind: 'apns.attempt', detail: { ...redraw, result: 'sent' } },
+      { at: '2026-11-27T19:20:00Z', kind: 'push.queued', detail: redraw },
+      { at: '2026-11-27T19:20:01Z', kind: 'apns.attempt', detail: { ...redraw, result: 'retry' } },
+      {
+        at: '2026-11-27T19:30:00Z',
+        kind: 'apns.attempt',
+        detail: { push: 'update', result: 'sent' },
+      },
+    ]);
+    const latest = (variables: Record<string, unknown>) =>
+      t.gql<{ latestAuditEvents: { at: string; kind: string }[] }>(
+        `query($limit: Int!, $kinds: [String!]!, $redraws: Boolean) {
+          latestAuditEvents(limit: $limit, kinds: $kinds, redraws: $redraws) { at kind }
+        }`,
+        { limit: 10, kinds: [], ...variables },
+      );
+    const quiet = (await latest({})).data.latestAuditEvents.map((event) => event.at);
+    // Only the one that didn't go.
+    expect(quiet).toEqual(['2026-11-27T19:30:00Z', '2026-11-27T19:20:01Z', '2026-11-27T19:00:00Z']);
+    const all = (await latest({ redraws: true })).data.latestAuditEvents;
+    expect(all).toHaveLength(6);
+  });
+
   it('turns down a limit out of range', async () => {
     const answer = await t.gql(LATEST, { limit: 0, kinds: [] });
     expect(answer.errors?.[0]?.extensions.code).toBe('BAD_INPUT');

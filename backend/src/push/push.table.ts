@@ -133,7 +133,7 @@ export const pushOutbox = pgTable(
   {
     id: bigint({ mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
     dataSource: text().notNull(),
-    /** alert, start, update or end. */
+    /** alert, start, update, redraw (an update with nothing new, to draw the activity again), end or refresh. */
     kind: text().notNull(),
     deviceId: text()
       .notNull()
