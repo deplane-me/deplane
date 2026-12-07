@@ -16,6 +16,9 @@ import {
 // GitHub, and whether a newer release is out. The server asks GitHub
 // (serverInfo.updates), never this page; it never updates itself.
 
+/** A link here: sky and underlined, so it reads as one among the dim values (axe: not by colour alone). */
+const LINK = 'text-sky underline underline-offset-2';
+
 /** The Version row: "0.2.0" linked to its release, or "0.2.1-dev · 95-81a4937" to its commit. */
 export function VersionRow({ release, build }: { release?: string; build?: string }) {
   if (release === undefined || build === undefined) {
@@ -33,7 +36,7 @@ export function VersionRow({ release, build }: { release?: string; build?: strin
           {part.href === null ? (
             <span>{part.text}</span>
           ) : (
-            <a href={part.href} target="_blank" rel="noreferrer">
+            <a className={LINK} href={part.href} target="_blank" rel="noreferrer">
               {part.text}
             </a>
           )}
@@ -77,7 +80,7 @@ export function UpdatesRows({ updates, platform }: { updates?: UpdatesInfo; plat
           <StatusTag tone={tone}>{text}</StatusTag>
           {latest !== null && (updates.status === 'AHEAD' || updates.status === 'UP_TO_DATE') ? (
             <a
-              className="font-mono text-time"
+              className={`font-mono text-time ${LINK}`}
               href={latest.url}
               target="_blank"
               rel="noreferrer"
@@ -107,7 +110,7 @@ export function UpdatesRows({ updates, platform }: { updates?: UpdatesInfo; plat
 function Available({ version, url, platform }: { version: string; url: string; platform: string }) {
   return (
     <div className="flex flex-col gap-sm px-lg py-md text-note text-dim">
-      <a href={url || releaseUrl(version)} target="_blank" rel="noreferrer">
+      <a className={LINK} href={url || releaseUrl(version)} target="_blank" rel="noreferrer">
         What’s new in {version}
       </a>
       {upgradeSteps(platform, version).map((step) =>
@@ -124,7 +127,7 @@ function Available({ version, url, platform }: { version: string; url: string; p
           </p>
         ),
       )}
-      <a href={UPGRADING_URL} target="_blank" rel="noreferrer">
+      <a className={LINK} href={UPGRADING_URL} target="_blank" rel="noreferrer">
         How to upgrade
       </a>
     </div>
