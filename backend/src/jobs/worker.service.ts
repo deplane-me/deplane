@@ -9,6 +9,7 @@ import { ConfigService } from '@nestjs/config';
 import { sql } from 'drizzle-orm';
 import {
   Logger as GraphileLogger,
+  type JobHelpers,
   parseCronItems,
   run,
   runMigrations,
@@ -23,6 +24,7 @@ import { Clock } from '../clock.js';
 import { Database } from '../core/database/index.js';
 import type { Env } from '../env.js';
 import {
+  inJobSpan,
   POLL_TASK,
   PUSH_TASK,
   reconcile,
@@ -181,12 +183,13 @@ export class JobWorker implements OnModuleInit, OnApplicationBootstrap, BeforeAp
     return free.rows.length > 0;
   }
 
+  // Each job in a span of its own (jobs.ts's inJobSpan).
   private taskList(handlers: Record<string, Handler>): TaskList {
     return Object.fromEntries(
       Object.entries(handlers).map(([name, handler]) => [
         name,
-        async (payload: unknown) => {
-          await handler(payload);
+        async (payload: unknown, helpers: JobHelpers) => {
+          await inJobSpan(name, helpers.job, () => handler(payload));
         },
       ]),
     );

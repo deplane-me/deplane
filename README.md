@@ -106,6 +106,7 @@ known gaps.
 | [docs/private-server.md](docs/private-server.md)       | A private server on a VPS or free cloud VM, with Tailscale         |
 | [docs/vps.md](docs/vps.md)                             | The same, step by step: provider, firewall, backups, updates       |
 | [docs/flightaware-key.md](docs/flightaware-key.md)     | Getting a FlightAware key                                          |
+| [docs/telemetry.md](docs/telemetry.md)                 | Traces, logs and metrics to your own OpenTelemetry backend (off)   |
 | [platforms/kubernetes](platforms/kubernetes/README.md) | Kubernetes                                                         |
 | [platforms/macos/README.md](platforms/macos/README.md) | The Mac app                                                        |
 | [docs/DESIGN.md](docs/DESIGN.md)                       | How it works, and why                                              |

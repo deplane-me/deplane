@@ -14,7 +14,7 @@ describe('EnvSchema', () => {
       PORT: 3375,
       IMAGE: 'unknown',
       NODE_NAME: 'unknown',
-      OTEL_SERVICE_NAME: 'unknown',
+      OTEL_SERVICE_NAME: 'deplane',
       LOG_LEVEL: 'info',
       RATE_LIMIT_PER_MINUTE: 600,
       WEB_UI: 'on',

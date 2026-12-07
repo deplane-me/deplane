@@ -59,3 +59,10 @@ a newer one is out. It only says: the server never updates itself. The
 request is a plain HTTPS request for the list of releases; nothing about
 you, your flights or the server goes with it. `UPDATE_CHECK=off` turns it
 off (docs/server.md, "Upgrading").
+
+## Telemetry
+
+Off by default. `OTEL_EXPORTER_OTLP_ENDPOINT` (and OpenTelemetry's other
+standard `OTEL_*` variables) sends the server's traces, logs and metrics to
+an OpenTelemetry backend of your choosing, with keys, codes and tokens
+redacted first: docs/telemetry.md.

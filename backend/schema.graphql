@@ -1120,6 +1120,25 @@ type FlightAwareSettings {
   hourlyCapUsd: Float! @deprecated(reason: "Not FlightAware’s: use the spendCaps query (setSpendCaps answers it too).")
 }
 
+"""
+Added: what this server sends to an OpenTelemetry backend (its OTEL_* environment, docs/telemetry.md). Off by default.
+"""
+type Telemetry {
+  """Whether anything is sent."""
+  enabled: Boolean!
+
+  """
+  Where traces go: the OTLP endpoint’s host and port (never its path or credentials), or `console`; null when they aren’t sent.
+  """
+  traces: String
+
+  """Where logs go, as `traces` says it."""
+  logs: String
+
+  """Where metrics go, as `traces` says it."""
+  metrics: String
+}
+
 type Device {
   id: ID!
   name: String
@@ -1505,6 +1524,11 @@ type Query {
   Added: the FlightAware key (its last 4 only). Its caps and provider fields are deprecated: spendCaps and serverInfo.flightData.
   """
   flightAwareSettings: FlightAwareSettings!
+
+  """
+  Added: what this server sends to an OpenTelemetry backend, and where (docs/telemetry.md). Off unless its environment sets OTEL_EXPORTER_OTLP_ENDPOINT or the like.
+  """
+  telemetry: Telemetry!
 
   """
   Added: whether this is a Preview Server, a FlightAware key is set, how many phones are paired and how many real flights are saved.

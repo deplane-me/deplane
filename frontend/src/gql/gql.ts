@@ -48,6 +48,7 @@ type Documents = {
     "\n  query TrackedFlights {\n    myFlights {\n      flights {\n        id\n        number\n        airline {\n          iata\n          icao\n        }\n        phase\n        nextPollAt\n        progress\n        origin {\n          iata\n          icao\n        }\n        destination {\n          iata\n          icao\n        }\n        departure {\n          scheduledOut\n          estimatedOut\n          timeZone\n        }\n      }\n    }\n  }\n": typeof types.TrackedFlightsDocument,
     "\n  query KeyCheck {\n    viewer {\n      userId\n    }\n  }\n": typeof types.KeyCheckDocument,
     "\n  query SpendDetail($timeZone: String!) {\n    usage {\n      month\n      spentUsd\n      capUsd\n      calls\n      exhausted\n      provider\n      projectedMonthUsd\n      monthResetsAt\n      hourSpentUsd\n      hourCapUsd\n      hourFreesAt\n      daySpentUsd\n      dayCapUsd\n      dayFreesAt\n      byDay(days: 31, timeZone: $timeZone) {\n        date\n        calls\n        spentUsd\n        purposes {\n          purpose\n          label\n          spentUsd\n        }\n      }\n      byPurpose {\n        purpose\n        label\n        calls\n        spentUsd\n      }\n      recentCalls {\n        at\n        endpoint\n        purpose\n        status\n        costUsd\n        flightId\n        flightName\n      }\n      flightData {\n        id\n        name\n        madeUp\n      }\n    }\n    serverInfo {\n      realFlightData {\n        name\n      }\n    }\n  }\n": typeof types.SpendDetailDocument,
+    "\n  query Telemetry {\n    telemetry {\n      enabled\n      traces\n      logs\n      metrics\n    }\n  }\n": typeof types.TelemetryDocument,
     "\n  query Viewer {\n    viewer {\n      id\n      userId\n      name\n      role\n      canManageServer\n    }\n  }\n": typeof types.ViewerDocument,
 };
 const documents: Documents = {
@@ -84,6 +85,7 @@ const documents: Documents = {
     "\n  query TrackedFlights {\n    myFlights {\n      flights {\n        id\n        number\n        airline {\n          iata\n          icao\n        }\n        phase\n        nextPollAt\n        progress\n        origin {\n          iata\n          icao\n        }\n        destination {\n          iata\n          icao\n        }\n        departure {\n          scheduledOut\n          estimatedOut\n          timeZone\n        }\n      }\n    }\n  }\n": types.TrackedFlightsDocument,
     "\n  query KeyCheck {\n    viewer {\n      userId\n    }\n  }\n": types.KeyCheckDocument,
     "\n  query SpendDetail($timeZone: String!) {\n    usage {\n      month\n      spentUsd\n      capUsd\n      calls\n      exhausted\n      provider\n      projectedMonthUsd\n      monthResetsAt\n      hourSpentUsd\n      hourCapUsd\n      hourFreesAt\n      daySpentUsd\n      dayCapUsd\n      dayFreesAt\n      byDay(days: 31, timeZone: $timeZone) {\n        date\n        calls\n        spentUsd\n        purposes {\n          purpose\n          label\n          spentUsd\n        }\n      }\n      byPurpose {\n        purpose\n        label\n        calls\n        spentUsd\n      }\n      recentCalls {\n        at\n        endpoint\n        purpose\n        status\n        costUsd\n        flightId\n        flightName\n      }\n      flightData {\n        id\n        name\n        madeUp\n      }\n    }\n    serverInfo {\n      realFlightData {\n        name\n      }\n    }\n  }\n": types.SpendDetailDocument,
+    "\n  query Telemetry {\n    telemetry {\n      enabled\n      traces\n      logs\n      metrics\n    }\n  }\n": types.TelemetryDocument,
     "\n  query Viewer {\n    viewer {\n      id\n      userId\n      name\n      role\n      canManageServer\n    }\n  }\n": types.ViewerDocument,
 };
 
@@ -219,6 +221,10 @@ export function graphql(source: "\n  query KeyCheck {\n    viewer {\n      userI
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query SpendDetail($timeZone: String!) {\n    usage {\n      month\n      spentUsd\n      capUsd\n      calls\n      exhausted\n      provider\n      projectedMonthUsd\n      monthResetsAt\n      hourSpentUsd\n      hourCapUsd\n      hourFreesAt\n      daySpentUsd\n      dayCapUsd\n      dayFreesAt\n      byDay(days: 31, timeZone: $timeZone) {\n        date\n        calls\n        spentUsd\n        purposes {\n          purpose\n          label\n          spentUsd\n        }\n      }\n      byPurpose {\n        purpose\n        label\n        calls\n        spentUsd\n      }\n      recentCalls {\n        at\n        endpoint\n        purpose\n        status\n        costUsd\n        flightId\n        flightName\n      }\n      flightData {\n        id\n        name\n        madeUp\n      }\n    }\n    serverInfo {\n      realFlightData {\n        name\n      }\n    }\n  }\n"): typeof import('./graphql').SpendDetailDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query Telemetry {\n    telemetry {\n      enabled\n      traces\n      logs\n      metrics\n    }\n  }\n"): typeof import('./graphql').TelemetryDocument;
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

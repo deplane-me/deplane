@@ -25,8 +25,20 @@ export const CoreEnvSchema = z.object({
   OTEL_SERVICE_NAME: z
     .string()
     .min(1)
-    .default('unknown')
-    .describe("The app's name, from the Deployment; tracing.ts uses it too"),
+    .default('deplane')
+    .describe(
+      "The service's name in what's sent to an OpenTelemetry backend (off unless OTEL_EXPORTER_OTLP_ENDPOINT is set: docs/telemetry.md)",
+    ),
+  // Read by tracing.ts and the OpenTelemetry SDK, not the app; here so
+  // .env.example lists it. The rest of OTEL_* are the SDK's standard ones.
+  OTEL_EXPORTER_OTLP_ENDPOINT: z
+    .string()
+    .min(1)
+    .optional()
+    .describe(
+      'Sends traces, logs and metrics over OTLP to this endpoint (an OpenTelemetry Collector, say). Unset: nothing is sent (docs/telemetry.md)',
+    )
+    .meta({ examples: ['http://otel-collector:4318'] }),
   LOG_LEVEL: z
     .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
     .default('info')

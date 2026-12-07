@@ -163,6 +163,9 @@ struct SettingsView: View {
                     }
                 }
             }
+
+            // Last: for people who run their own monitoring.
+            DiagnosticsSection(model: model)
         }
         .formStyle(.grouped)
     }

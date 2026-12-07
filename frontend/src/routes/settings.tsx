@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 
 import { useCanManageServer } from '@/api/viewer.ts';
 import { AccessGroup, SignedInGroup } from '@/components/settings/access.tsx';
+import { DiagnosticsGroup } from '@/components/settings/diagnostics.tsx';
 import { FlightAwareGroup } from '@/components/settings/flightaware.tsx';
 import { AppearanceGroup, PeopleGroup, ServerGroup } from '@/components/settings/groups.tsx';
 import { NotificationsGroup } from '@/components/settings/notifications.tsx';
@@ -39,6 +40,7 @@ function Settings() {
       <AccessGroup />
       <PeopleGroup />
       <ServerGroup />
+      <DiagnosticsGroup />
     </div>
   );
 }

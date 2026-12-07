@@ -144,6 +144,9 @@ export function backend() {
             relay: null,
           },
         }),
+        Telemetry: () => ({
+          telemetry: { enabled: false, traces: null, logs: null, metrics: null },
+        }),
         PairingStatus: () => ({
           pairing: {
             id: 'pairing-1',

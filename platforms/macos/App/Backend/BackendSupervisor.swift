@@ -21,6 +21,8 @@ final class BackendSupervisor {
     var provider = ProviderSettings()
     /// Where pushes go: read at each start, as `provider`.
     var push = PushSetting()
+    /// Where traces, logs and metrics go, if anywhere: read at each start, as `provider`.
+    var telemetry = TelemetrySetting()
     /// Called once the backend answers /health, with its port.
     @ObservationIgnored var onRunning: ((Int) -> Void)?
 
@@ -86,9 +88,10 @@ final class BackendSupervisor {
 
         let process = Process()
         process.executableURL = paths.node
-        process.arguments = [paths.main.path]
+        process.arguments = ["--import", paths.tracing.path, paths.main.path]
         process.currentDirectoryURL = paths.backend
-        process.environment = BackendEnvironment.make(paths: paths, port: port, provider: provider, push: push)
+        process.environment = BackendEnvironment.make(
+            paths: paths, port: port, provider: provider, push: push, telemetry: telemetry)
         process.standardInput = FileHandle.nullDevice
         let pipe = Pipe()
         process.standardOutput = pipe

@@ -19,6 +19,10 @@ final class SettingsStore {
             defaults.set(push.ownRelayURL, forKey: Keys.pushRelay)
         }
     }
+    /// Where traces, logs and metrics go (Settings › Diagnostics): nowhere unless set.
+    var telemetry: TelemetrySetting {
+        didSet { defaults.set(telemetry.endpoint, forKey: Keys.otlpEndpoint) }
+    }
     private(set) var flightAwareKey: String?
 
     private enum Keys {
@@ -28,6 +32,7 @@ final class SettingsStore {
         static let paired = "hasPairedBefore"
         static let pushChoice = "pushChoice"
         static let pushRelay = "pushRelayURL"
+        static let otlpEndpoint = "otlpEndpoint"
     }
 
     init(defaults: UserDefaults = .standard, readKeychain: Bool = true) {
@@ -40,6 +45,7 @@ final class SettingsStore {
         push = PushSetting(
             choice: defaults.string(forKey: Keys.pushChoice).flatMap(PushChoice.init(rawValue:)) ?? .ours,
             ownRelayURL: defaults.string(forKey: Keys.pushRelay) ?? "")
+        telemetry = TelemetrySetting(endpoint: defaults.string(forKey: Keys.otlpEndpoint) ?? "")
         flightAwareKey = readKeychain ? Keychain.read(Keychain.flightAwareAccount) : nil
     }
 

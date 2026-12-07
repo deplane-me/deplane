@@ -24,7 +24,13 @@ vi.mock('./jobs.js', async (actual) => ({
   reconcile: vi.fn<() => Promise<number>>(() => Promise.resolve(2)),
 }));
 
-type Tasks = Record<string, (payload: unknown) => Promise<void>>;
+type Tasks = Record<string, (payload: unknown, helpers: { job: Job }) => Promise<void>>;
+interface Job {
+  id: string;
+  attempts: number;
+}
+// The helpers Graphile hands each task: the job, its id and attempt.
+const helpers = { job: { id: '1', attempts: 1 } };
 // What runDue's look for free jobs finds: none, unless a test says.
 let free: unknown[] = [];
 // What the worker handed Graphile, as the stand-in got it.
@@ -117,8 +123,8 @@ describe('the job worker', () => {
     graphile.runOnce.mockImplementationOnce(async (options) => {
       const tasks = tasksOf(options);
       expect(Object.keys(tasks)).toEqual(['poll-leg']);
-      await tasks['poll-leg']?.({ dataSource: 'live', legId: 'a' });
-      await tasks['poll-leg']?.({ dataSource: 'live', legId: 'b' });
+      await tasks['poll-leg']?.({ dataSource: 'live', legId: 'a' }, helpers);
+      await tasks['poll-leg']?.({ dataSource: 'live', legId: 'b' }, helpers);
       free = [];
     });
     expect(await service.runDue('poll-leg')).toBe(1);
@@ -143,7 +149,7 @@ describe('the job worker', () => {
       .mockImplementationOnce(() => Promise.resolve())
       .mockImplementationOnce(async (options) => {
         free = [];
-        await tasksOf(options)['poll-leg']?.({ dataSource: 'live', legId: 'a' });
+        await tasksOf(options)['poll-leg']?.({ dataSource: 'live', legId: 'a' }, helpers);
       });
     expect(await service.runDue('poll-leg')).toBe(1);
     expect(poll).toHaveBeenCalledTimes(1);

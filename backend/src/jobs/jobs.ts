@@ -1,6 +1,7 @@
 import { and, eq, isNotNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
+import { inSpan } from '../audit/telemetry.js';
 import type { Db } from '../core/database/index.js';
 import type { DataSource } from '../data-source.js';
 import { pushOutbox, reconcileJobs, sourced, tracking } from '../sourced/gate.js';
@@ -31,6 +32,23 @@ import {
 // pass that, and `reconcile` leaves such a data source to `rescheduleDataSource`.
 
 export { POLL_TASK, PUSH_TASK, RETENTION_TASK, SANDBOX_SWEEP_TASK, START_TASK, TIDY_TASK };
+
+/**
+ * A job run in a span of its own (`job poll-leg` …), with its id and attempt,
+ * so its queries and calls are one trace (docs/telemetry.md; a no-op without
+ * telemetry).
+ */
+export function inJobSpan<T>(
+  task: string,
+  job: { id: string; attempts: number },
+  run: () => Promise<T>,
+): Promise<T> {
+  return inSpan(
+    `job ${task}`,
+    { 'job.task': task, 'job.id': job.id, 'job.attempt': job.attempts },
+    run,
+  );
+}
 
 /**
  * The retention sweep (retention/), due now: when a worker starts, so a
