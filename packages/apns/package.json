@@ -1,6 +1,6 @@
 {
   "name": "@deplane/apns",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Apple's push service (APNs) over HTTP/2 with a provider token, on Node's own http2 and crypto: the backend's direct mode and the push relay both send with it.",
   "license": "FSL-1.1-ALv2",
