@@ -145,7 +145,7 @@ export class JobWorker implements OnModuleInit, OnApplicationBootstrap, BeforeAp
    * another (two at once) finds the queue locked by the other's job. So it
    * goes again while a job is due and free, a few times at most.
    */
-  async runDue(task: typeof POLL_TASK | typeof PUSH_TASK): Promise<number> {
+  async runDue(task: typeof POLL_TASK | typeof PUSH_TASK | typeof RETENTION_TASK): Promise<number> {
     const handler = this.tasks.handlers()[task];
     // Jobs run (each pass's), and those that did their work.
     const count = { ran: 0, done: 0 };

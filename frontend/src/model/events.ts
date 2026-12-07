@@ -36,3 +36,16 @@ export function detailNumber(event: AuditEventLike, key: string): number | undef
   const value = detailOf(event)[key];
   return typeof value === 'number' ? value : undefined;
 }
+
+/** One of an event's detail fields, if it's an object of numbers (a count by name). */
+export function detailCounts(event: AuditEventLike, key: string): Record<string, number> {
+  const value = detailOf(event)[key];
+  if (typeof value !== 'object' || value === null) {
+    return {};
+  }
+  return Object.fromEntries(
+    Object.entries(value).filter(
+      (entry): entry is [string, number] => typeof entry[1] === 'number',
+    ),
+  );
+}

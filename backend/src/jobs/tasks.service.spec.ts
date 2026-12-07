@@ -32,7 +32,7 @@ async function tasks(configured = true) {
   const cache = { sweep: vi.fn<() => Promise<void>>(() => Promise.resolve()) };
   const retention = {
     pruneTrail: vi.fn<() => Promise<number>>(() => Promise.resolve(0)),
-    sweepQuietly: vi.fn<() => Promise<boolean>>(() => Promise.resolve(true)),
+    sweepQuietly: vi.fn<(by: string) => Promise<boolean>>(() => Promise.resolve(true)),
   };
   const sandboxes = {
     sweep: vi.fn<() => Promise<string[]>>(() => Promise.resolve(['preview:a'])),
@@ -83,8 +83,12 @@ describe('the jobs’ tasks', () => {
     expect(cache.sweep).toHaveBeenCalledTimes(1);
     expect(sender.sweep).toHaveBeenCalledTimes(1);
     expect(retention.pruneTrail).toHaveBeenCalledTimes(1);
-    expect(await handlers['flightaware-retention']?.(null)).toBe(true);
-    expect(retention.sweepQuietly).toHaveBeenCalledTimes(1);
+    expect(await handlers['flightaware-retention']?.({})).toBe(true);
+    expect(retention.sweepQuietly).toHaveBeenLastCalledWith('start');
+    expect(
+      await handlers['flightaware-retention']?.({ _cron: { ts: '2026-12-06T04:43:00Z' } }),
+    ).toBe(true);
+    expect(retention.sweepQuietly).toHaveBeenLastCalledWith('daily');
   });
 
   it('sweeps the idle sandboxes every hour, and never fails for it', async () => {

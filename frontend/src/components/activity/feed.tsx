@@ -10,7 +10,8 @@ import { useNow } from '@/live/hooks.ts';
 import * as feed from '@/model/feed.ts';
 import { boardTime } from '@/model/text.ts';
 
-// Activity's feed: what the server did, a panel a day: the audit trail's
+// Activity's feed: what the server did, a panel a day (a day's FlightAware
+// clean-ups that found nothing fold into one line): the audit trail's
 // latest events of the kinds model/feed.ts has words for, in the page's
 // data source. Live: each event recorded is an `audit` change, which reads it
 // again.
@@ -33,7 +34,8 @@ export function FeedPanels({ show }: { show: feed.FeedFilter }) {
     return (
       <Panel>
         <EmptyState icon="activity">
-          Nothing yet. Polls, pushes, pairing and Settings’ changes show here as they happen.
+          Nothing yet. Polls, pushes, pairing, Settings’ changes and FlightAware clean-ups show here
+          as they happen.
         </EmptyState>
       </Panel>
     );

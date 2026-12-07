@@ -12,7 +12,7 @@ import { FEED_FILTERS, type FeedFilter } from '@/model/feed.ts';
 // Activity: whether the server is polling (and why not, when it isn't),
 // then what it did, day by day: polls and what they found, cap hits,
 // pushes, pairing, Settings' changes and key tests, the phone opening the
-// app. Live, from the audit trail. `?show=` filters it.
+// app, FlightAware clean-ups. Live, from the audit trail. `?show=` filters it.
 const Search = z.object({ show: z.optional(z.enum(FEED_FILTERS)) });
 
 export const Route = createFileRoute('/activity')({

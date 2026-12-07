@@ -88,7 +88,11 @@ export class JobTasks {
           return false;
         }
       },
-      [RETENTION_TASK]: () => this.retention.sweepQuietly(),
+      // Graphile's cron gives its jobs a `_cron`; the one queued at start-up has none (jobs.ts).
+      [RETENTION_TASK]: (payload) =>
+        this.retention.sweepQuietly(
+          typeof payload === 'object' && payload !== null && '_cron' in payload ? 'daily' : 'start',
+        ),
     };
   }
 

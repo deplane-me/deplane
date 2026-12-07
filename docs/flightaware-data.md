@@ -147,7 +147,14 @@ up straight away. It works in batches of 500 rows, picks rows by the times
 above, and leaves them so the next run doesn't pick them again: run twice,
 the second run clears nothing. Each run logs one line with how many rows of
 each kind it cleared, and records the same counts (and nothing else) in the
-audit trail as a `flightaware.retention` event.
+audit trail as a `flightaware.retention` event, with what started it (the
+daily run, the run at start-up, or `cli flightaware`). The web UI's Activity
+page shows each run (under All and Polls): when it ran and what it cleared, in
+words. A run that found nothing to clear shows too, but a day's such runs
+fold into one line, "nothing over 25 days old (3 runs)", so the daily and
+start-up runs don't crowd out the rest. A run from the CLI shows when the
+page next reloads: the CLI is a separate process, so the running server's
+live updates don't hear of it.
 
 `FLIGHTAWARE_RETENTION_DAYS` sets the 25. The server refuses to start with
 more than 30.

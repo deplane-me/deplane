@@ -1,7 +1,13 @@
 import { sql } from 'drizzle-orm';
+import { z } from 'zod';
 
+import { Database } from '../src/core/database/index.js';
+import { RETENTION_TASK, scheduleRetention } from '../src/jobs/jobs.js';
+import { JobWorker } from '../src/jobs/worker.service.js';
+import { runFlightAwareCommand } from '../src/retention/cli.js';
 import { days, minutes } from '../src/time.js';
 import { UAL60_ID } from './support/aeroapi-fixtures.js';
+import { atClock } from './support/app.js';
 import { ADDED, FLIGHT, POLLED, retained } from './support/retention.js';
 
 // FlightAware's raw data kept no longer than FLIGHTAWARE_RETENTION_DAYS (25
@@ -18,6 +24,14 @@ const { port } = vi.hoisted(() => {
   process.env.AEROAPI_KEY = 'test-key-not-real';
   process.env.AEROAPI_BASE_URL = `http://127.0.0.1:${chosen}/aeroapi`;
   return { port: chosen };
+});
+
+/** A flightaware.retention event's detail, as the Activity page reads it. */
+const RunDetail = z.object({
+  run: z.string(),
+  by: z.string(),
+  total: z.number(),
+  counts: z.record(z.string(), z.number()),
 });
 
 const RAW_KEPT = sql`select 1 from flight_observations where data_source = 'live' and payload is not null`;
@@ -193,5 +207,36 @@ describe('FlightAware’s raw data past its time (e2e, against a stub)', () => {
         sql`select 1 from audit_events where data_source = 'preview' and kind = 'ingest'`,
       ),
     ).toBeGreaterThan(0);
+  });
+
+  it('tells the Activity page every run, what started it and what it cleared, even when it was nothing', async () => {
+    const runs = async () =>
+      (
+        await x.t.gql<{ latestAuditEvents: { summary: string; detail: string }[] }>(
+          '{ latestAuditEvents(limit: 10, kinds: ["flightaware.retention"]) { summary detail } }',
+        )
+      ).data.latestAuditEvents.map(({ detail }) => {
+        const { run, by, total, counts } = RunDetail.parse(JSON.parse(detail));
+        return { run, by, total, observations: counts['observations'] };
+      });
+
+    // The run queued when the server starts, with nothing old enough yet.
+    const worker = x.t.app.get(JobWorker);
+    await scheduleRetention(x.t.app.get(Database).db, x.t.clock.now());
+    await atClock(x.t.clock, () => worker.runDue(RETENTION_TASK));
+    expect(await runs()).toEqual([{ run: 'sweep', by: 'start', total: 0, observations: 0 }]);
+
+    // `cli flightaware sweep`, once the add's answer is past its time.
+    x.at(ADDED + days(25) + 1000);
+    const printed: string[] = [];
+    vi.spyOn(console, 'log').mockImplementation((line: string) => {
+      printed.push(line);
+    });
+    expect(await atClock(x.t.clock, () => runFlightAwareCommand(['sweep']))).toBe(0);
+    vi.restoreAllMocks();
+    expect(printed.join('\n')).toContain('Cleared: ');
+    const [cli] = await runs();
+    expect(cli).toMatchObject({ run: 'sweep', by: 'cli', observations: 1 });
+    expect(cli?.total).toBeGreaterThan(0);
   });
 });
