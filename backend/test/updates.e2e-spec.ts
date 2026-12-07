@@ -14,7 +14,7 @@ vi.hoisted(() => {
 });
 
 const UPDATES =
-  '{ serverInfo { release updates { status current latest { version url publishedAt } checkedAt problem } } }';
+  '{ serverInfo { release updates { status current latest { version url publishedAt } releasesBehind checkedAt problem } } }';
 
 interface Answer {
   serverInfo: {
@@ -23,6 +23,7 @@ interface Answer {
       status: string;
       current: string;
       latest: { version: string; url: string; publishedAt: string | null } | null;
+      releasesBehind: number | null;
       checkedAt: string | null;
       problem: string | null;
     };
@@ -71,6 +72,7 @@ describe('serverInfo.updates (e2e)', () => {
         status: 'CHECKING',
         current: '0.2.1-dev',
         latest: null,
+        releasesBehind: null,
         checkedAt: null,
         problem: null,
       },
@@ -89,15 +91,17 @@ describe('serverInfo.updates (e2e)', () => {
         url: 'https://github.com/deplane-me/deplane/releases/tag/v0.2.0',
         publishedAt: '2026-12-07T03:17:33Z',
       },
+      releasesBehind: 0,
       problem: null,
     });
   });
 
-  it('says a newer release is available', async () => {
-    await t.app.get(UpdatesService).check(github('v0.3.0', 'v0.2.0'));
+  it('says a newer release is available, and how many releases behind it is', async () => {
+    await t.app.get(UpdatesService).check(github('v0.4.0', 'v0.3.0', 'v0.2.0'));
     expect((await ask()).updates).toMatchObject({
       status: 'AVAILABLE',
-      latest: { version: '0.3.0' },
+      latest: { version: '0.4.0' },
+      releasesBehind: 2,
     });
   });
 

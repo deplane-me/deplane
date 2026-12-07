@@ -122,6 +122,7 @@ const DETAILS = graphql(`
           version
           url
         }
+        releasesBehind
         problem
       }
     }

@@ -49,8 +49,8 @@ function renderSettings(stub: ReturnType<typeof server>) {
 
 describe('Settings › Server’s version and updates', () => {
   it('links a release to its release page, and says a newer one is out with how to take it', async () => {
-    renderSettings(server({ status: 'AVAILABLE', latest: V020, problem: null }));
-    expect(await screen.findByText('0.2.0 available')).toBeInTheDocument();
+    renderSettings(server({ status: 'AVAILABLE', latest: V020, releasesBehind: 1, problem: null }));
+    expect(await screen.findByText('1 release behind — 0.2.0 available')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '0.1.0' })).toHaveAttribute(
       'href',
       'https://github.com/deplane-me/deplane/releases/tag/v0.1.0',

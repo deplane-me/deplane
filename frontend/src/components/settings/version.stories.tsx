@@ -65,11 +65,12 @@ export const AvailableOnDocker: Story = {
     updates: {
       status: 'AVAILABLE',
       latest: V020,
+      releasesBehind: 2,
       problem: null,
     },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText('0.2.0 available')).toBeVisible();
+    await expect(canvas.getByText('2 releases behind — 0.2.0 available')).toBeVisible();
     await expect(canvas.getByText('docker compose pull && docker compose up -d')).toBeVisible();
     await expect(canvas.getByRole('link', { name: 'How to upgrade' })).toBeVisible();
   },

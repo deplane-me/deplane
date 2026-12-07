@@ -1057,6 +1057,11 @@ type ServerUpdates {
   """
   latest: ServerRelease
 
+  """
+  How many releases (vX.Y.Z on GitHub, never merges to main) are newer than this server’s: 0 when UP_TO_DATE or AHEAD, 2 when two have come out since. Null when not known (OFF, CHECKING, UNKNOWN).
+  """
+  releasesBehind: Int
+
   """When a check last worked."""
   checkedAt: DateTime
 

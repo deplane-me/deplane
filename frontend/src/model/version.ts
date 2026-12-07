@@ -55,12 +55,17 @@ export interface UpdatesText {
 }
 
 /**
- * The Updates row's words: "Up to date", "0.2.0 available", "Ahead of latest
- * release" (a build of main), "Couldn’t check" (GitHub offline or
- * rate-limited, before any answer), "Checking…", "Off". An unknown status (a
- * newer server's) reads as "Couldn’t check".
+ * The Updates row's words: "Up to date", "2 releases behind — 0.3.0
+ * available" (counted in releases, never merges), "Ahead of latest release"
+ * (a build of main), "Couldn’t check" (GitHub offline or rate-limited,
+ * before any answer), "Checking…", "Off". An unknown status (a newer
+ * server's) reads as "Couldn’t check".
  */
-export function updatesText(status: string, latest: string | null): UpdatesText {
+export function updatesText(
+  status: string,
+  latest: string | null,
+  behind: number | null = null,
+): UpdatesText {
   switch (status) {
     case 'OFF':
       return { text: 'Off', tone: 'neutral' };
@@ -68,8 +73,14 @@ export function updatesText(status: string, latest: string | null): UpdatesText 
       return { text: 'Checking…', tone: 'neutral' };
     case 'UP_TO_DATE':
       return { text: 'Up to date', tone: 'ok' };
-    case 'AVAILABLE':
-      return { text: `${latest ?? 'A newer release'} available`, tone: 'late' };
+    case 'AVAILABLE': {
+      const available = `${latest ?? 'A newer release'} available`;
+      const count =
+        behind === null || behind < 1
+          ? ''
+          : `${String(behind)} ${behind === 1 ? 'release' : 'releases'} behind — `;
+      return { text: `${count}${available}`, tone: 'late' };
+    }
     case 'AHEAD':
       return { text: 'Ahead of latest release', tone: 'air' };
     default:

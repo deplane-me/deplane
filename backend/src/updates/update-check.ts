@@ -38,9 +38,13 @@ interface LatestRelease {
   publishedAt: Date | null;
 }
 
-/** The newest published vX.Y.Z of GitHub's answer; null when there's none. */
-function latestOf(releases: z.infer<typeof Releases>): LatestRelease | null {
-  let newest: LatestRelease | null = null;
+/** The published server releases (vX.Y.Z) in GitHub's answer: the newest, and every version. */
+function releasesOf(releases: z.infer<typeof Releases>): {
+  latest: LatestRelease | null;
+  versions: string[];
+} {
+  let latest: LatestRelease | null = null;
+  const versions: string[] = [];
   for (const release of releases) {
     if (release.draft === true || release.prerelease === true) {
       continue;
@@ -50,13 +54,32 @@ function latestOf(releases: z.infer<typeof Releases>): LatestRelease | null {
     }
     const version = release.tag_name.slice(1);
     const parsed = parseVersion(version);
-    const best = newest === null ? null : parseVersion(newest.version);
-    if (parsed !== null && (best === null || compareVersions(parsed, best) > 0)) {
+    if (parsed === null) {
+      continue;
+    }
+    versions.push(version);
+    const best = latest === null ? null : parseVersion(latest.version);
+    if (best === null || compareVersions(parsed, best) > 0) {
       const at = release.published_at ?? null;
-      newest = { version, url: release.html_url, publishedAt: at === null ? null : new Date(at) };
+      latest = { version, url: release.html_url, publishedAt: at === null ? null : new Date(at) };
     }
   }
-  return newest;
+  return { latest, versions };
+}
+
+/**
+ * How many of `versions` (published releases) are newer than `current`:
+ * releases behind, never merges. Null when `current` can't be read.
+ */
+export function releasesBehind(current: string, versions: string[]): number | null {
+  const ours = parseVersion(current);
+  if (ours === null) {
+    return null;
+  }
+  return versions.filter((version) => {
+    const theirs = parseVersion(version);
+    return theirs !== null && compareVersions(theirs, ours) > 0;
+  }).length;
 }
 
 /** `fetch`, or a test's stand-in. */
@@ -66,6 +89,8 @@ export type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
 export interface CheckState {
   /** The newest release, from the last check that worked (null before one has, or with none out). */
   latest: LatestRelease | null;
+  /** Every published server release's version (X.Y.Z), from the same check. */
+  versions: string[];
   /** When a check last worked. */
   checkedAt: Date | null;
   /** When a check was last tried, worked or not. */
@@ -108,7 +133,13 @@ function refusalOf(response: Response): string {
  */
 export class UpdateCheck {
   private etag: string | null = null;
-  private current: CheckState = { latest: null, checkedAt: null, triedAt: null, error: null };
+  private current: CheckState = {
+    latest: null,
+    versions: [],
+    checkedAt: null,
+    triedAt: null,
+    error: null,
+  };
 
   constructor(
     private readonly fetcher: Fetcher,
@@ -153,7 +184,7 @@ export class UpdateCheck {
         return this.current;
       }
       this.etag = response.headers.get('etag');
-      this.current = { latest: latestOf(parsed.data), checkedAt: at, triedAt: at, error: null };
+      this.current = { ...releasesOf(parsed.data), checkedAt: at, triedAt: at, error: null };
     } catch (error) {
       this.current = { ...this.current, triedAt: at, error: failureOf(error) };
     }
@@ -176,6 +207,12 @@ export interface Updates {
   /** This server's release (api-version.ts's releaseOf). */
   current: string;
   latest: LatestRelease | null;
+  /**
+   * How many releases (vX.Y.Z, never merges to main) are newer than this
+   * server's: 0 up to date or ahead, 2 when two have come out since. Null
+   * when not known (OFF, CHECKING, UNKNOWN).
+   */
+  releasesBehind: number | null;
   checkedAt: Date | null;
   /** Why the status is UNKNOWN, or why the last check failed while an older answer stands. */
   problem: string | null;
@@ -184,10 +221,17 @@ export interface Updates {
 /** This server's release against what the checks found (null: the check is off). */
 export function updatesOf(current: string, state: CheckState | null): Updates {
   if (state === null) {
-    return { status: 'OFF', current, latest: null, checkedAt: null, problem: null };
+    return {
+      status: 'OFF',
+      current,
+      latest: null,
+      releasesBehind: null,
+      checkedAt: null,
+      problem: null,
+    };
   }
-  const { latest, checkedAt, triedAt, error } = state;
-  const answer = { current, latest, checkedAt, problem: error };
+  const { latest, versions, checkedAt, triedAt, error } = state;
+  const answer = { current, latest, releasesBehind: null, checkedAt, problem: error };
   if (checkedAt === null) {
     return { ...answer, status: triedAt === null ? 'CHECKING' : 'UNKNOWN' };
   }
@@ -203,5 +247,5 @@ export function updatesOf(current: string, state: CheckState | null): Updates {
         error ?? `This server’s release (${current}) can’t be compared with ${latest.version}.`,
     };
   }
-  return { ...answer, status: standing };
+  return { ...answer, status: standing, releasesBehind: releasesBehind(current, versions) ?? 0 };
 }

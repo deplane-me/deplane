@@ -37,6 +37,12 @@ describe('the Updates row', () => {
     expect(updatesText('UP_TO_DATE', '0.2.0')).toEqual({ text: 'Up to date', tone: 'ok' });
     expect(updatesText('AVAILABLE', '0.3.0')).toEqual({ text: '0.3.0 available', tone: 'late' });
     expect(updatesText('AVAILABLE', null).text).toBe('A newer release available');
+    // Counted in releases, never merges.
+    expect(updatesText('AVAILABLE', '0.3.0', 2)).toEqual({
+      text: '2 releases behind — 0.3.0 available',
+      tone: 'late',
+    });
+    expect(updatesText('AVAILABLE', '0.2.0', 1).text).toBe('1 release behind — 0.2.0 available');
     expect(updatesText('AHEAD', '0.2.0')).toEqual({ text: 'Ahead of latest release', tone: 'air' });
     expect(updatesText('CHECKING', null).text).toBe('Checking…');
     expect(updatesText('OFF', null).text).toBe('Off');

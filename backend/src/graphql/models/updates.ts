@@ -1,4 +1,4 @@
-import { Field, ObjectType, registerEnumType } from '@nestjs/graphql';
+import { Field, Int, ObjectType, registerEnumType } from '@nestjs/graphql';
 
 // Whether a newer release of the server is out (updates/update-check.ts):
 // serverInfo.updates, for the web UI's Settings › Server, and an app.
@@ -48,6 +48,13 @@ export class ServerUpdates {
       'The newest release on GitHub, from the last check that worked; null before one has, or with none out.',
   })
   latest: ServerRelease | null;
+
+  @Field(() => Int, {
+    nullable: true,
+    description:
+      'How many releases (vX.Y.Z on GitHub, never merges to main) are newer than this server’s: 0 when UP_TO_DATE or AHEAD, 2 when two have come out since. Null when not known (OFF, CHECKING, UNKNOWN).',
+  })
+  releasesBehind: number | null;
 
   @Field(() => Date, { nullable: true, description: 'When a check last worked.' })
   checkedAt: Date | null;

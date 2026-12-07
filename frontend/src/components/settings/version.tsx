@@ -47,6 +47,7 @@ export function VersionRow({ release, build }: { release?: string; build?: strin
 export interface UpdatesInfo {
   status: string;
   latest: { version: string; url: string } | null;
+  releasesBehind?: number | null;
   problem: string | null;
 }
 
@@ -62,7 +63,11 @@ export function UpdatesRows({ updates, platform }: { updates?: UpdatesInfo; plat
       </KeyValueRow>
     );
   }
-  const { text, tone } = updatesText(updates.status, updates.latest?.version ?? null);
+  const { text, tone } = updatesText(
+    updates.status,
+    updates.latest?.version ?? null,
+    updates.releasesBehind ?? null,
+  );
   const latest = updates.latest;
   return (
     <>

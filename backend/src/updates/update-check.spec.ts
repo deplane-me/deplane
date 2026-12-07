@@ -2,6 +2,7 @@ import {
   type CheckState,
   type Fetcher,
   RELEASES_URL,
+  releasesBehind,
   UpdateCheck,
   updatesOf,
 } from './update-check.js';
@@ -58,6 +59,8 @@ describe('UpdateCheck', () => {
         url: 'https://github.com/deplane-me/deplane/releases/tag/v0.2.0',
         publishedAt: new Date('2026-12-15T00:00:00Z'),
       },
+      // The server's published releases only, in GitHub's order.
+      versions: ['0.2.0', '0.1.1', '0.1.0'],
       checkedAt: T0,
       triedAt: T0,
       error: null,
@@ -97,6 +100,7 @@ describe('UpdateCheck', () => {
     now = T1;
     expect(await check.check()).toEqual({
       latest: first.latest,
+      versions: first.versions,
       checkedAt: T0,
       triedAt: T1,
       error: 'GitHub couldn’t be reached: getaddrinfo ENOTFOUND.',
@@ -142,20 +146,33 @@ describe('updatesOf', () => {
     url: 'https://github.com/deplane-me/deplane/releases/tag/v0.2.0',
     publishedAt: null,
   };
-  const checked: CheckState = { latest, checkedAt: T0, triedAt: T0, error: null };
+  const checked: CheckState = {
+    latest,
+    versions: ['0.2.0', '0.1.1', '0.1.0'],
+    checkedAt: T0,
+    triedAt: T0,
+    error: null,
+  };
 
   it('is OFF with the check off', () => {
     expect(updatesOf('0.2.0', null)).toEqual({
       status: 'OFF',
       current: '0.2.0',
       latest: null,
+      releasesBehind: null,
       checkedAt: null,
       problem: null,
     });
   });
 
   it('is CHECKING before the first check, UNKNOWN once one has failed with nothing known', () => {
-    const none: CheckState = { latest: null, checkedAt: null, triedAt: null, error: null };
+    const none: CheckState = {
+      latest: null,
+      versions: [],
+      checkedAt: null,
+      triedAt: null,
+      error: null,
+    };
     expect(updatesOf('0.2.0', none).status).toBe('CHECKING');
     const failed = { ...none, triedAt: T0, error: 'GitHub answered 502.' };
     expect(updatesOf('0.2.0', failed)).toMatchObject({
@@ -169,12 +186,27 @@ describe('updatesOf', () => {
       status: 'UP_TO_DATE',
       current: '0.2.0',
       latest,
+      releasesBehind: 0,
       checkedAt: T0,
       problem: null,
     });
-    expect(updatesOf('0.1.0', checked).status).toBe('AVAILABLE');
-    expect(updatesOf('0.2.0-dev', checked).status).toBe('AVAILABLE');
-    expect(updatesOf('0.2.1-dev', checked).status).toBe('AHEAD');
+    expect(updatesOf('0.1.0', checked)).toMatchObject({ status: 'AVAILABLE', releasesBehind: 2 });
+    expect(updatesOf('0.1.1', checked)).toMatchObject({ status: 'AVAILABLE', releasesBehind: 1 });
+    // Main before v0.2.0: one release behind once it's out.
+    expect(updatesOf('0.2.0-dev', checked)).toMatchObject({
+      status: 'AVAILABLE',
+      releasesBehind: 1,
+    });
+    expect(updatesOf('0.2.1-dev', checked)).toMatchObject({ status: 'AHEAD', releasesBehind: 0 });
+  });
+
+  it('counts releases behind, never merges: only the published versions newer than this one', () => {
+    const versions = ['0.3.0', '0.2.1', '0.2.0', '0.1.0'];
+    expect(releasesBehind('0.1.0', versions)).toBe(3);
+    expect(releasesBehind('0.2.0', versions)).toBe(2);
+    expect(releasesBehind('0.3.0', versions)).toBe(0);
+    expect(releasesBehind('0.3.1-dev', versions)).toBe(0);
+    expect(releasesBehind('unknown', versions)).toBeNull();
   });
 
   it('keeps the last answer when a later check fails, saying why', () => {

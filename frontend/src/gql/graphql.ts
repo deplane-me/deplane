@@ -214,7 +214,7 @@ export type TestFlightAwareKeyMutation = { testFlightAwareKey: { ok: boolean, ou
 export type ServerDetailsQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type ServerDetailsQuery = { server: { image: string, version: string | null, runningAs: string, database: string, openAccess: boolean }, serverInfo: { platform: string, release: string, updates: { status: UpdateStatus, problem: string | null, latest: { version: string, url: string } | null } } };
+export type ServerDetailsQuery = { server: { image: string, version: string | null, runningAs: string, database: string, openAccess: boolean }, serverInfo: { platform: string, release: string, updates: { status: UpdateStatus, releasesBehind: number | null, problem: string | null, latest: { version: string, url: string } | null } } };
 
 export type PushSettingsQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -766,6 +766,7 @@ export const ServerDetailsDocument = new TypedDocumentString(`
         version
         url
       }
+      releasesBehind
       problem
     }
   }

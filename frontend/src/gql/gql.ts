@@ -39,7 +39,7 @@ type Documents = {
     "\n  mutation SetFlightAwareKey($key: String) {\n    setFlightAwareKey(key: $key) {\n      keyHint\n    }\n  }\n": typeof types.SetFlightAwareKeyDocument,
     "\n  mutation SetSpendCaps($monthlyUsd: Float, $dailyUsd: Float, $hourlyUsd: Float) {\n    setSpendCaps(monthlyUsd: $monthlyUsd, dailyUsd: $dailyUsd, hourlyUsd: $hourlyUsd) {\n      monthlyCapUsd\n    }\n  }\n": typeof types.SetSpendCapsDocument,
     "\n  mutation TestFlightAwareKey($key: String) {\n    testFlightAwareKey(key: $key) {\n      ok\n      outcome\n      message\n      monthCostUsd\n    }\n  }\n": typeof types.TestFlightAwareKeyDocument,
-    "\n  query ServerDetails {\n    server {\n      image\n      version\n      runningAs\n      database\n      openAccess\n    }\n    serverInfo {\n      platform\n      release\n      updates {\n        status\n        latest {\n          version\n          url\n        }\n        problem\n      }\n    }\n  }\n": typeof types.ServerDetailsDocument,
+    "\n  query ServerDetails {\n    server {\n      image\n      version\n      runningAs\n      database\n      openAccess\n    }\n    serverInfo {\n      platform\n      release\n      updates {\n        status\n        latest {\n          version\n          url\n        }\n        releasesBehind\n        problem\n      }\n    }\n  }\n": typeof types.ServerDetailsDocument,
     "\n  query PushSettings {\n    pushSettings {\n      mode\n      topic\n      relayUrl\n      ours\n      relay {\n        reachable\n        servesTopic\n        topics\n        version\n        error\n      }\n      notifiableDevices\n    }\n  }\n": typeof types.PushSettingsDocument,
     "\n  mutation SendTestNotifications {\n    sendTestNotifications {\n      deviceId\n      name\n      sent\n      reason\n    }\n  }\n": typeof types.SendTestNotificationsDocument,
     "\n  query SetupStatus {\n    setupStatus {\n      previewOnly\n      keySet\n      phonesPaired\n      liveFlights\n    }\n  }\n": typeof types.SetupStatusDocument,
@@ -75,7 +75,7 @@ const documents: Documents = {
     "\n  mutation SetFlightAwareKey($key: String) {\n    setFlightAwareKey(key: $key) {\n      keyHint\n    }\n  }\n": types.SetFlightAwareKeyDocument,
     "\n  mutation SetSpendCaps($monthlyUsd: Float, $dailyUsd: Float, $hourlyUsd: Float) {\n    setSpendCaps(monthlyUsd: $monthlyUsd, dailyUsd: $dailyUsd, hourlyUsd: $hourlyUsd) {\n      monthlyCapUsd\n    }\n  }\n": types.SetSpendCapsDocument,
     "\n  mutation TestFlightAwareKey($key: String) {\n    testFlightAwareKey(key: $key) {\n      ok\n      outcome\n      message\n      monthCostUsd\n    }\n  }\n": types.TestFlightAwareKeyDocument,
-    "\n  query ServerDetails {\n    server {\n      image\n      version\n      runningAs\n      database\n      openAccess\n    }\n    serverInfo {\n      platform\n      release\n      updates {\n        status\n        latest {\n          version\n          url\n        }\n        problem\n      }\n    }\n  }\n": types.ServerDetailsDocument,
+    "\n  query ServerDetails {\n    server {\n      image\n      version\n      runningAs\n      database\n      openAccess\n    }\n    serverInfo {\n      platform\n      release\n      updates {\n        status\n        latest {\n          version\n          url\n        }\n        releasesBehind\n        problem\n      }\n    }\n  }\n": types.ServerDetailsDocument,
     "\n  query PushSettings {\n    pushSettings {\n      mode\n      topic\n      relayUrl\n      ours\n      relay {\n        reachable\n        servesTopic\n        topics\n        version\n        error\n      }\n      notifiableDevices\n    }\n  }\n": types.PushSettingsDocument,
     "\n  mutation SendTestNotifications {\n    sendTestNotifications {\n      deviceId\n      name\n      sent\n      reason\n    }\n  }\n": types.SendTestNotificationsDocument,
     "\n  query SetupStatus {\n    setupStatus {\n      previewOnly\n      keySet\n      phonesPaired\n      liveFlights\n    }\n  }\n": types.SetupStatusDocument,
@@ -186,7 +186,7 @@ export function graphql(source: "\n  mutation TestFlightAwareKey($key: String) {
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query ServerDetails {\n    server {\n      image\n      version\n      runningAs\n      database\n      openAccess\n    }\n    serverInfo {\n      platform\n      release\n      updates {\n        status\n        latest {\n          version\n          url\n        }\n        problem\n      }\n    }\n  }\n"): typeof import('./graphql').ServerDetailsDocument;
+export function graphql(source: "\n  query ServerDetails {\n    server {\n      image\n      version\n      runningAs\n      database\n      openAccess\n    }\n    serverInfo {\n      platform\n      release\n      updates {\n        status\n        latest {\n          version\n          url\n        }\n        releasesBehind\n        problem\n      }\n    }\n  }\n"): typeof import('./graphql').ServerDetailsDocument;
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
