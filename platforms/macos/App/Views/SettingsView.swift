@@ -72,9 +72,9 @@ struct SettingsView: View {
                 Text("FlightAware")
             } footer: {
                 footer(
-                    model.settings.provider.hasKey
+                    (model.settings.provider.hasKey
                         ? "Live flights come from FlightAware, billed to your key, within the spend caps below."
-                        : "With no key, the server makes flights up (free).")
+                        : "With no key, the server makes flights up (free).") + " " + KeyGuide.freeUseText)
             }
 
             KeyTestSection(model: model, typedKey: model.settings.provider.hasKey ? nil : keyField)

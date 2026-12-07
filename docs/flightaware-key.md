@@ -20,6 +20,14 @@ them. A typical flight costs about $0.25 to follow from booking to the gate
 (docs/server.md, "What it costs"). FlightAware's prices are on [its pricing
 page](https://www.flightaware.com/aeroapi/portal/#pricing).
 
+AeroAPI's Personal plan includes $5 of free use every month ($10 for
+FlightAware's ADS-B feeders), plenty for one person following many flights;
+Deplane's spend caps stop polling at the limits you set. The default monthly
+cap is the same $5, so with the defaults polling stops at about the point the
+free use runs out. Deplane counts by its own price list (and FlightAware's
+month is its own), so treat the caps as a limit you set, not a promise of a $0
+bill: anything else using the same key counts against the free use too.
+
 For automated installs the key can come from the environment instead
 (docs/configuration.md).
 

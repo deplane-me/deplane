@@ -63,6 +63,9 @@ the Mac app's Settings). [How to get one](https://deplane.me/flightaware/):
 a few steps on FlightAware's site, about 10 minutes. Until then the server runs on Preview, made-up
 flights that move through the day like real ones, so you can try everything
 for free.
+AeroAPI's Personal plan includes $5 of free use every month, plenty for one
+person following many flights; Deplane's spend caps stop polling at the
+limits you set.
 
 Running on Kubernetes? [platforms/kubernetes](platforms/kubernetes/README.md)
 has plain manifests and the commands. On a VPS or a free cloud VM, keep the
@@ -85,7 +88,8 @@ web UI private with Tailscale: [docs/private-server.md](docs/private-server.md).
   flight; their flights stay theirs.
 - **Costs you control**: only saved flights are polled, more often as
   departure and landing get close, inside monthly, daily and hourly caps. A
-  typical flight costs about $0.25 to follow.
+  typical flight costs about $0.25 to follow, and AeroAPI's Personal plan
+  includes $5 of free use a month (docs/server.md, "What it costs").
 
 ## Status
 

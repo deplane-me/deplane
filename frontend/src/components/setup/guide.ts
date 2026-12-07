@@ -14,6 +14,15 @@ export const GUIDE_URL = 'https://deplane.me/flightaware/guide.json';
 /** The website's page for the guide, beside guide.json: the fallback's button. */
 export const GUIDE_PAGE = new URL('./', GUIDE_URL).href;
 
+/**
+ * Under the guide, quietly, wherever it shows: what AeroAPI's Personal plan
+ * includes free. FlightAware's figure (https://www.flightaware.com/commercial/aeroapi/,
+ * checked December 2026: "up to $5 free per month, or $10 free per month for
+ * ADS-B feeders"); the Mac app says the same (KeyGuide.freeUseText).
+ */
+export const FREE_USE =
+  'AeroAPI’s Personal plan includes $5 of free use every month, plenty for one person following many flights; Deplane’s spend caps stop polling at the limits you set.';
+
 /** What the setup says when the guide can't be read. */
 export const GUIDE_FALLBACK =
   'A FlightAware key gives you real flights: about 10 minutes on FlightAware’s site.';

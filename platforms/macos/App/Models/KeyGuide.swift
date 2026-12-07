@@ -85,6 +85,13 @@ nonisolated enum KeyGuide {
     static let removeKeyText =
         "Your real flights stop updating, and the server falls back to made-up Preview flights until you add a key again. The server restarts without it."
 
+    /// Settings' FlightAware footer, quietly: what AeroAPI's Personal plan
+    /// includes free. FlightAware's figure (flightaware.com/commercial/aeroapi,
+    /// checked December 2026: "up to $5 free per month"); the web UI says the
+    /// same (frontend/src/components/setup/guide.ts, FREE_USE).
+    static let freeUseText =
+        "AeroAPI's Personal plan includes $5 of free use every month, plenty for one person following many flights; the spend caps stop polling at the limits you set."
+
     /// The Overview's setup card while there's no key (KeySetupCard).
     static let setupTitle = "Add a FlightAware key for real flights"
     static let setupText = "Until then, flights are Preview flights: made up, and free."
