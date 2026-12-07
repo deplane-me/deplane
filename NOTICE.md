@@ -23,7 +23,9 @@ packages from others, under their own licenses:
   FlightAware's data is in this repo: the test records are made up in
   AeroAPI's shape. A server clears FlightAware's raw data 25 days after
   receiving it, as AeroAPI's licenses require within 30, and keeps only its
-  users' own flight records: docs/flightaware-data.md. Airports or airlines
+  users' own flight records: docs/flightaware-data.md. That's a good-faith
+  measure, not legal advice; each server's operator is the licensee,
+  responsible for their own use. Airports or airlines
   a server fills in from AeroAPI, beyond the bundled ones, are refreshed or
   reduced to their codes on the same schedule. FlightAware and AeroAPI are FlightAware's trademarks;
   Deplane isn't affiliated with or endorsed by FlightAware.

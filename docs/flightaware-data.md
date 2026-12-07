@@ -11,6 +11,16 @@ data is cleared automatically 25 days after it was received (the licenses
 allow 30). What stays is each user's own record of their flights, in
 Deplane's own fields, and numbers Deplane works out from it.
 
+> **A good-faith measure, not legal advice.** The clean-up described here is
+> Deplane's good-faith effort to help a server stay within AeroAPI's license
+> terms: those terms allow raw AeroAPI data to be kept up to 30 days from
+> receipt, and Deplane clears it at 25. It is not legal advice, and it isn't
+> a promise that any particular use complies. Each server's operator holds
+> their own AeroAPI key and is FlightAware's licensee, responsible for how
+> their server, its users and its backups use FlightAware's data under the
+> license and FlightAware's terms. Read them yourself, and ask FlightAware
+> or a lawyer if you're unsure.
+
 ## The license terms this follows
 
 Each AeroAPI tier's license says what may be stored, and for how long:
