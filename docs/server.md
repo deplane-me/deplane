@@ -114,7 +114,7 @@ database (or `PGLITE_DIR`) first if you might want to go back.
 
 - **Docker** (`compose.release.yaml`, `compose.tailscale.yaml`), from the
   directory with `compose.yaml`: `docker compose pull && docker compose up -d`.
-  The files run `latest`; put `0.2` or an exact `0.2.0` in `image:` to hold
+  The files run `latest`; put `0.1` or an exact `0.1.0` in `image:` to hold
   back (docs/releasing.md, "Which tag to run").
 - **Kubernetes** (`platforms/kubernetes/`): on `latest`,
   `kubectl -n deplane rollout restart deploy/deplane` pulls the new image;

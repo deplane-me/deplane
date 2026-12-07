@@ -22,7 +22,7 @@ kubectl -n deplane port-forward svc/deplane 3375:3375
 ```
 
 and go to http://localhost:3375. It asks you to sign in with a pairing link,
-which the server prints on its first start:
+which the server prints each time it starts until a phone is paired:
 
 ```sh
 kubectl -n deplane logs deploy/deplane | grep 'Link:'
@@ -45,8 +45,9 @@ does it, and set `PUBLIC_URL` to its address (docs/configuration.md).
   (`AEROAPI_KEY`), though the one saved in the web UI wins. Notifications
   and Live Activities go to the App Store app through Deplane's push relay
   with nothing set; `PUSH=off` turns them off (docs/server.md, "Pushes").
-- The image is `ghcr.io/deplane-me/deplane:latest`, the newest release; `0.2`
-  takes that minor version's patches only, and an exact `0.2.0` pins one
+- The image is `ghcr.io/deplane-me/deplane:latest`, the newest release; a minor
+  version such as `0.1` takes only its patches, and an exact version such as
+  `0.1.0` pins one
   (docs/releasing.md, "Which tag to run"). To upgrade on `latest`,
   `kubectl -n deplane rollout restart deploy/deplane` (docs/server.md,
   "Upgrading").
