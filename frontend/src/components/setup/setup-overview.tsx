@@ -22,7 +22,8 @@ function Steps({ status, view }: { status: SetupStatus; view: SetupView }) {
 
 /**
  * The Overview as the setup has it (model/setup.ts's lead): the setup
- * steps and the cards on a fresh server; a one-line reminder over the usual
+ * steps and the cards whenever there's no key (a fresh server, or Remove
+ * Key, when the real flights stay below them); a one-line reminder over the usual
  * Overview once it was set up and lost its phone; a Preview Server's own;
  * else the usual Overview (also while setupStatus isn't read yet).
  */
@@ -47,10 +48,12 @@ export function SetupOverview({
     );
   }
   if (view.lead === 'steps') {
+    // A server whose key was removed still has its real flights: they stay below.
     return (
       <>
         <Steps status={status} view={view} />
         {cards}
+        {status.liveFlights > 0 ? rest : null}
       </>
     );
   }

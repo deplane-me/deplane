@@ -23,6 +23,11 @@ function renderApp(path: string, setup: SetupStatus, { guideOffline = false } = 
     if (name === 'SetupStatus') {
       return { data: { setupStatus: setup } };
     }
+    // Saving a key, as the backend does: setupStatus says so from then on.
+    if (name === 'SetFlightAwareKey') {
+      setup.keySet = true;
+      return { data: { setFlightAwareKey: { keyHint: '…8Q2c' } } };
+    }
     if (name === 'FlightAwareSettings') {
       return {
         data: {
@@ -209,16 +214,41 @@ describe('preview flights, said once', () => {
     );
   });
 
-  it('turns the card red when the key goes with real flights saved, and nothing else', async () => {
+  it('turns the card red when the key goes with real flights saved', async () => {
     renderApp('/', { ...fresh, phonesPaired: 1, liveFlights: 2 });
     const card = await within(await sidebar()).findByRole('region', { name: 'No FlightAware key' });
     expect(card).toHaveClass('border-red/45');
     expect(card).toHaveTextContent('Your real flights stopped updating. Add a key.');
     expect(within(card).getByRole('link', { name: 'Add a key' })).toHaveAttribute(
       'href',
-      '/settings',
+      '/#setup-key',
     );
-    expect(await screen.findByRole('heading', { name: 'No real flight data' })).toBeInTheDocument();
+  });
+
+  it('leads the Overview with the key step again once the key is removed, above the real flights, until a key is saved', async () => {
+    renderApp('/', { ...fresh, phonesPaired: 1, liveFlights: 2 });
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Add a FlightAware key to start real flights again',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'There’s no FlightAware key, so your 2 real flights stopped updating. Save a key and they pick up where they left off.',
+      ),
+    ).toBeInTheDocument();
+    // The same key field and guide as a fresh server's.
+    const field = screen.getByLabelText('AeroAPI key');
+    expect(await screen.findByRole('button', { name: 'Show the guide' })).toBeInTheDocument();
+    // The real flights stay, below.
+    expect(await screen.findAllByText('Tracked flights')).not.toHaveLength(0);
+
+    fireEvent.change(field, { target: { value: 'a-new-key' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save and Test' }));
+    await waitFor(() => {
+      expect(screen.queryByLabelText('AeroAPI key')).toBeNull();
+    });
+    expect(screen.queryByRole('heading', { name: /FlightAware key/u })).toBeNull();
   });
 
   it('calls a Preview Server all normal, says what it is in the card, and invites a phone', async () => {

@@ -22,6 +22,12 @@ describe('the setup panel’s words', () => {
     expect(setupHeadline(status({ keySet: true })).title).toBe(
       'Real flights are on. One more step',
     );
+    // The key removed with real flights saved: they stopped, and a key starts them again.
+    expect(setupHeadline(status({ phonesPaired: 1, liveFlights: 1 }))).toEqual({
+      title: 'Add a FlightAware key to start real flights again',
+      intro:
+        'There’s no FlightAware key, so your 1 real flight stopped updating. Save a key and it picks up where it left off.',
+    });
   });
 
   it('folds the saved key to its ending, the test and the month’s spend', () => {

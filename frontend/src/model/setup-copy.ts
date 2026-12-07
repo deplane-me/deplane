@@ -16,6 +16,14 @@ export function setupHeadline(status: SetupStatus): { title: string; intro: stri
         'The key works and preview flights are off. Pair your iPhone so the server can send alerts and Live Activities to it.',
     };
   }
+  if (status.liveFlights > 0) {
+    const one = status.liveFlights === 1;
+    const flights = `${String(status.liveFlights)} real flight${one ? '' : 's'}`;
+    return {
+      title: 'Add a FlightAware key to start real flights again',
+      intro: `There’s no FlightAware key, so your ${flights} stopped updating. Save a key and ${one ? 'it picks up where it' : 'they pick up where they'} left off.`,
+    };
+  }
   if (status.phonesPaired > 0) {
     return {
       title: 'One step to track real flights',

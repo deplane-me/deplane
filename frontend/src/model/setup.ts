@@ -21,7 +21,8 @@ export interface SetupStatus {
 }
 
 /**
- * What the Overview leads with: the setup steps (nothing set up yet), a
+ * What the Overview leads with: the setup steps (whenever there's no key:
+ * a fresh server, or one whose key was removed; or nothing set up yet), a
  * one-line reminder above the usual Overview (it was set up once, then
  * lost its phone), the Preview Server's own, or the usual Overview.
  */
@@ -91,7 +92,12 @@ function lead(status: SetupStatus, stepsLeft: number): OverviewLead {
   if (stepsLeft === 0) {
     return 'usual';
   }
-  // Set up once (there are real flights), then a step undone: one line, not the steps again.
+  // No key, however it got there (a fresh server, or Remove Key): the steps,
+  // with the key's guide, until one is saved.
+  if (!status.keySet) {
+    return 'steps';
+  }
+  // Set up once (there are real flights), then the phone unpaired: one line, not the steps again.
   return status.liveFlights > 0 ? 'reminder' : 'steps';
 }
 
