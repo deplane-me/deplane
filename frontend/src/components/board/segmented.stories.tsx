@@ -12,7 +12,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "A choice of two to four, as a radio group: Theme (System, Light, Dark), a chart's range.\n\nUncontrolled by default; pass `value` and `onChange` to control it. `onGlass` in the toolbar. Base UI's radio group underneath: arrow keys move the choice.",
+          "A choice of a few, as a radio group: Theme (System, Light, Dark), a chart's range, Activity's filter. On a phone the pills close up, and a group still too wide scrolls sideways on its own.\n\nUncontrolled by default; pass `value` and `onChange` to control it. `onGlass` in the toolbar. Base UI's radio group underneath: arrow keys move the choice.",
       },
     },
   },
@@ -36,6 +36,33 @@ export const Uncontrolled: Story = {
     await userEvent.click(canvas.getByRole('radio', { name: 'Year' }));
     await expect(canvas.getByRole('radio', { name: 'Year' })).toBeChecked();
     await expect(canvas.getByRole('radio', { name: '30 days' })).not.toBeChecked();
+  },
+};
+
+export const ManyOnAPhone: Story = {
+  args: {
+    label: 'Show',
+    options: ['All', 'Polls', 'Pushes', 'Phones', 'Settings', 'Clean-ups'],
+    value: 'Clean-ups',
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Activity's filter in a phone's width: wider than its space, the group scrolls sideways on its own, the checked pill kept in view.",
+      },
+    },
+  },
+  render: (args) => (
+    <div style={{ width: 280 }}>
+      <Segmented {...args} />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const group = canvas.getByRole('radiogroup', { name: 'Show' });
+    await expect(group.scrollWidth).toBeGreaterThan(group.clientWidth);
+    await expect(group.scrollLeft).toBeGreaterThan(0);
+    await expect(canvas.getByRole('radio', { name: 'Clean-ups' })).toBeChecked();
   },
 };
 

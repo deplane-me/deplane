@@ -175,8 +175,11 @@ describe('the activity feed', () => {
   });
 
   it('asks for the kinds each filter shows', () => {
-    expect(FEED_FILTERS.map((filter) => feedKinds(filter).length)).toEqual([15, 6, 2, 5, 2]);
+    expect(FEED_FILTERS.map((filter) => feedKinds(filter).length)).toEqual([15, 5, 2, 5, 2, 1]);
     expect(feedKinds('Settings')).toEqual(['settings.changed', 'settings.key_tested']);
+    // FlightAware's clean-ups are their own filter, not Polls'.
+    expect(feedKinds('Clean-ups')).toEqual(['flightaware.retention']);
+    expect(feedKinds('Polls')).not.toContain('flightaware.retention');
   });
 
   it('groups lines by local day, newest first', () => {

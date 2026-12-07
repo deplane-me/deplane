@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 import { makeRouter } from '@/router.tsx';
 import { backend, NOW, operation } from '@/test/backend.ts';
@@ -29,10 +29,13 @@ function activityServer() {
   // backend()'s answer reads its own `self`, never `this`.
   // oxlint-disable-next-line typescript/unbound-method
   const fallback = stub.answer;
-  stub.answer = (asked) =>
-    operation(asked.query) === 'AuditFeed'
-      ? { data: { latestAuditEvents: page.events } }
-      : fallback(asked);
+  stub.answer = (asked) => {
+    if (operation(asked.query) !== 'AuditFeed') {
+      return fallback(asked);
+    }
+    stub.asked.push(asked);
+    return { data: { latestAuditEvents: page.events } };
+  };
   return Object.assign(stub, { page });
 }
 
@@ -45,6 +48,7 @@ function renderApp(path: string, stub: ReturnType<typeof activityServer>) {
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
+  return { router };
 }
 
 describe('the Activity page’s FlightAware clean-ups', () => {
@@ -77,5 +81,29 @@ describe('the Activity page’s FlightAware clean-ups', () => {
     ).toBeInTheDocument();
     expect(within(today).getByText('daily')).toBeInTheDocument();
     expect(within(today).getByText('by hand')).toBeInTheDocument();
+  });
+
+  it('Clean-ups is their own filter: it asks for them alone, and Polls doesn’t', async () => {
+    const stub = activityServer();
+    stub.page.events = [cleanUp('c1', 1, 'daily', { observations: 2 })];
+    const { router } = renderApp('/activity', stub);
+    fireEvent.click(await screen.findByRole('radio', { name: 'Clean-ups' }));
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ show: 'Clean-ups' });
+    });
+    const feeds = () =>
+      stub.asked
+        .filter((each) => operation(each.query) === 'AuditFeed')
+        .map((each) => each.variables);
+    await waitFor(() => {
+      expect(feeds().at(-1)).toEqual({ limit: 150, kinds: ['flightaware.retention'] });
+    });
+    expect(
+      await screen.findByText('FlightAware clean-up cleared 2 answers’ raw data'),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'Polls' }));
+    await waitFor(() => {
+      expect(feeds().at(-1)?.kinds).not.toContain('flightaware.retention');
+    });
   });
 });
