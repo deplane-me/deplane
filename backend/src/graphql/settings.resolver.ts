@@ -4,8 +4,10 @@ import { Args, Float, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { LIVE } from '../data-source.js';
 import { PROVIDERS, type Providers } from '../providers/provider.js';
 import { ServerSettings } from '../providers/settings/settings.service.js';
+import { runningTelemetry } from '../telemetry/config.js';
 import { SpendCaps } from './models/provider.js';
 import { FlightAwareSettings } from './models/settings.js';
+import { Telemetry } from './models/telemetry.js';
 
 /**
  * Settings (added): the spend caps every provider call is held to, and
@@ -61,5 +63,20 @@ export class SettingsResolver {
     @Args('hourlyUsd', { type: () => Float, nullable: true }) hourlyUsd: number | null,
   ): Promise<SpendCaps> {
     return this.settings.setCaps({ monthlyUsd, dailyUsd, hourlyUsd });
+  }
+
+  @Query(() => Telemetry, {
+    description:
+      'Added: what this server sends to an OpenTelemetry backend, and where (docs/telemetry.md). Off unless its environment sets OTEL_EXPORTER_OTLP_ENDPOINT or the like.',
+  })
+  telemetry(): Telemetry {
+    // As this process started it (tracing.ts): the environment can't change after.
+    const { enabled, signals } = runningTelemetry();
+    return {
+      enabled,
+      traces: signals.traces?.to ?? null,
+      logs: signals.logs?.to ?? null,
+      metrics: signals.metrics?.to ?? null,
+    };
   }
 }

@@ -29,6 +29,9 @@ nonisolated struct Paths: Sendable {
     /// The backend's own folder, its working directory (as the image's /app/backend).
     var backend: URL { bundle.appending(path: "backend", directoryHint: .isDirectory) }
     var main: URL { backend.appending(path: "dist/main.js") }
+    /// Loaded before main.js (`node --import`), as the image does: telemetry,
+    /// when Settings › Diagnostics names an endpoint; nothing otherwise.
+    var tracing: URL { backend.appending(path: "dist/tracing.js") }
     var cli: URL { backend.appending(path: "dist/cli.js") }
 
     /// Whether the app was built with its backend (the build copies it in).

@@ -1,6 +1,7 @@
 import type { z } from 'zod';
 
 import { isProviderFailure, type ProviderFailure, providerFailure } from '../../errors.js';
+import { rememberSecret } from '../../telemetry/redact.js';
 import type { CallContext } from '../provider.js';
 import type { CallAbout, CallLedger, CallResult } from '../usage/ledger.js';
 import type { Endpoint } from '../usage/prices.js';
@@ -52,7 +53,11 @@ export class AeroApiClient {
   ) {}
 
   private get key(): string {
-    return typeof this.keyOf === 'string' ? this.keyOf : this.keyOf();
+    const key = typeof this.keyOf === 'string' ? this.keyOf : this.keyOf();
+    // Never in what's sent to a telemetry backend, wherever it turns up
+    // (a key saved in Settings isn't in the environment it reads).
+    rememberSecret(key);
+    return key;
   }
 
   get<S extends z.ZodType>(request: Request<S>): Promise<z.infer<S> | null> {

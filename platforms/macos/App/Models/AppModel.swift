@@ -93,6 +93,7 @@ final class AppModel {
     func launch() {
         supervisor.provider = settings.provider
         supervisor.push = settings.push
+        supervisor.telemetry = settings.telemetry
         supervisor.start()
         if !settings.hasPairedBefore {
             openedAtLaunch = true
@@ -131,6 +132,7 @@ final class AppModel {
     func applySettings() async {
         supervisor.provider = settings.provider
         supervisor.push = settings.push
+        supervisor.telemetry = settings.telemetry
         await supervisor.restart()
     }
 

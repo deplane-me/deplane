@@ -75,7 +75,9 @@ OpenTelemetry. Source maps and type declarations are left out.
 
 ## How it works
 
-- **The backend** runs as a child process: `bin/node backend/dist/main.js`,
+- **The backend** runs as a child process: `bin/node --import
+  backend/dist/tracing.js backend/dist/main.js` (tracing.js loads nothing
+  unless Diagnostics names an endpoint),
   with `DATABASE=pglite`, `PGLITE_DIR=~/Library/Application Support/Deplane/data`
   (backups beside it, in `backups/`), `PORT` a free port (the same one again
   when it's free), `IROH=on`, `PAIRING_BOOTSTRAP=off`, `WEB_UI=off` (no web
@@ -205,11 +207,17 @@ OpenTelemetry. Source maps and type declarations are left out.
   BadDeviceToken"). It's off, with the reason, when pushes are off, the relay
   doesn't answer or no phone has notifications on, and for 5 seconds after a
   test (the relay limits `/v1/test`).
+- **Diagnostics** (Settings, `App/Views/DiagnosticsSection.swift`,
+  `App/Models/TelemetrySetting.swift`): an OpenTelemetry endpoint, empty
+  (off) by default. With one (http or https), the backend is started with
+  `OTEL_EXPORTER_OTLP_ENDPOINT` and sends its traces, logs and metrics
+  there, redacted (docs/telemetry.md). Saving restarts the backend.
 
-Nothing is sent anywhere else: no analytics, no diagnostics. The app reaches
+Nothing is sent anywhere else: no analytics, and no diagnostics unless you
+name an endpoint in Settings › Diagnostics. The app reaches
 the website only for the key guide (above) and Sparkle's appcast (below),
-and the backend only FlightAware, Iroh's relays and the push relay chosen
-in Settings.
+and the backend only FlightAware, Iroh's relays, the push relay chosen
+in Settings and that endpoint.
 
 The backend listens on 127.0.0.1 only (`HOST=127.0.0.1`), so nothing else
 on the network reaches its port: the phone comes in over Iroh.

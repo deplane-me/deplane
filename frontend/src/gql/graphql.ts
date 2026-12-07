@@ -258,6 +258,11 @@ export type SpendDetailQueryVariables = Exact<{
 
 export type SpendDetailQuery = { usage: { month: string, spentUsd: number, capUsd: number, calls: number, exhausted: boolean, provider: string, projectedMonthUsd: number, monthResetsAt: string, hourSpentUsd: number, hourCapUsd: number, hourFreesAt: string | null, daySpentUsd: number, dayCapUsd: number, dayFreesAt: string | null, byDay: Array<{ date: string, calls: number, spentUsd: number, purposes: Array<{ purpose: string, label: string, spentUsd: number }> }>, byPurpose: Array<{ purpose: string, label: string, calls: number, spentUsd: number }>, recentCalls: Array<{ at: string, endpoint: string, purpose: string, status: string, costUsd: number, flightId: string | null, flightName: string | null }>, flightData: { id: string, name: string, madeUp: boolean } }, serverInfo: { realFlightData: { name: string } } };
 
+export type TelemetryQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type TelemetryQuery = { telemetry: { enabled: boolean, traces: string | null, logs: string | null, metrics: string | null } };
+
 export type ViewerQueryVariables = Exact<{ [key: string]: never; }>;
 
 
@@ -932,6 +937,16 @@ export const SpendDetailDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<SpendDetailQuery, SpendDetailQueryVariables>;
+export const TelemetryDocument = new TypedDocumentString(`
+    query Telemetry {
+  telemetry {
+    enabled
+    traces
+    logs
+    metrics
+  }
+}
+    `) as unknown as TypedDocumentString<TelemetryQuery, TelemetryQueryVariables>;
 export const ViewerDocument = new TypedDocumentString(`
     query Viewer {
   viewer {

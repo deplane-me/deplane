@@ -53,7 +53,8 @@ nonisolated enum BackendEnvironment {
         paths: Paths, port: Int, provider: ProviderSettings,
         inherited: [String: String] = ProcessInfo.processInfo.environment,
         server: ServerIdentity = .thisMac,
-        push: PushSetting = PushSetting()
+        push: PushSetting = PushSetting(),
+        telemetry: TelemetrySetting = TelemetrySetting()
     ) -> [String: String] {
         // Only what a process needs from the app's own (no DYLD_ or Xcode's).
         var env = inherited.filter { ["HOME", "USER", "LOGNAME", "TMPDIR", "LANG"].contains($0.key) }
@@ -94,6 +95,9 @@ nonisolated enum BackendEnvironment {
         } else {
             env["PUSH"] = "off"
         }
+        // Traces, logs and metrics to the endpoint in Settings › Diagnostics,
+        // if any (docs/telemetry.md); nothing is sent without one.
+        env.merge(telemetry.environment) { _, new in new }
         return env
     }
 

@@ -566,7 +566,8 @@ and correlation id, and metrics (`backend/src/audit/telemetry.ts`):
 `.cost`, `.duration` and `.refusals`, `flights.ingests`, `flights.changes` by
 field, `flights.pushes` by kind and outcome, `flights.apns.duration`,
 `flights.outbox.pending` and `.oldest_age`, `flights.audit.events`. All
-through the template's OpenTelemetry setup, off without `OTEL_*` as in tests.
+through OpenTelemetry (`backend/src/tracing.ts`), off without `OTEL_*` as in
+tests, and redacted before they leave (docs/telemetry.md).
 
 ## The API
 
