@@ -101,8 +101,81 @@ describe('the activity feed', () => {
     expect(lines.map((each) => [each.text, each.trailing])).toEqual([['UA 60 polled', '$0.005']]);
   });
 
+  it('tells a FlightAware clean-up: what it cleared, what started it, and a purge', () => {
+    const run = (more: Record<string, unknown>) =>
+      line(event('flightaware.retention', { run: 'sweep', retentionDays: 25, ...more }));
+    expect(
+      run({
+        by: 'daily',
+        counts: { observations: 12, flightState: 1, codeshares: 0, airportsExpired: 2, odd: 3 },
+      }),
+    ).toEqual([
+      'FlightAware clean-up cleared 12 answers’ raw data, 1 flight’s gates, belt and aircraft, 2 airports reduced to their codes, 3 odd',
+      'daily',
+      'neutral',
+    ]);
+    expect(run({ by: 'start', counts: { observations: 0 } })).toEqual([
+      'FlightAware clean-up: nothing over 25 days old',
+      'start-up',
+      'neutral',
+    ]);
+    expect(
+      line(event('flightaware.retention', { run: 'sweep', by: 'cli', counts: {} }))?.slice(0, 2),
+    ).toEqual(['FlightAware clean-up: nothing to clear', 'by hand']);
+    expect(
+      line(
+        event('flightaware.retention', { run: 'purge', by: 'cli', counts: { observations: 1 } }),
+      )?.[0],
+    ).toBe('All FlightAware data purged: 1 answer’s raw data');
+    expect(
+      line(event('flightaware.retention', { run: 'purge-flights', counts: { flights: 0 } }))?.[0],
+    ).toBe('All FlightAware data and every live flight purged: nothing was stored');
+  });
+
+  it('folds a day’s clean-ups that found nothing into one line, newest kept', () => {
+    const nothing = (id: string, at: string) => ({
+      ...event('flightaware.retention', {
+        run: 'sweep',
+        by: 'start',
+        retentionDays: 25,
+        counts: {},
+      }),
+      id,
+      at,
+    });
+    const now = new Date('2026-11-30T20:00:00Z');
+    const days = byDay(
+      feedLines(
+        [
+          nothing('a', '2026-11-30T18:00:00Z'),
+          event(
+            'poll.finished',
+            { outcome: 'ok' },
+            { flightId: UA60.id, id: 'p', at: '2026-11-30T17:00:00Z' },
+          ),
+          nothing('b', '2026-11-30T12:00:00Z'),
+          nothing('c', '2026-11-30T09:43:00Z'),
+          nothing('d', '2026-11-29T09:43:00Z'),
+        ],
+        [UA60],
+      ),
+      now,
+      'America/New_York',
+    );
+    expect(days.map((day) => [day.day, day.lines.map((each) => [each.id, each.text])])).toEqual([
+      [
+        'Today',
+        [
+          ['a', 'FlightAware clean-up: nothing over 25 days old (3 runs)'],
+          ['p', 'UA 60 polled'],
+        ],
+      ],
+      ['Yesterday', [['d', 'FlightAware clean-up: nothing over 25 days old']]],
+    ]);
+  });
+
   it('asks for the kinds each filter shows', () => {
-    expect(FEED_FILTERS.map((filter) => feedKinds(filter).length)).toEqual([14, 5, 2, 5, 2]);
+    expect(FEED_FILTERS.map((filter) => feedKinds(filter).length)).toEqual([15, 6, 2, 5, 2]);
     expect(feedKinds('Settings')).toEqual(['settings.changed', 'settings.key_tested']);
   });
 

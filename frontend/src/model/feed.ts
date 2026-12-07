@@ -3,18 +3,27 @@ import type { Tone } from '@/components/board/tone.ts';
 import { type ActivityLine, activityLine } from './activity.ts';
 import { type AuditEventLike, detailString } from './events.ts';
 import { type FlightLike, flightName } from './flights.ts';
+import { retentionLine } from './retention.ts';
 import { clockTime, duration } from './text.ts';
 
 // The Activity page's feed: activity.ts's lines (the Overview's LATEST),
 // and the server's own doings beside them: cap hits, pairing, Settings'
-// changes and key tests. Plus whether the server is polling now, and why
-// not when it isn't.
+// changes and key tests, the FlightAware clean-ups. Plus whether the server
+// is polling now, and why not when it isn't.
 
 type Named = Pick<FlightLike, 'id' | 'airline' | 'number'>;
 
 /** The kinds the feed has words for: what it asks latestAuditEvents for. */
 const KINDS = {
-  polls: ['poll.finished', 'provider.refused', 'ingest', 'flight.saved', 'flight.removed'],
+  polls: [
+    'poll.finished',
+    'provider.refused',
+    'ingest',
+    'flight.saved',
+    'flight.removed',
+    // FlightAware's data at the end of its life: the retention job's runs.
+    'flightaware.retention',
+  ],
   pushes: ['apns.attempt', 'push.test'],
   phones: [
     'client.app_opened',
@@ -79,8 +88,10 @@ const KEY_TESTS: Record<string, [string, Tone]> = {
 };
 
 /** An event the Overview's lines don't cover, in words; null for none. */
-function serverLine(event: AuditEventLike): Omit<ActivityLine, 'id' | 'at'> | null {
+function serverLine(event: AuditEventLike): Omit<FeedLine, 'id' | 'at'> | null {
   switch (event.kind) {
+    case 'flightaware.retention':
+      return retentionLine(event);
     case 'provider.refused': {
       const code = detailString(event, 'code');
       const what = PURPOSES[detailString(event, 'purpose') ?? ''] ?? 'a call';
@@ -116,8 +127,17 @@ function serverLine(event: AuditEventLike): Omit<ActivityLine, 'id' | 'at'> | nu
   }
 }
 
+/**
+ * A line of the feed. `quiet` is a run that found nothing to do (a FlightAware
+ * clean-up with nothing to clear): it happens daily and at each start, so a
+ * day shows only its newest, with how many there were (byDay).
+ */
+export interface FeedLine extends ActivityLine {
+  quiet?: boolean;
+}
+
 /** One event in words: the server's own, or activity.ts's; null when it isn't worth a line. */
-export function feedLine(event: AuditEventLike, flights: readonly Named[]): ActivityLine | null {
+export function feedLine(event: AuditEventLike, flights: readonly Named[]): FeedLine | null {
   const line = serverLine(event);
   return line === null ? activityLine(event, flights) : { id: event.id, at: event.at, ...line };
 }
@@ -126,7 +146,7 @@ export function feedLine(event: AuditEventLike, flights: readonly Named[]): Acti
 export const feedLines = (
   events: readonly AuditEventLike[],
   flights: readonly Named[],
-): ActivityLine[] =>
+): FeedLine[] =>
   events.flatMap((event) => {
     const line = feedLine(event, flights);
     return line === null ? [] : [line];
@@ -136,12 +156,37 @@ export const feedLines = (
 const dayKey = (at: Date, timeZone?: string) =>
   new Intl.DateTimeFormat('en-CA', { dateStyle: 'short', timeZone }).format(at);
 
-/** Lines by local day, newest day first: "Today", "Yesterday", "Fri, Nov 27". */
+/**
+ * A day's quiet lines (FeedLine) folded into its newest: "…, 3 runs today".
+ * The rest stay as they are.
+ */
+function folded(lines: readonly FeedLine[]): FeedLine[] {
+  const quiet = lines.filter((line) => line.quiet === true).length;
+  if (quiet < 2) {
+    return [...lines];
+  }
+  let first = true;
+  return lines.flatMap((line) => {
+    if (line.quiet !== true) {
+      return [line];
+    }
+    if (!first) {
+      return [];
+    }
+    first = false;
+    return [{ ...line, text: `${line.text} (${String(quiet)} runs)` }];
+  });
+}
+
+/**
+ * Lines by local day, newest day first: "Today", "Yesterday", "Fri, Nov 27".
+ * A day's runs that found nothing to do show as one line (folded).
+ */
 export function byDay(
-  lines: readonly ActivityLine[],
+  lines: readonly FeedLine[],
   now: Date,
   timeZone?: string,
-): { day: string; lines: ActivityLine[] }[] {
+): { day: string; lines: FeedLine[] }[] {
   const today = dayKey(now, timeZone);
   const yesterday = dayKey(new Date(now.getTime() - 86_400_000), timeZone);
   const label = new Intl.DateTimeFormat('en-US', {
@@ -150,7 +195,7 @@ export function byDay(
     day: 'numeric',
     timeZone,
   });
-  const days: { day: string; key: string; lines: ActivityLine[] }[] = [];
+  const days: { day: string; key: string; lines: FeedLine[] }[] = [];
   for (const line of lines) {
     const at = new Date(line.at);
     const key = dayKey(at, timeZone);
@@ -162,7 +207,7 @@ export function byDay(
     }
     group.lines.push(line);
   }
-  return days.map(({ day, lines: each }) => ({ day, lines: each }));
+  return days.map(({ day, lines: each }) => ({ day, lines: folded(each) }));
 }
 
 interface Tracked extends Named {

@@ -15,6 +15,8 @@ export interface RetentionReport {
   /** sweep (the daily job), purge, or purge with every flight. */
   run: 'sweep' | 'purge' | 'purge-flights';
   dryRun: boolean;
+  /** What started it: the daily job, the run at start-up, or `cli flightaware`. */
+  by: RetentionTrigger;
   /** Raw data received before this was cleared. */
   before: Date;
   retentionDays: number;
@@ -22,6 +24,9 @@ export interface RetentionReport {
   /** All the counts added up. */
   total: number;
 }
+
+/** What started a run: the daily job (04:43 UTC), the run each time the server starts, or the CLI. */
+export type RetentionTrigger = 'daily' | 'start' | 'cli';
 
 const lookup = { purpose: 'reference' } as const;
 
@@ -60,12 +65,14 @@ export class RetentionService {
   }
 
   /** The daily sweep: what was received over FLIGHTAWARE_RETENTION_DAYS ago. */
-  sweep(options: { dryRun?: boolean } = {}): Promise<RetentionReport> {
+  sweep(options: { dryRun?: boolean; by?: RetentionTrigger } = {}): Promise<RetentionReport> {
     const now = this.clock.at(LIVE);
     const before = cutoffOf(now, this.retentionDays);
     const refresh = options.dryRun === true ? undefined : this.refresher();
-    return this.run('sweep', options.dryRun ?? false, before, (db) =>
-      sweep(db, { before, now, refresh }),
+    return this.run(
+      { run: 'sweep', by: options.by ?? 'cli', dryRun: options.dryRun ?? false },
+      before,
+      (db) => sweep(db, { before, now, refresh }),
     );
   }
 
@@ -80,8 +87,7 @@ export class RetentionService {
     const before = new Date(now.getTime() + 1000);
     const flights = options.flights === true;
     return this.run(
-      flights ? 'purge-flights' : 'purge',
-      options.dryRun ?? false,
+      { run: flights ? 'purge-flights' : 'purge', by: 'cli', dryRun: options.dryRun ?? false },
       before,
       async (db) => {
         const counts = await sweep(db, { before, now });
@@ -90,10 +96,10 @@ export class RetentionService {
     );
   }
 
-  /** The daily job's run: never throws (it runs again tomorrow). */
-  async sweepQuietly(): Promise<boolean> {
+  /** The job's run, daily or at start-up: never throws (it runs again tomorrow). */
+  async sweepQuietly(by: Exclude<RetentionTrigger, 'cli'>): Promise<boolean> {
     try {
-      return (await this.sweep()).total > 0;
+      return (await this.sweep({ by })).total > 0;
     } catch (error) {
       this.logger.error({ err: error, msg: 'The FlightAware retention sweep failed' });
       return false;
@@ -101,8 +107,7 @@ export class RetentionService {
   }
 
   private async run(
-    run: RetentionReport['run'],
-    dryRun: boolean,
+    { run, by, dryRun }: Pick<RetentionReport, 'run' | 'by' | 'dryRun'>,
     before: Date,
     work: (db: Writer) => Promise<Counts>,
   ): Promise<RetentionReport> {
@@ -110,6 +115,7 @@ export class RetentionService {
     const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
     const report: RetentionReport = {
       run,
+      by,
       dryRun,
       before,
       retentionDays: this.retentionDays,
@@ -124,7 +130,8 @@ export class RetentionService {
         kind: 'flightaware.retention',
         dataSource: LIVE,
         summary,
-        detail: { run, before, retentionDays: report.retentionDays, counts, total },
+        // The web UI's Activity page tells each run from these (frontend/src/model/feed.ts).
+        detail: { run, by, before, retentionDays: report.retentionDays, counts, total },
       });
     }
     return report;
