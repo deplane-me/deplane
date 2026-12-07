@@ -5,8 +5,10 @@ FlightAware bills. Without one the server runs on Preview's made-up flights.
 
 **How to get one: [deplane.me/flightaware](https://deplane.me/flightaware/).**
 It's a few steps on FlightAware's site, about 10 minutes, with screenshots.
-The web UI (Settings › FlightAware, or the Overview's setup steps) and the
-Mac app's Settings show the same guide while there's no key, read from that
+The web UI (Settings › FlightAware, or the Overview's setup steps, which
+lead the Overview whenever there's no key: on a new server, and again after
+Remove Key, until a key is saved) and the Mac app's Settings (its Overview
+leads with a card that opens them) show the same guide while there's no key, read from that
 page's `guide.json` (https://deplane.me/flightaware/guide.json), so the steps
 are kept in one place, the website, and change without a new release. With
 no connection to the website, they show a link to the page instead.

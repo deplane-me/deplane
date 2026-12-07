@@ -49,10 +49,11 @@ describe('setting the server up', () => {
     expect(view.card).toBeUndefined();
   });
 
-  it('turns the card red and stays live when the key goes with real flights saved', () => {
+  it('leads with the steps again, turns the card red and stays live when the key goes with real flights saved', () => {
     const view = setupView(status({ phonesPaired: 1, liveFlights: 2 }));
     expect(view).toMatchObject({
-      lead: 'reminder',
+      lead: 'steps',
+      stepsLeft: 1,
       defaultMode: 'live',
       card: {
         tone: 'broken',
