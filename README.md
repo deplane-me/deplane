@@ -100,6 +100,7 @@ known gaps.
 | [docs/server.md](docs/server.md)                       | Running a server: pairing, signing in, Iroh, pushes, what it costs |
 | [docs/configuration.md](docs/configuration.md)         | Environment variables, for automation and advanced setups          |
 | [docs/private-server.md](docs/private-server.md)       | A private server on a VPS or free cloud VM, with Tailscale         |
+| [docs/vps.md](docs/vps.md)                             | The same, step by step: provider, firewall, backups, updates       |
 | [docs/flightaware-key.md](docs/flightaware-key.md)     | Getting a FlightAware key                                          |
 | [platforms/kubernetes](platforms/kubernetes/README.md) | Kubernetes                                                         |
 | [platforms/macos/README.md](platforms/macos/README.md) | The Mac app                                                        |
