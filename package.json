@@ -1,6 +1,6 @@
 {
   "name": "deplane",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "The backend for Deplane, a personal flight tracker for iPhone: GraphQL over flight data from AeroAPI.",
   "license": "FSL-1.1-ALv2",

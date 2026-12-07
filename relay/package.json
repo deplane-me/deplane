@@ -1,6 +1,6 @@
 {
   "name": "relay",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "The Deplane push relay: takes a push from any Deplane backend and sends it to Apple signed with the app team's key, keeping nothing (relay/README.md).",
   "license": "FSL-1.1-ALv2",
