@@ -180,8 +180,10 @@ OpenTelemetry. Source maps and type declarations are left out.
   (a dashed box until one loads, or when it doesn't). The app bundles none of
   it, so the guide changes without a release; when it can't be read
   (offline), one line and Open the Full Guide, to the website's page. The Overview leads with Add a FlightAware key
-  for real flights (`KeySetupCard`) until a key is saved; Remove… asks
-  first, and brings both back. The data source, Live or
+  for real flights (`KeySetupCard`, "…to start real flights again" once
+  there are real flights saved), whose Add a Key… opens Settings, until a
+  key is saved, as the web UI's Overview does; Remove… asks first, and
+  brings both back. The data source, Live or
   Preview, is each phone's choice; the server answers both. Test Key (`App/Views/KeyTestSection.swift`)
   asks the backend's `testFlightAwareKey` with the key typed in the field
   (before it's saved) or the saved one: FlightAware's free usage call, the

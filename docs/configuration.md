@@ -24,7 +24,7 @@ variable with its default and what it does.
 
 ## The FlightAware key
 
-The web UI's Settings › FlightAware (or the Overview's setup steps) saves
+The web UI's Settings › FlightAware saves
 the key in the server's database. `AEROAPI_KEY` from the environment is a
 fallback: a key saved in the UI takes precedence, and forgetting the saved
 key falls back to the environment's. The same goes for the spend caps

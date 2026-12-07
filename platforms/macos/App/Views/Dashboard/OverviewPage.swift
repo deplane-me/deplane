@@ -16,7 +16,7 @@ struct OverviewPage: View {
                 .padding(.top, 66)
                 .padding(.bottom, 6)
                 if KeyGuide.needsSetup(model.settings.provider) {
-                    KeySetupCard {
+                    KeySetupCard(liveFlights: model.status?.flights.count ?? 0) {
                         model.flight = nil
                         model.page = .settings
                     }
@@ -46,21 +46,25 @@ struct OverviewPage: View {
     }
 }
 
-/// While there's no FlightAware key: what it's for, that Preview flights
-/// are free and made up until then, and Add a Key…, which opens Settings,
+/// While there's no FlightAware key: that Preview flights are free and made
+/// up until then (or, with real flights saved, that they stopped), and Add a
+/// Key…, which opens Settings,
 /// whose FlightAware section (first) has the field and how to get one.
 /// Gone once a key is saved; back after Remove.
 struct KeySetupCard: View {
+    /// The server's saved (live) flights: with any, the card says they stopped.
+    var liveFlights = 0
     let addKey: () -> Void
 
     var body: some View {
+        let copy = KeyGuide.setupCopy(liveFlights: liveFlights)
         HStack(alignment: .center, spacing: Space.md) {
             ToneDot(tone: .late)
             VStack(alignment: .leading, spacing: Space.xxs) {
-                Text(KeyGuide.setupTitle)
+                Text(copy.title)
                     .font(BoardFont.headline)
                     .foregroundStyle(Board.text)
-                Text(KeyGuide.setupText)
+                Text(copy.text)
                     .font(BoardFont.body)
                     .foregroundStyle(Board.dim)
                     .fixedSize(horizontal: false, vertical: true)

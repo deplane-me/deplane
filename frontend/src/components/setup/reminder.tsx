@@ -4,9 +4,9 @@ import { Icon, type IconName } from '@/components/board/icon.tsx';
 
 /**
  * One line above the Overview: an icon, what's missing and why it matters,
- * the button that fixes it. Neutral, with a blue button: a step undone (the
- * last phone unpaired), a Preview Server's "Try it on your iPhone".
- * Replaces the setup panel once a server was set up.
+ * the button that fixes it. Neutral, with a blue button: a step undone (no
+ * FlightAware key, the last phone unpaired), a Preview Server's "Try it on
+ * your iPhone".
  */
 export function Reminder({
   icon = 'phones',

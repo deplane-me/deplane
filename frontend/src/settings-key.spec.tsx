@@ -5,10 +5,11 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { makeRouter } from '@/router.tsx';
 import { type Asked, backend, NOW, operation } from '@/test/backend.ts';
 
-// Settings › FlightAware's key, removed, through the whole app (fetch
-// stubbed, test/backend.ts): Remove Key says what follows, and removing it
-// brings the setup back at once (the guide here, the Overview's steps, or
-// with real flights saved the sidebar's reminder).
+// Settings › FlightAware's key, saved and removed, through the whole app
+// (fetch stubbed, test/backend.ts): a key saved is tested at once; Remove Key
+// says what follows, and removing it brings the setup back at once (the
+// guide here, the Overview's key card, with real flights saved the
+// sidebar's card in red).
 
 interface Key {
   keySet: boolean;
@@ -38,8 +39,21 @@ function server(key: Key, liveFlights = 0) {
             : { keySet: false, keySource: null, keyHint: null },
         );
       }
+      if (typeof variables?.['key'] === 'string') {
+        Object.assign(key, { keySet: true, keySource: 'saved', keyHint: '…teen' });
+      }
       return { data: { setFlightAwareKey: { keyHint: key.keyHint } } };
     },
+    TestFlightAwareKey: () => ({
+      data: {
+        testFlightAwareKey: {
+          ok: true,
+          outcome: 'ACCEPTED',
+          message: 'FlightAware accepted the key.',
+          monthCostUsd: 1.42,
+        },
+      },
+    }),
   };
   // backend()'s answer reads its own `self`, never `this`.
   // oxlint-disable-next-line typescript/unbound-method
@@ -86,6 +100,33 @@ async function removeKey() {
   return said;
 }
 
+const asked = (stub: ReturnType<typeof server>, name: string) =>
+  stub.asked.filter((each) => operation(each.query) === name).map((each) => each.variables);
+
+describe('Settings’ Save Key', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('tests a key as it saves it, on FlightAware’s free call', async () => {
+    const stub = server({
+      keySet: false,
+      keyHint: null,
+      keySource: null,
+      environmentKeySet: false,
+    });
+    renderApp(stub);
+    const field = await screen.findByLabelText(/^AeroAPI key/u);
+    fireEvent.change(field, { target: { value: 'a-new-key-of-sixteen' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save Key' }));
+    expect(
+      await screen.findByText('The key works. FlightAware says $1.42 used this month.'),
+    ).toBeInTheDocument();
+    expect(asked(stub, 'SetFlightAwareKey')).toEqual([{ key: 'a-new-key-of-sixteen' }]);
+    expect(asked(stub, 'TestFlightAwareKey')).toEqual([{ key: null }]);
+  });
+});
+
 describe('Settings’ Remove Key', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -105,7 +146,7 @@ describe('Settings’ Remove Key', () => {
     expect(within(group).queryByRole('button', { name: 'Remove Key' })).toBeNull();
   });
 
-  it('says real flights stop, removes the key, and the guide and the steps come back', async () => {
+  it('says real flights stop, removes the key, and the guide and the Overview’s key card come back', async () => {
     const stub = server(saved(false));
     const router = renderApp(stub);
     const group = await screen.findByRole('region', { name: 'FlightAware' });
@@ -118,13 +159,13 @@ describe('Settings’ Remove Key', () => {
         .filter((each) => operation(each.query) === 'SetFlightAwareKey')
         .map((each) => each.variables),
     ).toEqual([{ key: null }]);
-    // At once: Settings' guide and "Not set", and the Overview leads with the steps again.
+    // At once: Settings' guide and "Not set", and the Overview leads with the key's card again.
     expect(await within(group).findByRole('button', { name: 'Show the guide' })).toBeVisible();
     expect(within(group).getByText('Not set')).toBeInTheDocument();
     expect(within(group).getByText('Removed the key.')).toBeInTheDocument();
     await router.navigate({ to: '/' });
     expect(
-      await screen.findByRole('heading', { name: 'Add your FlightAware key' }),
+      await screen.findByRole('heading', { name: 'Add a FlightAware key for real flights' }),
     ).toBeInTheDocument();
   });
 

@@ -1,18 +1,18 @@
 import { type SetupStatus, setupVerdict, setupView, shownMode } from './setup.ts';
 
-// When the Overview leads with the setup steps, a reminder, or a Preview
-// Server's own; what the sidebar's status card says (the one place preview
+// When the Overview leads with the key's card, the phone's step, a reminder,
+// or a Preview Server's own; what the sidebar's status card says (the one place preview
 // is said, and when it turns red); the data source shown; the verdict.
 
 const fresh: SetupStatus = { previewOnly: false, keySet: false, phonesPaired: 0, liveFlights: 0 };
 const status = (changes: Partial<SetupStatus>): SetupStatus => ({ ...fresh, ...changes });
 
 describe('setting the server up', () => {
-  it('leads a fresh server with both steps, on preview flights, said once in the sidebar’s card', () => {
+  it('leads a fresh server with the key’s card, on preview flights, said once in the sidebar’s card', () => {
     expect(setupView(fresh)).toEqual({
       previewServer: false,
       defaultMode: 'preview',
-      lead: 'steps',
+      lead: 'key',
       stepsLeft: 2,
       keyDone: false,
       phoneDone: false,
@@ -25,15 +25,15 @@ describe('setting the server up', () => {
     });
   });
 
-  it('keeps the steps once the key is saved, live, with the sidebar’s usual status', () => {
+  it('leads with the phone’s step once the key is saved, live, with the sidebar’s usual status', () => {
     const view = setupView(status({ keySet: true }));
     expect(view).toMatchObject({ defaultMode: 'live', lead: 'steps', stepsLeft: 1, keyDone: true });
     expect(view.card).toBeUndefined();
   });
 
-  it('keeps the steps when a phone is paired first, still on preview flights', () => {
+  it('keeps the key’s card when a phone is paired first, still on preview flights', () => {
     const view = setupView(status({ phonesPaired: 1 }));
-    expect(view).toMatchObject({ lead: 'steps', stepsLeft: 1, defaultMode: 'preview' });
+    expect(view).toMatchObject({ lead: 'key', stepsLeft: 1, defaultMode: 'preview' });
     expect(view.card?.title).toBe('Preview flights');
   });
 
@@ -49,10 +49,10 @@ describe('setting the server up', () => {
     expect(view.card).toBeUndefined();
   });
 
-  it('leads with the steps again, turns the card red and stays live when the key goes with real flights saved', () => {
+  it('leads with the key’s card again, turns the sidebar’s card red and stays live when the key goes with real flights saved', () => {
     const view = setupView(status({ phonesPaired: 1, liveFlights: 2 }));
     expect(view).toMatchObject({
-      lead: 'steps',
+      lead: 'key',
       stepsLeft: 1,
       defaultMode: 'live',
       card: {

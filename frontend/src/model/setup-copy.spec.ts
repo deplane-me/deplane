@@ -1,9 +1,9 @@
 import type { OverviewCard } from './overview.ts';
-import { keyLine, phoneCount, setupCards, setupHeadline } from './setup-copy.ts';
+import { keyLine, keyPrompt, phoneCount, setupCards, SETUP_HEADLINE } from './setup-copy.ts';
 import type { SetupStatus } from './setup.ts';
 
-// The words setting up shows: the panel's headline, the saved key's line,
-// the caps in the fine print, and the Overview's cards while not set up.
+// The words setting up shows: the Overview's key card, the panel's
+// headline, the saved key's line, and the Overview's cards while not set up.
 
 const fresh: SetupStatus = { previewOnly: false, keySet: false, phonesPaired: 0, liveFlights: 0 };
 const status = (changes: Partial<SetupStatus>): SetupStatus => ({ ...fresh, ...changes });
@@ -16,28 +16,28 @@ const cards: OverviewCard[] = [
 ];
 
 describe('the setup panel’s words', () => {
-  it('heads the panel by the steps left', () => {
-    expect(setupHeadline(fresh).title).toBe('Two steps to track real flights');
-    expect(setupHeadline(status({ phonesPaired: 1 })).title).toBe('One step to track real flights');
-    expect(setupHeadline(status({ keySet: true })).title).toBe(
-      'Real flights are on. One more step',
-    );
-    // The key removed with real flights saved: they stopped, and a key starts them again.
-    expect(setupHeadline(status({ phonesPaired: 1, liveFlights: 1 }))).toEqual({
-      title: 'Add a FlightAware key to start real flights again',
-      intro:
-        'There’s no FlightAware key, so your 1 real flight stopped updating. Save a key and it picks up where it left off.',
+  it('asks for a key in a line, or says the real flights stopped (the Mac app’s words too)', () => {
+    expect(keyPrompt(fresh)).toEqual({
+      title: 'Add a FlightAware key for real flights',
+      text: 'Until then, flights are Preview flights: made up, and free.',
     });
+    expect(keyPrompt(status({ phonesPaired: 1 }))).toEqual(keyPrompt(fresh));
+    // The key removed with real flights saved: they stopped, and a key starts them again.
+    expect(keyPrompt(status({ phonesPaired: 1, liveFlights: 1 }))).toEqual({
+      title: 'Add a FlightAware key to start real flights again',
+      text: 'Your 1 real flight stopped updating, and picks up where it left off once there’s a key.',
+    });
+    expect(keyPrompt(status({ liveFlights: 2 })).text).toBe(
+      'Your 2 real flights stopped updating, and pick up where they left off once there’s a key.',
+    );
+  });
+
+  it('heads the panel with the phone’s step left, once the key is in', () => {
+    expect(SETUP_HEADLINE.title).toBe('Real flights are on. One more step');
   });
 
   it('folds the saved key to its ending, the test and the month’s spend', () => {
-    expect(
-      keyLine({
-        hint: '…omkY',
-        tested: { ok: true, message: 'ok', monthCostUsd: 0 },
-        spentUsd: 0,
-      }),
-    ).toMatch(/^Key ending omkY · .+ · \$0\.00 used this month$/u);
+    expect(keyLine({ hint: '…omkY', spentUsd: 0 })).toBe('Key ending omkY · $0.00 used this month');
     expect(keyLine({ hint: null, spentUsd: undefined })).toBe('Key saved');
   });
 
@@ -54,7 +54,7 @@ describe('the Overview’s cards while setting up', () => {
     );
   });
 
-  it('says made up, in grey, with no key, and points at step 2 for a phone', () => {
+  it('says made up, in grey, with no key, and points at Phones for a phone', () => {
     const [, data, , phones] = setupCards(cards, fresh);
     expect(data).toEqual({
       label: 'Flight data',
@@ -63,7 +63,10 @@ describe('the Overview’s cards while setting up', () => {
       note: 'No key yet · $0',
       tone: 'neutral',
     });
-    expect(phones).toMatchObject({ value: 'None', note: 'Step 2 above', tone: 'neutral' });
+    expect(phones).toMatchObject({ value: 'None', note: 'Pair one on Phones', tone: 'neutral' });
+    // Once the key is in, the phone's step is above.
+    const [, , , next] = setupCards(cards, status({ keySet: true }));
+    expect(next).toMatchObject({ value: 'None', note: 'Step 2 above' });
   });
 
   it('says no key in red once real flights are paused, and points up at the reminder in grey', () => {

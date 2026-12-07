@@ -21,18 +21,21 @@ export interface SetupStatus {
 }
 
 /**
- * What the Overview leads with: the setup steps (whenever there's no key:
- * a fresh server, or one whose key was removed; or nothing set up yet), a
- * one-line reminder above the usual Overview (it was set up once, then
- * lost its phone), the Preview Server's own, or the usual Overview.
+ * What the Overview leads with: a card to add the FlightAware key, above
+ * the usual Overview, whenever there's no key (a fresh server, or one whose
+ * key was removed: its button goes to Settings › FlightAware, which has the
+ * field and how to get one); the phone's step once the key is in and
+ * nothing's paired yet; a one-line reminder above the usual Overview (it was
+ * set up once, then lost its phone); the Preview Server's own; or the usual
+ * Overview.
  */
-type OverviewLead = 'steps' | 'reminder' | 'preview-server' | 'usual';
+type OverviewLead = 'key' | 'steps' | 'reminder' | 'preview-server' | 'usual';
 
 /**
  * The sidebar's status card while there's something to say about flight
  * data (model/setup.ts's PreviewCardView): the one place preview is said, in amber (preview flights, a Preview
  * Server), or red once real flights stopped for want of a key. `link` goes
- * to the key field, with the words after it.
+ * to Settings' key field, with the words after it.
  */
 interface PreviewCardView {
   tone: 'late' | 'broken';
@@ -92,10 +95,10 @@ function lead(status: SetupStatus, stepsLeft: number): OverviewLead {
   if (stepsLeft === 0) {
     return 'usual';
   }
-  // No key, however it got there (a fresh server, or Remove Key): the steps,
-  // with the key's guide, until one is saved.
+  // No key, however it got there (a fresh server, or Remove Key): the card
+  // that goes to Settings' key field, until one is saved.
   if (!status.keySet) {
-    return 'steps';
+    return 'key';
   }
   // Set up once (there are real flights), then the phone unpaired: one line, not the steps again.
   return status.liveFlights > 0 ? 'reminder' : 'steps';
