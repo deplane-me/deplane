@@ -82,3 +82,18 @@ export function standingOf(current: string, latest: string): Standing | null {
   const order = compareVersions(ours, theirs);
   return order === 0 ? 'UP_TO_DATE' : order < 0 ? 'AVAILABLE' : 'AHEAD';
 }
+
+/**
+ * How many of `versions` (published releases) are newer than `current`:
+ * releases behind, never merges. Null when `current` can't be read.
+ */
+export function releasesBehind(current: string, versions: string[]): number | null {
+  const ours = parseVersion(current);
+  if (ours === null) {
+    return null;
+  }
+  return versions.filter((version) => {
+    const theirs = parseVersion(version);
+    return theirs !== null && compareVersions(theirs, ours) > 0;
+  }).length;
+}

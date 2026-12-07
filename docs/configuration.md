@@ -49,11 +49,11 @@ docs/server.md, "What it costs", has what a flight costs to follow.
 | `OPEN_ACCESS`                | `on` lets anyone who can reach the server in with no sign-in: only on a network you trust                                |
 | `PUSH`                       | Where notifications go: Deplane's relay by default, `apns` with your own APNs key, or `off` (docs/server.md, "Pushes")   |
 | `FLIGHTAWARE_RETENTION_DAYS` | Days FlightAware's raw data is kept from when it came: 25 unless set, at most 30 (docs/flightaware-data.md)              |
-| `UPDATE_CHECK`               | `off` stops the server asking GitHub every 6 hours whether a newer release is out (below)                                |
+| `UPDATE_CHECK`               | `off` stops the server asking GitHub every hour whether a newer release is out (below)                                   |
 
 ## Update check
 
-The server asks GitHub for this repository's latest release every 6 hours,
+The server asks GitHub for this repository's latest release every hour,
 so Settings › Server (and `serverInfo { updates }` in the API) can say when
 a newer one is out. It only says: the server never updates itself. The
 request is a plain HTTPS request for the list of releases; nothing about

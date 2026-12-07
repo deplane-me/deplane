@@ -1,5 +1,5 @@
 import { releaseOf } from '../src/server/api-version.js';
-import type { Fetcher } from '../src/updates/update-check.js';
+import type { Fetcher } from '../src/updates/github.js';
 import { UpdatesService } from '../src/updates/updates.service.js';
 import { startApp, type TestApp } from './support/app.js';
 

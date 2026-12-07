@@ -40,7 +40,7 @@ export class ServerInfoResolver {
 
   @ResolveField(() => ServerUpdates, {
     description:
-      'Added: whether a newer release of the server is out, from GitHub’s list of releases, which the server asks every 6 hours (UPDATE_CHECK=off: never). Informs only: the server never updates itself.',
+      'Added: whether a newer release of the server is out, from GitHub’s list of releases, which the server asks every hour (UPDATE_CHECK=off: never). Informs only: the server never updates itself.',
   })
   updates(): ServerUpdates {
     const updates = this.updatesService.updates();

@@ -994,7 +994,7 @@ type ServerInfo {
   realFlightData: FlightDataProvider!
 
   """
-  Added: whether a newer release of the server is out, from GitHub’s list of releases, which the server asks every 6 hours (UPDATE_CHECK=off: never). Informs only: the server never updates itself.
+  Added: whether a newer release of the server is out, from GitHub’s list of releases, which the server asks every hour (UPDATE_CHECK=off: never). Informs only: the server never updates itself.
   """
   updates: ServerUpdates!
 }
@@ -1042,7 +1042,7 @@ type ServerRelease {
 }
 
 """
-Added: whether a newer release of the server is out. The server asks GitHub itself, every 6 hours, and only says: it never updates itself (docs/server.md, “Upgrading”).
+Added: whether a newer release of the server is out. The server asks GitHub itself, every hour, and only says: it never updates itself (docs/server.md, “Upgrading”).
 """
 type ServerUpdates {
   status: UpdateStatus!

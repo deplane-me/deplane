@@ -40,7 +40,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Settings › Server’s Version and Updates rows. Version links a release to its GitHub release, and a build of main (`<run>-<sha>`) to its commit. Updates says what the server found when it last asked GitHub (every 6 hours; the browser never asks): up to date, a newer release with this platform’s steps, ahead (a build of main), or couldn’t check. The server never updates itself.',
+          'Settings › Server’s Version and Updates rows. Version links a release to its GitHub release, and a build of main (`<run>-<sha>`) to its commit. Updates says what the server found when it last asked GitHub (every hour; the browser never asks): up to date, a newer release with this platform’s steps, ahead (a build of main), or couldn’t check. The server never updates itself.',
       },
     },
   },

@@ -9,17 +9,25 @@ import { ConfigService } from '@nestjs/config';
 import type { Env } from '../env.js';
 import { underTest } from '../providers/aeroapi/guard.js';
 import { apiVersionInfo } from '../server/api-version.js';
-import { type Fetcher, UpdateCheck, type Updates, updatesOf } from './update-check.js';
+import type { Fetcher } from './github.js';
+import { UpdateCheck, type Updates, updatesOf } from './update-check.js';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 
 /** The first check, a little after the server starts, so it doesn't slow the start. */
 const FIRST_AFTER_MS = MINUTE;
-/** Then every 6 hours: 4 requests a day, far under GitHub's 60 an hour. */
-const EVERY_MS = 6 * HOUR;
-/** After a check that failed (offline, rate-limited), sooner. */
-const RETRY_AFTER_MS = HOUR;
+/**
+ * Then every hour, worked or not: a release shows within the hour of coming
+ * out. One request an hour (an unchanged list is a 304, still counted
+ * without a sign-in), plus one or two once per release for a build of main
+ * that needs its tag's commit (update-check.ts): far under GitHub's 60 an
+ * hour for an address, even with a few servers behind it.
+ */
+const EVERY_MS = HOUR;
+
+/** How long before the next check, after `done` checks since the start: a minute, then an hour each. */
+export const delayBefore = (done: number): number => (done === 0 ? FIRST_AFTER_MS : EVERY_MS);
 
 /** UPDATE_CHECK: on unless set off, or unset under tests and CI. */
 const updateCheckOn = (value: 'on' | 'off' | undefined, testing = underTest()): boolean =>
@@ -31,25 +39,31 @@ const refused: Fetcher = () => Promise.reject(new Error('GitHub isn’t asked un
 /**
  * Whether a newer release is out (update-check.ts), for Settings and the
  * API (serverInfo.updates): GitHub's releases, asked a minute after the
- * start and every 6 hours after (an hour after one that failed), kept in
- * memory. Informs only: the server never updates itself. UPDATE_CHECK=off
- * turns it off.
+ * start and every hour after, kept in memory. Informs only: the server
+ * never updates itself. UPDATE_CHECK=off turns it off.
  */
 @Injectable()
 export class UpdatesService implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger('Updates');
   private readonly enabled: boolean;
+  private readonly build: string;
   private readonly checker: UpdateCheck;
   private timer: NodeJS.Timeout | undefined;
+  private done = 0;
 
   constructor(config: ConfigService<Env, true>) {
     this.enabled = updateCheckOn(config.get('UPDATE_CHECK', { infer: true }));
-    this.checker = new UpdateCheck(underTest() ? refused : (url, init) => fetch(url, init));
+    this.build = config.get('IMAGE', { infer: true });
+    this.checker = new UpdateCheck(
+      underTest() ? refused : (url, init) => fetch(url, init),
+      undefined,
+      { release: apiVersionInfo().release, build: this.build },
+    );
   }
 
   onApplicationBootstrap(): void {
     if (this.enabled && !underTest()) {
-      this.schedule(FIRST_AFTER_MS);
+      this.schedule();
     }
   }
 
@@ -59,7 +73,11 @@ export class UpdatesService implements OnApplicationBootstrap, OnModuleDestroy {
 
   /** What the API answers: this server's release against the last check. */
   updates(): Updates {
-    return updatesOf(apiVersionInfo().release, this.enabled ? this.checker.state : null);
+    return updatesOf(
+      apiVersionInfo().release,
+      this.enabled ? this.checker.state : null,
+      this.build,
+    );
   }
 
   /** One check now (the timer's; a test's, with a fetch of its own). */
@@ -71,12 +89,13 @@ export class UpdatesService implements OnApplicationBootstrap, OnModuleDestroy {
     return this.updates();
   }
 
-  private schedule(ms: number): void {
+  private schedule(): void {
     this.timer = setTimeout(() => {
       void this.check().then(() => {
-        this.schedule(this.checker.state.error === null ? EVERY_MS : RETRY_AFTER_MS);
+        this.done += 1;
+        this.schedule();
       });
-    }, ms);
+    }, delayBefore(this.done));
     this.timer.unref();
   }
 }

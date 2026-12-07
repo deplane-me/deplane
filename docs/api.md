@@ -23,8 +23,9 @@ numbers mean, when they change and what the app does about them.
 
 Whether a newer release of the server is out: `serverInfo { updates { status
 current latest { version url publishedAt } releasesBehind checkedAt problem } }`. The
-server asks GitHub itself every 6 hours (`UPDATE_CHECK=off`: never) and
-keeps the last answer that worked; `status` is `UP_TO_DATE`, `AVAILABLE`
+server asks GitHub itself every hour (`UPDATE_CHECK=off`: never) and
+keeps the last answer that worked; `status` is `UP_TO_DATE` (the latest
+release, or a build of main from the commit its tag points at), `AVAILABLE`
 (`latest` is newer; `releasesBehind` counts the releases since this one, never merges), `AHEAD` (a build of main, newer than the latest
 release), `CHECKING` (just started), `OFF` or `UNKNOWN` (GitHub offline or
 rate-limited before any answer, with `problem` saying why). An app treats a

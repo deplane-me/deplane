@@ -1,6 +1,8 @@
 import { z } from 'zod';
 
-import { compareVersions, parseVersion, standingOf } from './versions.js';
+import { failureOf, type Fetcher, HEADERS, REPO_API, refusalOf, TIMEOUT_MS } from './github.js';
+import { isBuildOf, Refusal, releaseToCheck, tagCommitOf } from './release-commit.js';
+import { compareVersions, parseVersion, releasesBehind, standingOf } from './versions.js';
 
 // Whether a newer release of the server is out (docs/server.md, "Upgrading"):
 // GitHub's list of this repo's releases, read now and then by the server
@@ -12,12 +14,10 @@ import { compareVersions, parseVersion, standingOf } from './versions.js';
 // server's are the tags vX.Y.Z, so it's the newest of those.
 
 /** The server's releases on GitHub, newest first, with the Mac app's among them. */
-export const RELEASES_URL = 'https://api.github.com/repos/deplane-me/deplane/releases?per_page=100';
+export const RELEASES_URL = `${REPO_API}/releases?per_page=100`;
 
 /** A server release's tag: vX.Y.Z, never with a suffix (docs/releasing.md, "Don't break"). */
 const SERVER_TAG = /^v\d+\.\d+\.\d+$/u;
-
-const TIMEOUT_MS = 10_000;
 
 const Releases = z.array(
   z.object({
@@ -67,30 +67,18 @@ function releasesOf(releases: z.infer<typeof Releases>): {
   return { latest, versions };
 }
 
-/**
- * How many of `versions` (published releases) are newer than `current`:
- * releases behind, never merges. Null when `current` can't be read.
- */
-export function releasesBehind(current: string, versions: string[]): number | null {
-  const ours = parseVersion(current);
-  if (ours === null) {
-    return null;
-  }
-  return versions.filter((version) => {
-    const theirs = parseVersion(version);
-    return theirs !== null && compareVersions(theirs, ours) > 0;
-  }).length;
-}
-
-/** `fetch`, or a test's stand-in. */
-export type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
-
 /** What a check found out, kept until the next one works. */
 export interface CheckState {
   /** The newest release, from the last check that worked (null before one has, or with none out). */
   latest: LatestRelease | null;
   /** Every published server release's version (X.Y.Z), from the same check. */
   versions: string[];
+  /**
+   * The commit the release this build may be (releaseToCheck) is tagged on,
+   * a full sha, once looked up; null when there's none to check, or until
+   * the lookup has worked.
+   */
+  tagCommit: { version: string; commit: string } | null;
   /** When a check last worked. */
   checkedAt: Date | null;
   /** When a check was last tried, worked or not. */
@@ -99,43 +87,40 @@ export interface CheckState {
   error: string | null;
 }
 
-/** Why a request failed, in words: its cause's (ENOTFOUND …) when it has one. */
-function failureOf(error: unknown): string {
-  if (error instanceof Error) {
-    if (error.name === 'TimeoutError') {
-      return 'GitHub didn’t answer in time.';
-    }
-    return `GitHub couldn’t be reached: ${error.cause instanceof Error ? error.cause.message : error.message}.`;
-  }
-  return `GitHub couldn’t be reached: ${String(error)}.`;
+/** This server's own build, as the check needs it: its release and IMAGE. */
+export interface OwnBuild {
+  /** api-version.ts's releaseOf: "0.1.1" or "0.1.1-dev". */
+  release: string;
+  /** IMAGE: "0.1.1" for a release, `<run>-<sha>` for a build of main, else "unknown". */
+  build: string;
 }
 
-/** What a refusal from GitHub means, in words. */
-function refusalOf(response: Response): string {
-  const limited =
-    response.status === 429 ||
-    (response.status === 403 && response.headers.get('x-ratelimit-remaining') === '0');
-  return limited
-    ? 'GitHub’s rate limit for this address is used up (60 requests an hour without a sign-in); it will be tried again later.'
-    : `GitHub answered ${response.status}.`;
-}
+/** A build nothing is known of: the versions alone tell its standing. */
+const UNKNOWN_BUILD: OwnBuild = { release: 'unknown', build: 'unknown' };
 
 /**
  * Asks GitHub for the server's releases and keeps what it said. A check that
  * fails keeps the last answer that worked, so a server offline for a while
  * (or a shared address over GitHub's 60 requests an hour) still says what it
  * last knew. Asks with the last answer's ETag, so an unchanged list is a
- * 304, which GitHub doesn't count against the limit.
+ * 304 and nothing to download. (Without a sign-in a 304 still counts
+ * against the 60 an hour: tried on 2026-12-07, each one took one off
+ * x-ratelimit-remaining. updates.service.ts's hourly check stays far under.)
  *
- * Nothing but the request goes: no id, address, version or anything else
- * about the server or its users (GitHub sees the request, as any website
- * does). The User-Agent is a fixed "deplane-server", which GitHub requires.
+ * For a build of main that may be a release's own commit (releaseToCheck:
+ * X.Y.Z-dev once X.Y.Z is out), it also asks which commit that release's
+ * tag points at (release-commit.ts), once: a pushed tag is never moved
+ * (docs/releasing.md), so the answer is kept for as long as the server runs.
+ *
+ * Nothing but the requests go: no id, address, version or anything else
+ * about the server or its users (github.ts's headers).
  */
 export class UpdateCheck {
   private etag: string | null = null;
   private current: CheckState = {
     latest: null,
     versions: [],
+    tagCommit: null,
     checkedAt: null,
     triedAt: null,
     error: null,
@@ -144,6 +129,7 @@ export class UpdateCheck {
   constructor(
     private readonly fetcher: Fetcher,
     private readonly now: () => Date = () => new Date(),
+    private readonly own: OwnBuild = UNKNOWN_BUILD,
   ) {}
 
   get state(): CheckState {
@@ -155,24 +141,26 @@ export class UpdateCheck {
    * Never throws: a failure is kept as `error`, with the last answer that worked.
    */
   async check(fetcher = this.fetcher): Promise<CheckState> {
-    const at = this.now();
+    if (await this.releases(fetcher, this.now())) {
+      await this.tagCommit(fetcher);
+    }
+    return this.current;
+  }
+
+  /** Asks for the releases; whether that worked. */
+  private async releases(fetcher: Fetcher, at: Date): Promise<boolean> {
     try {
       const response = await fetcher(RELEASES_URL, {
-        headers: {
-          Accept: 'application/vnd.github+json',
-          'X-GitHub-Api-Version': '2022-11-28',
-          'User-Agent': 'deplane-server',
-          ...(this.etag === null ? {} : { 'If-None-Match': this.etag }),
-        },
+        headers: { ...HEADERS, ...(this.etag === null ? {} : { 'If-None-Match': this.etag }) },
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
       if (response.status === 304) {
         this.current = { ...this.current, checkedAt: at, triedAt: at, error: null };
-        return this.current;
+        return true;
       }
       if (!response.ok) {
         this.current = { ...this.current, triedAt: at, error: refusalOf(response) };
-        return this.current;
+        return false;
       }
       const parsed = Releases.safeParse(await response.json());
       if (!parsed.success) {
@@ -181,21 +169,52 @@ export class UpdateCheck {
           triedAt: at,
           error: 'GitHub’s answer wasn’t a list of releases.',
         };
-        return this.current;
+        return false;
       }
       this.etag = response.headers.get('etag');
-      this.current = { ...releasesOf(parsed.data), checkedAt: at, triedAt: at, error: null };
+      this.current = {
+        ...releasesOf(parsed.data),
+        tagCommit: this.current.tagCommit,
+        checkedAt: at,
+        triedAt: at,
+        error: null,
+      };
+      return true;
     } catch (error) {
       this.current = { ...this.current, triedAt: at, error: failureOf(error) };
+      return false;
     }
-    return this.current;
+  }
+
+  /** The commit of the release this build may be, when there's one: kept from before, or asked for now. */
+  private async tagCommit(fetcher: Fetcher): Promise<void> {
+    const version = releaseToCheck(this.own.release, this.own.build, this.current.versions);
+    if (version === null) {
+      this.current = { ...this.current, tagCommit: null };
+      return;
+    }
+    if (this.current.tagCommit?.version === version) {
+      return;
+    }
+    try {
+      const commit = await tagCommitOf(fetcher, `v${version}`);
+      this.current = { ...this.current, tagCommit: { version, commit } };
+    } catch (error) {
+      const why = error instanceof Refusal ? error.message : failureOf(error);
+      this.current = {
+        ...this.current,
+        tagCommit: null,
+        error: `Couldn’t find the commit v${version} was released from: ${why}`,
+      };
+    }
   }
 }
 
 /**
  * Whether this server is up to date, as the API says it (ServerUpdates):
  * OFF (UPDATE_CHECK=off), CHECKING (no check has finished yet),
- * UP_TO_DATE, AVAILABLE (a newer release is out), AHEAD (newer than the
+ * UP_TO_DATE (the latest release, or a build of main from its tag's very
+ * commit), AVAILABLE (a newer release is out), AHEAD (newer than the
  * latest release: a build of main) or UNKNOWN (no check has worked yet, no
  * release is out, or this server's release can't be read).
  */
@@ -218,8 +237,13 @@ export interface Updates {
   problem: string | null;
 }
 
-/** This server's release against what the checks found (null: the check is off). */
-export function updatesOf(current: string, state: CheckState | null): Updates {
+/**
+ * This server's release against what the checks found (null: the check is
+ * off). A build of main made from the very commit a release's tag points
+ * at is that release (UP_TO_DATE while it's the latest), though it reports
+ * X.Y.Z-dev: it was built before the tag existed. `build` is IMAGE.
+ */
+export function updatesOf(current: string, state: CheckState | null, build = 'unknown'): Updates {
   if (state === null) {
     return {
       status: 'OFF',
@@ -238,7 +262,23 @@ export function updatesOf(current: string, state: CheckState | null): Updates {
   if (latest === null) {
     return { ...answer, status: 'UNKNOWN', problem: error ?? 'No release is out yet.' };
   }
-  const standing = standingOf(current, latest.version);
+  // A build of main that may be a release (X.Y.Z-dev, X.Y.Z out) is that
+  // release when made from its tag's commit, and X.Y.Z-dev (before it) otherwise.
+  const toCheck = releaseToCheck(current, build, versions);
+  let ours = current;
+  if (toCheck !== null) {
+    if (state.tagCommit?.version !== toCheck) {
+      return {
+        ...answer,
+        status: 'UNKNOWN',
+        problem: error ?? `Couldn’t tell whether this build (${build}) is ${toCheck}’s commit.`,
+      };
+    }
+    if (isBuildOf(build, state.tagCommit.commit)) {
+      ours = toCheck;
+    }
+  }
+  const standing = standingOf(ours, latest.version);
   if (standing === null) {
     return {
       ...answer,
@@ -247,5 +287,5 @@ export function updatesOf(current: string, state: CheckState | null): Updates {
         error ?? `This server’s release (${current}) can’t be compared with ${latest.version}.`,
     };
   }
-  return { ...answer, status: standing, releasesBehind: releasesBehind(current, versions) ?? 0 };
+  return { ...answer, status: standing, releasesBehind: releasesBehind(ours, versions) ?? 0 };
 }
