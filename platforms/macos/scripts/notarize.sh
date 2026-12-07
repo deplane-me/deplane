@@ -26,7 +26,8 @@ xcodegen generate --quiet
 xcodebuild archive -project DeplaneServer.xcodeproj -scheme DeplaneServer -configuration Release \
     -destination 'generic/platform=macOS' -derivedDataPath build/xcode-release \
     -archivePath "$work/DeplaneServer.xcarchive" -allowProvisioningUpdates -quiet \
-    ${CURRENT_PROJECT_VERSION:+CURRENT_PROJECT_VERSION="$CURRENT_PROJECT_VERSION"}
+    ${CURRENT_PROJECT_VERSION:+CURRENT_PROJECT_VERSION="$CURRENT_PROJECT_VERSION"} \
+    DEPLANE_COMMIT="${DEPLANE_COMMIT:-$(git rev-parse HEAD 2>/dev/null || true)}"
 
 options="scripts/ExportOptions-notarize.plist"
 if [ -n "$local_only" ]; then

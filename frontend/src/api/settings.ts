@@ -113,6 +113,19 @@ const DETAILS = graphql(`
       database
       openAccess
     }
+    serverInfo {
+      platform
+      release
+      updates {
+        status
+        latest {
+          version
+          url
+        }
+        releasesBehind
+        problem
+      }
+    }
   }
 `);
 
@@ -156,9 +169,16 @@ export const pushSettings = () =>
     queryFn: async ({ signal }) => (await request(PUSH, { signal })).pushSettings,
   });
 
-/** What the server runs as and on (no topic: read again when the connection comes back). */
+/**
+ * What the server runs as and on, its release, and whether a newer one is
+ * out (the server asks GitHub: serverInfo.updates). No topic: read again
+ * when the connection comes back.
+ */
 export const serverDetails = () =>
   queryOptions({
     queryKey: queryKey('server', 'live', 'details'),
-    queryFn: async ({ signal }) => (await request(DETAILS, { signal })).server,
+    queryFn: async ({ signal }) => {
+      const { server, serverInfo } = await request(DETAILS, { signal });
+      return { ...server, ...serverInfo };
+    },
   });

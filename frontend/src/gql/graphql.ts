@@ -38,6 +38,15 @@ export type PushMode =
   | 'OFF'
   | 'RELAY';
 
+/** Added: this server’s release against the latest on GitHub. OFF (UPDATE_CHECK=off), CHECKING (no check has finished since the start), UP_TO_DATE, AVAILABLE (a newer release is out: latest), AHEAD (newer than the latest release, such as a build of main) or UNKNOWN (no check has worked yet, no release is out, or this server’s release can’t be read: problem says which). A client treats a value it doesn’t know as UNKNOWN. */
+export type UpdateStatus =
+  | 'AHEAD'
+  | 'AVAILABLE'
+  | 'CHECKING'
+  | 'OFF'
+  | 'UNKNOWN'
+  | 'UP_TO_DATE';
+
 /** Added: OWNER set the server up and manages it; a MEMBER was invited by the owner, and has flights of their own but manages nothing. */
 export type UserRole =
   | 'MEMBER'
@@ -205,7 +214,7 @@ export type TestFlightAwareKeyMutation = { testFlightAwareKey: { ok: boolean, ou
 export type ServerDetailsQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type ServerDetailsQuery = { server: { image: string, version: string | null, runningAs: string, database: string, openAccess: boolean } };
+export type ServerDetailsQuery = { server: { image: string, version: string | null, runningAs: string, database: string, openAccess: boolean }, serverInfo: { platform: string, release: string, updates: { status: UpdateStatus, releasesBehind: number | null, problem: string | null, latest: { version: string, url: string } | null } } };
 
 export type PushSettingsQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -747,6 +756,19 @@ export const ServerDetailsDocument = new TypedDocumentString(`
     runningAs
     database
     openAccess
+  }
+  serverInfo {
+    platform
+    release
+    updates {
+      status
+      latest {
+        version
+        url
+      }
+      releasesBehind
+      problem
+    }
   }
 }
     `) as unknown as TypedDocumentString<ServerDetailsQuery, ServerDetailsQueryVariables>;

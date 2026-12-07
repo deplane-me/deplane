@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
-// The environment variables serverInfo reads (SERVERS-CONTRACT.md), part of
+// The environment variables serverInfo reads (SERVERS-CONTRACT.md; UPDATE_CHECK
+// for its updates, updates/updates.service.ts), part of
 // EnvSchema (src/env.ts, which also checks ROUTE_URLS parses: routes.ts).
 export const SERVER_ENV = {
   ROUTE_LABEL: z
@@ -28,5 +29,11 @@ export const SERVER_ENV = {
     .default('other')
     .describe(
       'What runs this server, as serverInfo.platform says: kubernetes, docker, macos or other',
+    ),
+  UPDATE_CHECK: z
+    .enum(['on', 'off'])
+    .optional()
+    .describe(
+      'Whether the server asks GitHub every 6 hours for the latest release, to say in Settings and the API when a newer one is out (it never updates itself). Only a plain request for the list of releases goes to GitHub, nothing about you or the server. Unset: on, but off under tests and CI',
     ),
 };

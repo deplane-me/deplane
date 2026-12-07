@@ -11,6 +11,10 @@ xcb := "xcodebuild -project DeplaneServer.xcodeproj -scheme DeplaneServer -deriv
 
 app := "build/xcode/Build/Products/Debug/Deplane Server.app"
 
+# The commit About shows (App/Models/AboutInfo.swift): DEPLANE_COMMIT, which
+# scripts/mini.sh sets from the checkout it copies, else this folder's git.
+commit := env_var_or_default("DEPLANE_COMMIT", `git rev-parse HEAD 2>/dev/null || true`)
+
 default:
     @just --list
 
@@ -33,7 +37,7 @@ bundle:
 
 # Build the app (with build/backend inside it, if it's there)
 build: generate
-    {{xcb}} build {{strict}}
+    {{xcb}} build {{strict}} DEPLANE_COMMIT={{commit}}
     @du -sh "{{app}}"
 
 # Unit tests (XCTest), warnings as errors: each failure, and the count

@@ -6,6 +6,7 @@ import { serverDetails } from '@/api/settings.ts';
 import { KeyValueRow } from '@/components/board/key-value-row.tsx';
 import { Segmented } from '@/components/board/segmented.tsx';
 import { SettingsGroup } from '@/components/board/settings-group.tsx';
+import { UpdatesRows, VersionRow } from '@/components/settings/version.tsx';
 import { valueOrDash } from '@/model/text.ts';
 import { applyTheme, savedTheme, type Theme } from '@/theme.ts';
 
@@ -57,27 +58,22 @@ export function PeopleGroup() {
   );
 }
 
-/** What the server runs as, on what database, which build, and where updates come from. */
+/** What the server runs as, on what database, which build, and whether a newer release is out. */
 export function ServerGroup() {
   const data = useQuery(serverDetails()).data;
-  const version =
-    data === undefined
-      ? undefined
-      : [data.version, `image ${data.image}`].filter((part) => part !== null).join(' · ');
   return (
-    <SettingsGroup title="Server">
+    <SettingsGroup
+      title="Server"
+      footer="The server asks GitHub for its latest release every 6 hours, and only says when one is out: updates come from your deploy, never from here."
+    >
       <KeyValueRow label="Running as" mono>
         {valueOrDash(data?.runningAs)}
       </KeyValueRow>
       <KeyValueRow label="Database" mono>
         {valueOrDash(data?.database)}
       </KeyValueRow>
-      <KeyValueRow label="Version" mono>
-        {valueOrDash(version)}
-      </KeyValueRow>
-      <KeyValueRow label="Updates" mono>
-        From your deploy, not the app
-      </KeyValueRow>
+      <VersionRow release={data?.release} build={data?.image} />
+      <UpdatesRows updates={data?.updates} platform={data?.platform} />
     </SettingsGroup>
   );
 }

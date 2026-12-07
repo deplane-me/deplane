@@ -76,6 +76,10 @@ targets:
         LSUIElement: true
         LSApplicationCategoryType: public.app-category.utilities
         NSHumanReadableCopyright: Runs the Deplane backend for your iPhone.
+        # The commit it was built from, for About (App/Models/AboutInfo.swift):
+        # DEPLANE_COMMIT, which the justfile and scripts/notarize.sh pass from
+        # git (scripts/mini.sh from the checkout it copies). Empty without it.
+        DeplaneCommit: $(DEPLANE_COMMIT)
         # deplane-server://pair and deplane-server://settings open those
         # windows (AppDelegate); debug builds also take
         # deplane-server://snapshot (App/System/Snapshots.swift).
@@ -106,6 +110,8 @@ targets:
         # private half stays with whoever releases, never in the repo:
         # scripts/sparkle.sh).
         DEPLANE_SPARKLE_PUBLIC_KEY: viWrlQz2ceHJFQ7vleYBG93tOFMhjfgbUcW2l/zEGN0=
+        # Set on the command line (DEPLANE_COMMIT=<sha>), as above; empty in Xcode.
+        DEPLANE_COMMIT: ''
         # The copy phase below writes into the app bundle, which Xcode's
         # script sandbox would refuse.
         ENABLE_USER_SCRIPT_SANDBOXING: NO

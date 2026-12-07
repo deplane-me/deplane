@@ -124,6 +124,46 @@ database (or `PGLITE_DIR`) first if you might want to go back.
 
 `GET /api/info` answers the `release` running (docs/api-versioning.md).
 
+### Knowing when there's one
+
+The web UI's Settings › Server has two rows for it:
+
+- **Version**: the release running, linked to its GitHub Release (a
+  release, `0.2.0`), or a build of main's `0.2.1-dev` and its
+  `<run>-<sha>`, linked to the commit. A build by hand links nowhere.
+- **Updates**: "Up to date"; "2 releases behind — 0.3.0 available", with
+  a link to that release's notes and the steps above for the server's
+  platform; "Ahead of latest release" (a build of main, newer than the
+  latest release); or "Couldn't check" and why.
+
+Only releases count: the GitHub Releases tagged `vX.Y.Z`
+(docs/releasing.md), never merges to main, and never the Mac app's own
+`mac-…` releases. A server on a release is behind only once a newer release
+is cut, however much has been merged since; "2 releases behind" counts
+those releases.
+
+The server never updates itself: it only says. To know, it asks GitHub's
+API for this repository's list of releases a minute after it starts and
+every 6 hours after (an hour after a check that failed), and keeps the
+answer in memory. That request is all that goes: a plain HTTPS request with
+a fixed `User-Agent`, nothing about you, your flights or the server, which
+GitHub sees as it sees any visitor (its address). Offline, or past GitHub's
+60 requests an hour for an address, it keeps its last answer or says it
+couldn't check. `UPDATE_CHECK=off` turns it off; it's off under tests and
+CI. The API answers the same as `serverInfo { updates }`, with
+`releasesBehind` (docs/api.md).
+
+Then, to update (as above):
+
+- **Docker**: `docker compose pull && docker compose up -d`, from the
+  directory with `compose.yaml`.
+- **Kubernetes**: on `latest`, `kubectl -n deplane rollout restart
+  deploy/deplane`; on a pinned tag, change it to the new version in
+  `deployment.yaml` and apply it.
+- **The Mac app**: it updates itself (Sparkle), or Deplane Server › Check
+  for Updates…. Its About shows the version and the commit it was built
+  from.
+
 ## Iroh
 
 The phone can also reach the backend over [Iroh](https://www.iroh.computer)
@@ -424,6 +464,7 @@ per day) and `latestAuditEvents` sum it up for a status page.
 | `IROH`                                 | `off`                                     | `on` to answer over Iroh as well ("Iroh", above)                                                           |
 | `PUBLIC_URL`                           |                                           | The https address put in pairing links ("Pair your phone", above)                                          |
 | `PAIRING_BOOTSTRAP`                    | `on`                                      | `off`: no pairing code in the logs on first start (off under tests and CI)                                 |
+| `UPDATE_CHECK`                         | `on`                                      | `off`: never ask GitHub whether a newer release is out ("Upgrading"; off under tests and CI)               |
 | `POLL_EVERY_SECONDS`                   | `5`                                       | How often the job worker looks for jobs come due (polls, retries)                                          |
 | `POLL_SCHEDULE_JSON`                   |                                           | A partial poll schedule over the shipped one ("Changing the schedule", below)                              |
 | `PUSH`                                 | `apns` with a key, else `relay`           | Where pushes go: `apns`, `relay` or `off` ("Pushes", above)                                                |

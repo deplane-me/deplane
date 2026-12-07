@@ -93,6 +93,18 @@ function server() {
           database: 'PostgreSQL 17.6 · deplane-db-rw',
           openAccess: true,
         },
+        serverInfo: {
+          platform: 'kubernetes',
+          release: '0.1.1-dev',
+          updates: {
+            status: 'AHEAD',
+            latest: {
+              version: '0.1.0',
+              url: 'https://github.com/deplane-me/deplane/releases/tag/v0.1.0',
+            },
+            problem: null,
+          },
+        },
       },
     }),
     AuditFeed: () => ({ data: { latestAuditEvents: page.events } }),
@@ -212,8 +224,17 @@ describe('the server’s pages', () => {
       screen.getByText(/Anyone who can reach this address can see and change everything here/u),
     ).toBeInTheDocument();
     expect(await screen.findByText('Kubernetes · pod deplane-1')).toBeInTheDocument();
-    expect(screen.getByText('0.1.0 · image 42-abc1234')).toBeInTheDocument();
-    expect(screen.getByText('From your deploy, not the app')).toBeInTheDocument();
+    // A build of main: its release, and the build linked to its commit.
+    expect(screen.getByText('0.1.1-dev')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '42-abc1234' })).toHaveAttribute(
+      'href',
+      'https://github.com/deplane-me/deplane/commit/abc1234',
+    );
+    expect(screen.getByText('Ahead of latest release')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Latest release, 0.1.0' })).toHaveAttribute(
+      'href',
+      'https://github.com/deplane-me/deplane/releases/tag/v0.1.0',
+    );
   });
 
   it('Activity says whether it’s polling, then what happened, live', async () => {

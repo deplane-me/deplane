@@ -148,7 +148,7 @@ export const EnvSchema = CoreEnvSchema.extend({
     .describe(
       'The https address the backend is reached at, put in pairing links (the phone redeems there when the link has no Iroh ticket). Unset: links carry only the code and the ticket',
     ),
-  // ROUTE_LABEL, ROUTE_URLS, SERVER_NAME, PLATFORM: what serverInfo says.
+  // ROUTE_LABEL, ROUTE_URLS, SERVER_NAME, PLATFORM, UPDATE_CHECK: what serverInfo says.
   ...SERVER_ENV,
   PAIRING_BOOTSTRAP: on
     .optional()
