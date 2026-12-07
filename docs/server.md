@@ -603,6 +603,18 @@ flight ($0.14), its plane's day and inbound flight ($0.035), and five
 airports' conditions ($0.05). Opening it, however often, costs nothing. At $5
 a month that's about 15 tracked flights with room for searching.
 
+AeroAPI's Personal plan includes $5 of free use every month, or $10 for
+ADS-B feeders ([FlightAware's AeroAPI
+page](https://www.flightaware.com/commercial/aeroapi/), checked December
+2026), plenty for one person following many flights. The default caps are
+$5 a month, $2 a day and $0.50 an hour, so with the defaults the monthly cap
+sits at the free use: at the cap, polls and searches stop until the month
+resets (UTC), and the server shows what it has stored. Raise the cap and
+FlightAware bills what goes over the free use. The ledger counts by
+`prices.ts`, not FlightAware's invoice, and other use of the same key counts
+against the free use too, so the caps are a limit you set rather than a
+guarantee of a $0 bill.
+
 Where it went is in the `usage` query (the app's Settings shows it), from
 `provider_calls` and the audit trail, free like any read: `byPurpose`
 (tracking, airport delays, searches, …, each with a label), `byEndpoint`

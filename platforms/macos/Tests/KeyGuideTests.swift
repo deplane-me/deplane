@@ -84,6 +84,11 @@ final class KeyGuideTests: XCTestCase {
         XCTAssertFalse(KeyGuide.needsSetup(ProviderSettings(flightAwareKey: "a-key-of-sixteen-chars")))
     }
 
+    func testSettingsSaysWhatThePersonalPlanIncludesFreeAndThatTheCapsStopPolling() {
+        XCTAssertTrue(KeyGuide.freeUseText.contains("$5 of free use every month"))
+        XCTAssertTrue(KeyGuide.freeUseText.contains("spend caps stop polling at the limits you set"))
+    }
+
     func testRemovingTheKeySaysRealFlightsStopForPreviewFlights() {
         XCTAssertTrue(KeyGuide.removeKeyText.contains("real flights stop updating"))
         XCTAssertTrue(KeyGuide.removeKeyText.contains("made-up Preview flights"))

@@ -3,11 +3,14 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { guideResponse } from '@/test/guide.ts';
 
-import { flightAwareGuide } from './guide.ts';
+import { flightAwareGuide, FREE_USE } from './guide.ts';
 import { KeyGuide } from './key-guide.tsx';
 
 // How to get a key: the website's guide.json, read once for the page, as
 // cards; or, when it can't be read, one line and the website's page.
+
+const FREE_USE_SAID =
+  'AeroAPI’s Personal plan includes $5 of free use every month, plenty for one person following many flights; Deplane’s spend caps stop polling at the limits you set.';
 
 const FALLBACK =
   'A FlightAware key gives you real flights: about 10 minutes on FlightAware’s site.';
@@ -35,6 +38,10 @@ describe('how to get a key', () => {
     vi.restoreAllMocks();
   });
 
+  it('says what the Personal plan includes free, as FlightAware has it', () => {
+    expect(FREE_USE).toBe(FREE_USE_SAID);
+  });
+
   it('renders the website’s guide: its title and summary, steps, notes and page', async () => {
     const { fetch } = renderGuide(() => Promise.resolve(guideResponse()));
     fireEvent.click(await screen.findByRole('button', { name: 'Show the guide' }));
@@ -51,12 +58,15 @@ describe('how to get a key', () => {
       'https://deplane.me/flightaware/',
     );
     expect(fetch).toHaveBeenCalledTimes(1);
+    // A quiet line under it: the Personal plan's free use.
+    expect(screen.getByText(FREE_USE)).toBeVisible();
   });
 
   it('says one line and links the website’s page when the fetch fails', async () => {
     const { settled } = renderGuide(() => Promise.reject(new TypeError('Failed to fetch')));
     await settled();
     expect(screen.getByText(FALLBACK)).toBeVisible();
+    expect(screen.getByText(FREE_USE)).toBeVisible();
     expect(screen.getByRole('link', { name: 'Open the full guide ↗' })).toHaveAttribute(
       'href',
       'https://deplane.me/flightaware/',

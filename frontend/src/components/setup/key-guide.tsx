@@ -5,7 +5,13 @@ import { buttonVariants } from '@/components/ui/button.tsx';
 import { cn } from '@/lib/utils.ts';
 
 import { GuideCards, OutLink } from './guide-cards.tsx';
-import { type FlightAwareGuide, flightAwareGuide, GUIDE_FALLBACK, GUIDE_PAGE } from './guide.ts';
+import {
+  type FlightAwareGuide,
+  flightAwareGuide,
+  FREE_USE,
+  GUIDE_FALLBACK,
+  GUIDE_PAGE,
+} from './guide.ts';
 
 /** Settings' key label with no key: "Not set", in grey (the sidebar's card says preview). */
 export function NoKeyLabel() {
@@ -26,7 +32,8 @@ const row =
  * and Show the Guide opens its steps as cards, four across on the Overview,
  * two in Settings, with its notes and a link to the whole page. While it's
  * read, and when it can't be (offline, say), one line and a button to the
- * website's page instead.
+ * website's page instead. Either way, a quiet line under it: what the
+ * Personal plan includes free (guide.ts's FREE_USE).
  */
 export function KeyGuide({
   columns = 4,
@@ -45,6 +52,7 @@ export function KeyGuide({
       ) : (
         <FoldedGuide guide={guide.data} columns={columns} level={level} />
       )}
+      <p className="m-0 mt-2 px-3 text-[12px]/4 text-dim">{FREE_USE}</p>
     </div>
   );
 }
