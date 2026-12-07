@@ -39,9 +39,10 @@ enum DockPresence {
     static func mainMenu() -> NSMenu {
         let name = "Deplane Server"
         let app = NSMenu(title: name)
+        // The version, and the commit it was built from (AboutInfo).
         app.addItem(
-            withTitle: "About \(name)", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)),
-            keyEquivalent: "")
+            withTitle: "About \(name)", action: #selector(AboutAction.showAbout(_:)), keyEquivalent: ""
+        ).target = AboutAction.shared
         app.addItem(.separator())
         app.addItem(withTitle: "Hide \(name)", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         let others = app.addItem(

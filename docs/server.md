@@ -124,6 +124,23 @@ database (or `PGLITE_DIR`) first if you might want to go back.
 
 `GET /api/info` answers the `release` running (docs/api-versioning.md).
 
+### Knowing when there's one
+
+The web UI's Settings › Server says which build is running, linked to its
+release or its commit on GitHub, and whether a newer release is out, with
+the steps above for its platform. The server never updates itself: it
+only says.
+
+To know, the server asks GitHub's API for this repository's list of
+releases a minute after it starts and every 6 hours after (an hour after a
+check that failed), and keeps the answer in memory. That request is all
+that goes: a plain HTTPS request with a fixed `User-Agent`, nothing about
+you, your flights or the server, which GitHub sees as it sees any visitor
+(its address). Offline, or past GitHub's 60 requests an hour for an
+address, it keeps its last answer or says it couldn't check.
+`UPDATE_CHECK=off` turns it off; it's off under tests and CI. The API
+answers the same as `serverInfo { updates }` (docs/api.md).
+
 ## Iroh
 
 The phone can also reach the backend over [Iroh](https://www.iroh.computer)
@@ -424,6 +441,7 @@ per day) and `latestAuditEvents` sum it up for a status page.
 | `IROH`                                 | `off`                                     | `on` to answer over Iroh as well ("Iroh", above)                                                           |
 | `PUBLIC_URL`                           |                                           | The https address put in pairing links ("Pair your phone", above)                                          |
 | `PAIRING_BOOTSTRAP`                    | `on`                                      | `off`: no pairing code in the logs on first start (off under tests and CI)                                 |
+| `UPDATE_CHECK`                         | `on`                                      | `off`: never ask GitHub whether a newer release is out ("Upgrading"; off under tests and CI)               |
 | `POLL_EVERY_SECONDS`                   | `5`                                       | How often the job worker looks for jobs come due (polls, retries)                                          |
 | `POLL_SCHEDULE_JSON`                   |                                           | A partial poll schedule over the shipped one ("Changing the schedule", below)                              |
 | `PUSH`                                 | `apns` with a key, else `relay`           | Where pushes go: `apns`, `relay` or `off` ("Pushes", above)                                                |

@@ -64,6 +64,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         }
         menu.addItem(.separator())
         menu.addItem(item("Pair a Phone…", #selector(pair)))
+        menu.addItem(item("About Deplane Server", #selector(about)))
         if Updater.available {
             menu.addItem(item("Check for Updates…", #selector(checkForUpdates)))
         }
@@ -85,6 +86,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
     }
 
     @objc private func pair() { model.userOpenedPairing() }
+    @objc private func about() { AboutInfo.show() }
     @objc private func checkForUpdates() { Updater.checkNow() }
     @objc private func settings() { showSettings() }
     @objc private func quit() { NSApp.terminate(nil) }

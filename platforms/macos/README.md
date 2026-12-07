@@ -122,7 +122,10 @@ OpenTelemetry. Source maps and type declarations are left out.
   chevron; clicking it opens the Deplane Server window on Overview. Then an
   info block (flights, this month's spend, phones, Iroh, version, and a
   button that copies a plain-text summary), the flight keeping the Mac awake
-  if one is, Pair a Phone…, Check for Updates…, Settings… and Quit.
+  if one is, Pair a Phone…, About Deplane Server (the version, and the
+  commit it was built from linked to GitHub: `App/Models/AboutInfo.swift`,
+  from `DEPLANE_COMMIT`, which the justfile and scripts pass from git),
+  Check for Updates…, Settings… and Quit.
 - **The design system** (`App/Design/`, `DESIGN.md`): the iPhone app's
   Board look (its palette, colour only for meaning, SF Mono for times,
   codes and money) as tokens and components, on the system's own parts

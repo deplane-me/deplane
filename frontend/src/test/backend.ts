@@ -92,6 +92,11 @@ export function backend() {
             image: '42-abc1234',
             openAccess: self.keys === null,
           },
+          serverInfo: {
+            platform: 'docker',
+            release: '0.1.0',
+            updates: { status: 'UP_TO_DATE', latest: null, problem: null },
+          },
         }),
         Viewer: () => ({
           viewer: {
@@ -110,6 +115,11 @@ export function backend() {
             runningAs: 'Docker',
             database: 'PostgreSQL 17.6',
             openAccess: self.keys === null,
+          },
+          serverInfo: {
+            platform: 'docker',
+            release: '0.1.0',
+            updates: { status: 'UP_TO_DATE', latest: null, problem: null },
           },
         }),
         UsageSummary: () => ({

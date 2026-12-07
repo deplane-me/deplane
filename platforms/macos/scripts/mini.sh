@@ -68,4 +68,6 @@ fi
 
 quoted=""
 for a in "$@"; do quoted="$quoted '$a'"; done
-ssh "$host" "export PATH=/opt/homebrew/bin:\$PATH; cd $dest && just$quoted"
+# The commit About shows (App/Models/AboutInfo.swift): the Mac's copy has no git.
+commit="$(git -C "$root" rev-parse HEAD 2>/dev/null || true)"
+ssh "$host" "export PATH=/opt/homebrew/bin:\$PATH DEPLANE_COMMIT=$commit; cd $dest && just$quoted"

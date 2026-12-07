@@ -13,7 +13,7 @@ vi.hoisted(() => {
 });
 
 const SERVER_INFO =
-  '{ serverInfo { id name platform version dataSources flightData { id name madeUp } realFlightData { name } routes { kind address label } } }';
+  '{ serverInfo { id name platform version dataSources flightData { id name madeUp } realFlightData { name } routes { kind address label } updates { status } } }';
 
 interface Answer {
   serverInfo: {
@@ -25,6 +25,7 @@ interface Answer {
     flightData: { id: string; name: string; madeUp: boolean };
     realFlightData: { name: string };
     routes: { kind: string; address: string; label: string }[];
+    updates: { status: string };
   };
 }
 
@@ -58,6 +59,8 @@ describe('serverInfo (e2e)', () => {
         { kind: 'URL', address: 'http://192.168.1.20:3375', label: 'Home network' },
         { kind: 'URL', address: 'http://deplane.lan', label: 'LAN' },
       ],
+      // UPDATE_CHECK unset: off under tests (updates.e2e-spec.ts turns it on).
+      updates: { status: 'OFF' },
     });
   });
 
