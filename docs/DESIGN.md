@@ -495,7 +495,9 @@ The kinds (`backend/src/audit/events.ts`):
   a switch off, no token yet);
 - `apns.attempt` (status, reason, the apns-id it went with, the try, what
   became of the row) and `token.dropped`;
-- `device.registered` / `device.removed`, `activity.started`,
+- `device.registered` / `device.removed`, `device.taken_over` (the same
+  user's other key took a device over: the phone paired again; docs/api.md,
+  "Devices and their keys"), `activity.started`,
   `activity.registered`, `activity.ended`, `flight.saved` / `flight.removed`
   (by its last user) / `flight.unsaved` (by a user while another still has
   it), `push.test`;

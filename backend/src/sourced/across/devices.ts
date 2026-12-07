@@ -52,6 +52,24 @@ export async function deviceCountsOfKeys(
   return new Map(rows.flatMap((row) => (row.keyId === null ? [] : [[row.keyId, row.n]])));
 }
 
+/**
+ * Whether a key registered any device but `deviceId`, in any data source: a
+ * phone paired again retires its old key only when that key has no other
+ * device (push/input.ts, retiredBy). A device is one phone, wherever it is.
+ */
+export async function keyHasOtherDevices(
+  db: Reader,
+  keyId: string,
+  deviceId: string,
+): Promise<boolean> {
+  const rows = await db
+    .select({ id: devices.id })
+    .from(devices)
+    .where(and(eq(devices.apiKeyId, keyId), ne(devices.id, deviceId)))
+    .limit(1);
+  return rows.length > 0;
+}
+
 /** sendTestNotifications tests every phone this server would alert, in every data source: oldest first. */
 export function notifiableDevices(db: Reader): Promise<DeviceRow[]> {
   return db

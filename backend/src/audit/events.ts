@@ -28,6 +28,8 @@ const KINDS = [
   'token.dropped',
   'device.registered',
   'device.removed',
+  /** Another key of the same user took a device over (the phone paired again), and the old key if it was retired. */
+  'device.taken_over',
   /** setDeviceNotify turned the device's `notify` off (this server sends it nothing) or on again. */
   'device.notify',
   /** The backend started one (push-to-start) or the app reported one's update token. */

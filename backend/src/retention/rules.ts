@@ -59,6 +59,7 @@ export const KINDS_WITHOUT_FLIGHT_DATA: readonly Kind[] = [
   'settings.changed',
   'device.registered',
   'device.removed',
+  'device.taken_over',
   'device.notify',
   'token.dropped',
   'flight.saved',

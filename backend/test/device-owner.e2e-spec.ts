@@ -4,15 +4,18 @@ import request from 'supertest';
 import { ApiKeysService } from '../src/core/api-keys/index.js';
 import { Database } from '../src/core/database/index.js';
 import { startApp, type GqlBody, type TestApp } from './support/app.js';
-import { PHONE, pushStatus, register, reportActivity } from './support/push.js';
+import { joined, member } from './support/members.js';
+import { IPAD, PHONE, pushStatus, register, reportActivity } from './support/push.js';
 import { addFlight } from './support/queries.js';
 
 // A device is the API key's that registered it (src/push/input.ts,
-// ownerAfter; docs/api.md, "Devices and their keys"): another key's writes
-// are FORBIDDEN and its pushStatus shows no device; a device with no owner
-// (registered before devices had one) is claimed by the first key to write
-// it; a revoked key's device by the next. A request with no key (open
-// access) is let through, and claims nothing.
+// ownerAfter; docs/api.md, "Devices and their keys"): another user's key's
+// writes are FORBIDDEN and its pushStatus shows no device; a device with no
+// owner (registered before devices had one) is claimed by the first key to
+// write it; a revoked key's device by the next. The same user's other key
+// takes it over (the phone paired again), retiring the old key when it was
+// that phone's earlier pairing. A request with no key (open access) is let
+// through, and claims nothing.
 const stub = await vi.hoisted(async () => {
   process.env.OPEN_ACCESS = 'on';
   process.env.RATE_LIMIT_PER_MINUTE = '1000';
@@ -81,8 +84,9 @@ describe('devices and their keys (e2e)', () => {
     stub.reset();
     const keys = t.app.get(ApiKeysService);
     owner = (await keys.authenticate(t.key))?.id ?? null;
-    const { key, apiKey } = await keys.create({ name: 'phone', scopes: ['flights'] });
-    other = { gql: as(t, key), id: apiKey.id, key };
+    // Another person: a member's phone.
+    const sam = await member(t, 'Sam');
+    other = { gql: sam.gql, id: sam.keyId, key: sam.key };
   });
 
   afterEach(async () => {
@@ -161,5 +165,101 @@ describe('devices and their keys (e2e)', () => {
     expect((await pushStatus(open)).data.pushStatus.device).toMatchObject({ id: PHONE });
     expect(await ownerOfPhone()).toBe(other.id);
     expect((await removeDevice(open)).data.removeDevice).toBe(true);
+  });
+
+  /** A pairing code from the owner, redeemed as the phone does: the phone's new key. */
+  const pairPhone = async () => {
+    const made = await t.gql<{ createPairing: { code: string } }>(
+      'mutation { createPairing(name: "Dale’s iPhone") { code } }',
+    );
+    expect(made.errors).toBeUndefined();
+    return joined(t, made.data.createPairing.code, 'Dale’s iPhone');
+  };
+  const works = async (key: string) =>
+    (await t.app.get(ApiKeysService).authenticate(key)) !== undefined;
+  const trail = async (like: string) =>
+    (
+      await t.app.get(Database).db.execute<{
+        kind: string;
+        detail: Record<string, unknown>;
+      }>(sql`select kind, detail from audit_events where kind like ${like} order by id`)
+    ).rows;
+
+  describe('a phone paired again', () => {
+    // The bug: each pairing gives the phone a new key, the phone keeps its
+    // device id, and the new key was refused the device while the old one
+    // still worked, so notifications could never be turned on again.
+    it('lets the new key register the device, and retires the old pairing’s key', async () => {
+      const first = await pairPhone();
+      expect((await register(first.gql)).errors).toBeUndefined();
+      const second = await pairPhone();
+      expect((await register(second.gql)).errors).toBeUndefined();
+      expect(await ownerOfPhone()).toBe(second.keyId);
+      expect(await works(first.apiKey)).toBe(false);
+      expect(await works(second.apiKey)).toBe(true);
+      // It can be tested, and the owner's other keys are left alone.
+      const tested = await testNotification(second.gql);
+      expect(tested.errors).toBeUndefined();
+      expect(tested.data.sendTestNotification).toBe(true);
+      expect(stub.pushes).toHaveLength(1);
+      expect(await works(t.key)).toBe(true);
+      // In the trail: the takeover, and the old key's revoke as the phones list hears of one.
+      expect(await trail('device.taken_over')).toEqual([
+        expect.objectContaining({
+          detail: { fromKeyId: first.keyId, toKeyId: second.keyId, retiredKeyId: first.keyId },
+        }),
+      ]);
+      expect((await trail('pairing.revoked')).map((each) => each.detail)).toEqual([
+        expect.objectContaining({ keyId: first.keyId, byKeyId: second.keyId, deviceId: PHONE }),
+      ]);
+    });
+
+    it('works however many times it pairs, leaving one key working', async () => {
+      const keys = [];
+      for (let i = 0; i < 4; i += 1) {
+        const paired = await pairPhone();
+        expect((await register(paired.gql)).errors).toBeUndefined();
+        expect((await setNotify(paired.gql, true)).errors).toBeUndefined();
+        keys.push(paired);
+      }
+      const last = keys.at(-1);
+      expect(await ownerOfPhone()).toBe(last?.keyId);
+      const working = await Promise.all(keys.map((each) => works(each.apiKey)));
+      expect(working).toEqual([false, false, false, true]);
+    });
+
+    it('takes the device over from the user’s other kinds of key, and keeps them', async () => {
+      // The owner's own key (named "app", not a phone's: the Mac app's, a script's).
+      expect((await register(t.gql)).errors).toBeUndefined();
+      const phone = await pairPhone();
+      expect((await register(phone.gql)).errors).toBeUndefined();
+      expect(await ownerOfPhone()).toBe(phone.keyId);
+      expect(await works(t.key)).toBe(true);
+      expect(await trail('device.taken_over')).toEqual([
+        expect.objectContaining({
+          detail: { fromKeyId: owner, toKeyId: phone.keyId, retiredKeyId: null },
+        }),
+      ]);
+      expect(await trail('pairing.revoked')).toEqual([]);
+    });
+
+    it('keeps an old phone key that has another device', async () => {
+      const first = await pairPhone();
+      await register(first.gql);
+      await register(first.gql, { deviceId: IPAD });
+      const second = await pairPhone();
+      expect((await register(second.gql)).errors).toBeUndefined();
+      expect(await ownerOfPhone()).toBe(second.keyId);
+      expect(await works(first.apiKey)).toBe(true);
+    });
+
+    it('never lets another user’s new key have it', async () => {
+      const mine = await pairPhone();
+      await register(mine.gql);
+      expect((await register(other.gql)).errors).toEqual([expect.objectContaining(OTHERS)]);
+      expect(await ownerOfPhone()).toBe(mine.keyId);
+      expect(await works(mine.apiKey)).toBe(true);
+      expect(await trail('device.taken_over')).toEqual([]);
+    });
   });
 });
