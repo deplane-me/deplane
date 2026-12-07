@@ -5,16 +5,17 @@ FlightAware bills. Without one the server runs on Preview's made-up flights.
 
 **How to get one: [deplane.me/flightaware](https://deplane.me/flightaware/).**
 It's a few steps on FlightAware's site, about 10 minutes, with screenshots.
-The web UI (Settings › FlightAware, or the Overview's setup steps, which
-lead the Overview whenever there's no key: on a new server, and again after
-Remove Key, until a key is saved) and the Mac app's Settings (its Overview
-leads with a card that opens them) show the same guide while there's no key, read from that
+The web UI's and the Mac app's Settings › FlightAware show the same guide
+while there's no key, under the key field. Their Overviews lead with a card
+whenever there's no key (on a new server, and again after Remove Key, until
+a key is saved), "Add a FlightAware key for real flights", whose Add a Key
+opens Settings at the key field. The guide is read from that
 page's `guide.json` (https://deplane.me/flightaware/guide.json), so the steps
 are kept in one place, the website, and change without a new release. With
 no connection to the website, they show a link to the page instead.
 
 Once you have the key, paste it into the web UI's Settings › FlightAware, or
-the Mac app's Settings. The server tests the key as it saves it, then keeps
+the Mac app's Settings. The web UI tests the key as it saves it (the Mac app's Test Key checks it on asking), then the server keeps
 to the caps you set: $5 a month, $2 a day and $0.50 an hour unless you change
 them. A typical flight costs about $0.25 to follow from booking to the gate
 (docs/server.md, "What it costs"). FlightAware's prices are on [its pricing

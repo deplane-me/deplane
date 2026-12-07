@@ -87,7 +87,7 @@ export function GuideCards({
 }: {
   steps: readonly GuideStep[];
   columns?: 2 | 4;
-  /** The cards' heading level: under a step's h3 on the Overview, under Settings' h2 there. */
+  /** The cards' heading level: under a step's h3 (4), or Settings' group's h2 (3). */
   level?: 3 | 4;
 }) {
   const Heading = level === 3 ? 'h3' : 'h4';

@@ -27,10 +27,11 @@ const row =
   'flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-[12px] border border-line px-3 py-2.5 text-dim';
 
 /**
- * How to get a key, under the key field (the setup's step 1, Settings with
- * no key), from the website (guide.ts): its title and summary on one line,
- * and Show the Guide opens its steps as cards, four across on the Overview,
- * two in Settings, with its notes and a link to the whole page. While it's
+ * How to get a key, under Settings' key field while there's no key (the
+ * one place it's shown: the Overview's card links there), from the website
+ * (guide.ts): its title and summary on one line, and Show the Guide opens
+ * its steps as cards, two across there (four on a wider page), with its
+ * notes and a link to the whole page. While it's
  * read, and when it can't be (offline, say), one line and a button to the
  * website's page instead. Either way, a quiet line under it: what the
  * Personal plan includes free (guide.ts's FREE_USE).

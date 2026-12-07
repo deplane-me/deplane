@@ -5,8 +5,9 @@ import { expect, type Page, test } from '@playwright/test';
 
 // Setting up, in a real browser against a running server (CI: compose's,
 // fresh, on the fake provider, no FlightAware key). With no key: preview
-// flights, said once, in the sidebar's card; the setup steps on the
-// Overview, and the key's guide folded there and in Settings. On a Preview
+// flights, said once, in the sidebar's card; a card on the Overview whose
+// button goes to Settings › FlightAware, where the key field is, and the
+// key's guide folded under it. On a Preview
 // Server (PREVIEW_ONLY=on, run it against one with BASE_URL): no steps, and
 // the card says what it is. Each test runs on the server it's about and
 // skips on the other.
@@ -91,7 +92,7 @@ function errorsOf(page: Page): string[] {
   return errors;
 }
 
-test('with no FlightAware key: preview said once, the setup steps and the folded guide', async ({
+test('with no FlightAware key: preview said once, a card to Settings, and the folded guide there', async ({
   page,
 }) => {
   test.skip(!isFresh(await setupStatus(page)), 'Needs a server with no key and no real flights');
@@ -107,25 +108,33 @@ test('with no FlightAware key: preview said once, the setup steps and the folded
   await expect(page.getByRole('region', { name: 'Preview flights' })).toHaveCount(1);
   await expect(page.getByRole('status').filter({ hasText: /^Live$/u })).toBeVisible();
   await expect(sidebar.getByText('PREVIEW', { exact: true })).toHaveCount(0);
-  const setup = page.getByRole('region', { name: /steps? to track real flights$/u });
-  await expect(setup).toBeVisible();
-  await expect(setup.getByRole('heading', { name: 'Add your FlightAware key' })).toBeVisible();
-  await expect(setup.getByLabel('AeroAPI key')).toBeVisible();
-  // The guide is folded until asked for.
-  await expect(setup.getByText('Screenshot').first()).toBeHidden();
-  await setup.getByRole('button', { name: 'Show the guide' }).click();
-  await expect(setup.getByRole('heading', { name: /Create a FlightAware account/u })).toBeVisible();
+  // The Overview: a card for the key, and nothing of the key's own.
+  const keyCard = page.getByRole('region', { name: 'Add a FlightAware key for real flights' });
+  await expect(keyCard).toBeVisible();
+  await expect(keyCard).toContainText(
+    'Until then, flights are Preview flights: made up, and free.',
+  );
+  await expect(page.getByLabel(/AeroAPI key/u)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Show the guide' })).toHaveCount(0);
   await expectAccessible(page, 'Overview, no key');
 
-  // The card's link goes to the key field.
-  await card.getByRole('link', { name: 'Add a FlightAware key' }).click();
-  await expect(setup.getByLabel('AeroAPI key')).toBeFocused();
-
-  await sidebar.getByRole('link', { name: /^Settings$/u }).click();
+  // Its button goes to Settings › FlightAware, the key field focused, the guide folded under it.
+  await keyCard.getByRole('link', { name: 'Add a Key' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
-  await expect(page.getByText('Not set', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Show the guide' })).toBeVisible();
+  const group = page.getByRole('region', { name: 'FlightAware' });
+  await expect(group.getByLabel(/AeroAPI key/u)).toBeFocused();
+  await expect(group.getByText('Not set', { exact: true })).toBeVisible();
+  await expect(group.getByText('Screenshot').first()).toBeHidden();
+  await group.getByRole('button', { name: 'Show the guide' }).click();
+  await expect(group.getByRole('heading', { name: /Create a FlightAware account/u })).toBeVisible();
   await expectAccessible(page, 'Settings, no key');
+
+  // The sidebar's link goes there too.
+  await page.goto('/');
+  await card.getByRole('link', { name: 'Add a FlightAware key' }).click();
+  await expect(
+    page.getByRole('region', { name: 'FlightAware' }).getByLabel(/AeroAPI key/u),
+  ).toBeFocused();
   expect(errors).toEqual([]);
 });
 

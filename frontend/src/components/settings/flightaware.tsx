@@ -9,15 +9,16 @@ import { KeyGuide, NoKeyLabel } from '@/components/setup/key-guide.tsx';
 import { maskedKey } from '@/model/settings.ts';
 
 import { KeyTestLine, RemoveKey } from './key-parts.tsx';
-import { useSaveKey } from './use-save-key.ts';
+import { useKeyLinkTarget, useSaveKey } from './use-save-key.ts';
 
 // Settings' FlightAware group (the Settings mock): FlightAware's own key,
 // masked, with Test Key (a free call), Save Key and Remove Key
 // (key-parts.tsx). The caps, which hold every provider, are their own
 // group (spend-caps.tsx). The server keeps the key over its environment's
 // (backend/src/providers/settings/); with OPEN_ACCESS on, anyone who can
-// reach it can change it. Removing the key is how to get back to the
-// setup: the guide shows here again.
+// reach it can change it. With no key, this is where a key is added: how
+// to get one (the website's guide, key-guide.tsx) is under the field, here
+// and nowhere else; the Overview's card and the sidebar's link come here.
 
 type Say = (state: string) => void;
 
@@ -80,12 +81,14 @@ function KeyActions({
 }
 
 /** The key: masked; Test Key on what's typed or the one in use; Save Key; Remove Key. */
-function KeyField({ settings, say }: { settings: KeySettings; say: Say }) {
+function KeyField({ id, settings, say }: { id: string; settings: KeySettings; say: Say }) {
   const [draft, setDraft] = useState('');
   const keyTest = useMutation({ mutationFn: testFlightAwareKey });
   const save = useSaveKey(() => {
     setDraft('');
     say('Saved the key.');
+    // A key saved is tested at once, on FlightAware's free call: whether it works shows under it.
+    keyTest.mutate(null);
   });
   const actions = (
     <KeyActions
@@ -105,7 +108,7 @@ function KeyField({ settings, say }: { settings: KeySettings; say: Say }) {
         }}
       >
         <TextField
-          id="aeroapi-key"
+          id={id}
           label={settings.keySet ? 'AeroAPI key' : <NoKeyLabel />}
           type="password"
           mono
@@ -126,13 +129,19 @@ function KeyField({ settings, say }: { settings: KeySettings; say: Say }) {
   );
 }
 
-/** FlightAware: its key, from the server, saved when it's changed. */
+/**
+ * FlightAware: its key, from the server, saved when it's changed; with no
+ * key, how to get one under it. Reached by `#flightaware` (setup/key-link.tsx),
+ * which focuses the key field once it's there.
+ */
 export function FlightAwareGroup() {
   const settings = useQuery(flightAwareSettings());
   const [state, setState] = useState<string | null>(null);
   const data = settings.data;
+  const target = useKeyLinkTarget(data !== undefined);
   return (
     <SettingsGroup
+      id={target.group}
       title="FlightAware"
       footer={
         <>
@@ -152,7 +161,7 @@ export function FlightAwareGroup() {
         <p className="m-0 px-lg py-md text-dim">{settings.error?.message ?? 'Asking…'}</p>
       ) : (
         <>
-          <KeyField settings={data} say={setState} />
+          <KeyField id={target.field} settings={data} say={setState} />
           {data.keySet ? null : <KeyGuide columns={2} level={3} className="px-lg pt-1 pb-4" />}
         </>
       )}

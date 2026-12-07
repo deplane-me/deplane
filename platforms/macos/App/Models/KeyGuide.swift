@@ -92,9 +92,23 @@ nonisolated enum KeyGuide {
     static let freeUseText =
         "AeroAPI's Personal plan includes $5 of free use every month, plenty for one person following many flights; the spend caps stop polling at the limits you set."
 
-    /// The Overview's setup card while there's no key (KeySetupCard).
-    static let setupTitle = "Add a FlightAware key for real flights"
-    static let setupText = "Until then, flights are Preview flights: made up, and free."
+    /// The Overview's setup card while there's no key (KeySetupCard): its
+    /// title and one sentence; with real flights saved, that they stopped.
+    /// The web UI's Overview says the same (frontend/src/model/setup-copy.ts,
+    /// keyPrompt).
+    static func setupCopy(liveFlights: Int) -> (title: String, text: String) {
+        guard liveFlights > 0 else {
+            return (
+                "Add a FlightAware key for real flights",
+                "Until then, flights are Preview flights: made up, and free."
+            )
+        }
+        let one = liveFlights == 1
+        return (
+            "Add a FlightAware key to start real flights again",
+            "Your \(liveFlights) real flight\(one ? "" : "s") stopped updating, and \(one ? "picks" : "pick") up where \(one ? "it" : "they") left off once there\u{2019}s a key."
+        )
+    }
 
     /// Whether the Overview leads with the setup card: no key in the Keychain.
     static func needsSetup(_ provider: ProviderSettings) -> Bool { !provider.hasKey }

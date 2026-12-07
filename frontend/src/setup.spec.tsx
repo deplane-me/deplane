@@ -1,58 +1,13 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 
-import type { SetupStatus } from '@/model/setup.ts';
-import { makeRouter } from '@/router.tsx';
-import { backend, NOW, operation } from '@/test/backend.ts';
+import { NOW, operation } from '@/test/backend.ts';
+import { fresh, renderSetupApp as renderApp } from '@/test/setup-backend.tsx';
 
 // Preview flights through the whole app (fetch stubbed, test/backend.ts):
 // said once, in the sidebar's card; the toolbar's pill, the flights and the
-// nav as they are for real flights; the setup steps with the guide folded.
-
-const fresh: SetupStatus = { previewOnly: false, keySet: false, phonesPaired: 0, liveFlights: 0 };
-
-function renderApp(path: string, setup: SetupStatus, { guideOffline = false } = {}) {
-  const stub = backend();
-  stub.guideOffline = guideOffline;
-  // backend()'s answer reads its own `self`, never `this`.
-  // oxlint-disable-next-line typescript/unbound-method
-  const fallback = stub.answer;
-  stub.answer = (asked) => {
-    const name = operation(asked.query);
-    if (name === 'SetupStatus') {
-      return { data: { setupStatus: setup } };
-    }
-    // Saving a key, as the backend does: setupStatus says so from then on.
-    if (name === 'SetFlightAwareKey') {
-      setup.keySet = true;
-      return { data: { setFlightAwareKey: { keyHint: '…8Q2c' } } };
-    }
-    if (name === 'FlightAwareSettings') {
-      return {
-        data: {
-          flightAwareSettings: {
-            keySet: setup.keySet,
-            keyHint: null,
-            keySource: null,
-            environmentKeySet: false,
-          },
-          serverInfo: { flightData: { madeUp: true } },
-        },
-      };
-    }
-    return fallback(asked);
-  };
-  vi.spyOn(globalThis, 'fetch').mockImplementation(stub.fetch);
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const router = makeRouter(queryClient, createMemoryHistory({ initialEntries: [path] }));
-  render(
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
-  );
-  return { stub, router };
-}
+// nav as they are for real flights; the Overview's card for the key, which
+// goes to Settings › FlightAware, where the key field and the guide are
+// (settings-guide.spec.tsx).
 
 const sidebar = () => screen.findByRole('navigation', { name: 'Deplane Server' });
 
@@ -75,7 +30,7 @@ describe('preview flights, said once', () => {
     );
     expect(within(card).getByRole('link', { name: 'Add a FlightAware key' })).toHaveAttribute(
       'href',
-      '/#setup-key',
+      '/settings#flightaware',
     );
     // The status box stays above it; no badges, no tags, the pill as it is.
     expect(
@@ -90,87 +45,40 @@ describe('preview flights, said once', () => {
     expect(screen.queryByText('Preview', { exact: true })).toBeNull();
   });
 
-  it('leads the Overview with the steps, the guide folded under the key field', async () => {
+  it('leads the Overview with a card for the key, and nothing of the key’s own', async () => {
     renderApp('/', fresh);
-    expect(
-      await screen.findByRole('heading', { name: 'Two steps to track real flights' }),
-    ).toBeInTheDocument();
-    expect(screen.getByLabelText('AeroAPI key')).toHaveAttribute('placeholder', 'Paste your key');
-    // The guide is the website's (guide.json), its title and summary on the folded line.
-    const show = await screen.findByRole('button', { name: 'Show the guide' });
-    expect(show).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.getByText(/about 10 minutes\.$/u)).toHaveTextContent(
-      /^Get a FlightAware key: Real flight data comes from FlightAware's AeroAPI/u,
-    );
-    expect(fetch).toHaveBeenCalledWith(
-      'https://deplane.me/flightaware/guide.json',
-      expect.objectContaining({ credentials: 'omit' }),
-    );
-    expect(screen.queryByRole('heading', { name: /Create a FlightAware account/u })).toBeNull();
-    fireEvent.click(show);
-    expect(screen.getByRole('button', { name: 'Hide the guide' })).toHaveAttribute(
-      'aria-expanded',
-      'true',
-    );
-    expect(
-      screen.getByRole('heading', { name: /Create a FlightAware account/u }),
-    ).toBeInTheDocument();
-    // Each step links to FlightAware's page for it, in a new tab.
-    expect(screen.getByRole('link', { name: /Open sign-up/u })).toHaveAttribute(
+    const card = await screen.findByRole('region', {
+      name: 'Add a FlightAware key for real flights',
+    });
+    expect(card).toHaveTextContent('Until then, flights are Preview flights: made up, and free.');
+    expect(within(card).getByRole('link', { name: 'Add a Key' })).toHaveAttribute(
       'href',
-      'https://www.flightaware.com/account/join/',
+      '/settings#flightaware',
     );
-    expect(screen.getByRole('link', { name: /Open API Keys/u })).toHaveAttribute(
-      'target',
-      '_blank',
-    );
-    // The screenshots are the website's, by their absolute URLs; until one
-    // loads (or when it doesn't), its dashed box, never a broken image.
-    expect(screen.getByAltText("FlightAware's sign-up form")).toHaveAttribute(
-      'src',
-      'https://deplane.me/flightaware/1-account.png',
-    );
-    expect(screen.getByText("FlightAware's sign-up form")).toBeVisible();
-    expect(screen.queryByRole('img', { name: "FlightAware's sign-up form" })).toBeNull();
-    // Its notes, and the whole page on the website.
-    expect(
-      screen.getByText('Without a key, Deplane shows made-up Preview flights, free.'),
-    ).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Open the full guide ↗' })).toHaveAttribute(
-      'href',
-      'https://deplane.me/flightaware/',
-    );
-    expect(
-      screen.getByText('Works now, with the made-up flights. They turn real once the key is in.'),
-    ).toBeInTheDocument();
+    // The key field, the guide and the steps are Settings’ alone.
+    expect(screen.queryByLabelText(/AeroAPI key/u)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Show the guide' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Set up' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: /steps? to track real flights/u })).toBeNull();
+    // The usual Overview under it, on the preview flights.
     const cards = screen.getByRole('region', { name: 'At a glance' });
     expect(within(cards).getByText('Made up')).toBeInTheDocument();
     expect(within(cards).getByText('No key yet · $0')).toBeInTheDocument();
+    expect(within(cards).getByText('Pair one on Phones')).toBeInTheDocument();
+    expect(await screen.findAllByText('Tracked flights')).not.toHaveLength(0);
   });
 
-  it('says one line and links the website’s guide when it can’t be read (offline)', async () => {
-    renderApp('/', fresh, { guideOffline: true });
+  it('once the key is in, leads with the phone’s step, the key done in a line whose Change goes to Settings', async () => {
+    renderApp('/', { ...fresh, keySet: true });
     expect(
-      await screen.findByRole('heading', { name: 'Add your FlightAware key' }),
+      await screen.findByRole('heading', { name: 'Real flights are on. One more step' }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        'A FlightAware key gives you real flights: about 10 minutes on FlightAware’s site.',
-      ),
-    ).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Open the full guide ↗' })).toHaveAttribute(
+    expect(screen.getByRole('heading', { name: 'FlightAware key saved' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Change' })).toHaveAttribute(
       'href',
-      'https://deplane.me/flightaware/',
+      '/settings#flightaware',
     );
-    await waitFor(() => {
-      expect(fetch).toHaveBeenCalledWith(
-        'https://deplane.me/flightaware/guide.json',
-        expect.anything(),
-      );
-    });
-    // Nothing to unfold, and no steps of the app's own.
-    expect(screen.queryByRole('button', { name: 'Show the guide' })).toBeNull();
-    expect(screen.queryByRole('heading', { name: /Create a FlightAware account/u })).toBeNull();
+    expect(screen.queryByLabelText(/AeroAPI key/u)).toBeNull();
   });
 
   it('pairs the iPhone in step 2 by QR code, or by Open in Deplane beside Copy Link', async () => {
@@ -199,21 +107,6 @@ describe('preview flights, said once', () => {
     expect(screen.getByRole('button', { name: 'Copy Link' })).toBeInTheDocument();
   });
 
-  it('keeps Settings’ guide folded too, with “Not set” in grey', async () => {
-    renderApp('/settings', fresh);
-    expect(await screen.findByText('Not set')).toHaveClass('text-dim');
-    expect(await screen.findByRole('button', { name: 'Show the guide' })).toHaveAttribute(
-      'aria-expanded',
-      'false',
-    );
-    // On Settings the card's link is to the field right here.
-    const card = within(await sidebar()).getByRole('region', { name: 'Preview flights' });
-    expect(within(card).getByRole('link', { name: 'Add a FlightAware key' })).toHaveAttribute(
-      'href',
-      '/settings',
-    );
-  });
-
   it('turns the card red when the key goes with real flights saved', async () => {
     renderApp('/', { ...fresh, phonesPaired: 1, liveFlights: 2 });
     const card = await within(await sidebar()).findByRole('region', { name: 'No FlightAware key' });
@@ -221,34 +114,35 @@ describe('preview flights, said once', () => {
     expect(card).toHaveTextContent('Your real flights stopped updating. Add a key.');
     expect(within(card).getByRole('link', { name: 'Add a key' })).toHaveAttribute(
       'href',
-      '/#setup-key',
+      '/settings#flightaware',
     );
   });
 
-  it('leads the Overview with the key step again once the key is removed, above the real flights, until a key is saved', async () => {
-    renderApp('/', { ...fresh, phonesPaired: 1, liveFlights: 2 });
-    expect(
-      await screen.findByRole('heading', {
-        name: 'Add a FlightAware key to start real flights again',
-      }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        'There’s no FlightAware key, so your 2 real flights stopped updating. Save a key and they pick up where they left off.',
-      ),
-    ).toBeInTheDocument();
-    // The same key field and guide as a fresh server's.
-    const field = screen.getByLabelText('AeroAPI key');
-    expect(await screen.findByRole('button', { name: 'Show the guide' })).toBeInTheDocument();
+  it('leads the Overview with the key’s card again once the key is removed, above the real flights, until a key is saved', async () => {
+    const setup = { ...fresh, phonesPaired: 1, liveFlights: 2 };
+    const { router } = renderApp('/', setup);
+    const card = await screen.findByRole('region', {
+      name: 'Add a FlightAware key to start real flights again',
+    });
+    expect(card).toHaveTextContent(
+      'Your 2 real flights stopped updating, and pick up where they left off once there’s a key.',
+    );
+    // No key field here: the card goes to Settings'.
+    expect(screen.queryByLabelText(/AeroAPI key/u)).toBeNull();
     // The real flights stay, below.
     expect(await screen.findAllByText('Tracked flights')).not.toHaveLength(0);
 
-    fireEvent.change(field, { target: { value: 'a-new-key' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save and Test' }));
+    fireEvent.click(within(card).getByRole('link', { name: 'Add a Key' }));
+    const field = await screen.findByLabelText(/^AeroAPI key/u);
+    fireEvent.change(field, { target: { value: 'a-new-key-of-sixteen' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save Key' }));
     await waitFor(() => {
-      expect(screen.queryByLabelText('AeroAPI key')).toBeNull();
+      expect(setup.keySet).toBe(true);
     });
-    expect(screen.queryByRole('heading', { name: /FlightAware key/u })).toBeNull();
+    await router.navigate({ to: '/' });
+    await waitFor(() => {
+      expect(screen.queryByRole('region', { name: /FlightAware key/u })).toBeNull();
+    });
   });
 
   it('calls a Preview Server all normal, says what it is in the card, and invites a phone', async () => {

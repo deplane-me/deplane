@@ -25,7 +25,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'How to get a FlightAware key, under the key field (the setup’s step 1, and Settings with no key), from the website’s guide.json: its title and summary on one line, and Show the Guide opens its steps (GuideCards), notes and a link to the whole page: four across on the Overview, two in Settings. While it’s read, or when it can’t be (offline), GuideFallback: one line and the website’s page.',
+          'How to get a FlightAware key, under Settings › FlightAware’s key field while there’s no key (the one place it shows: the Overview’s card goes there), from the website’s guide.json: its title and summary on one line, and Show the Guide opens its steps (GuideCards), notes and a link to the whole page, two across in Settings (four on a wider page). While it’s read, or when it can’t be (offline), GuideFallback: one line and the website’s page.',
       },
     },
   },

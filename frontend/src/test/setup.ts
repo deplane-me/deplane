@@ -10,3 +10,7 @@ configure({ asyncUtilTimeout: 15_000 });
 
 // jsdom has no layout: the router scrolls to the top on each navigation.
 globalThis.scrollTo = () => {};
+// ...and to a link's hash (Settings › FlightAware's #flightaware). codegen.spec.ts runs in node, with no DOM.
+if (typeof Element !== 'undefined') {
+  Element.prototype.scrollIntoView = () => {};
+}

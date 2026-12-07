@@ -20,7 +20,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Four across, in the Overview’s setup panel: dashed boxes while the screenshots aren’t there. */
+/** Four across, on a wider page: dashed boxes while the screenshots aren’t there. */
 export const Placeholders: Story = {};
 
 /** Two across, in Settings. */

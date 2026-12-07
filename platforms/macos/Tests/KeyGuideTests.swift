@@ -84,6 +84,19 @@ final class KeyGuideTests: XCTestCase {
         XCTAssertFalse(KeyGuide.needsSetup(ProviderSettings(flightAwareKey: "a-key-of-sixteen-chars")))
     }
 
+    func testTheSetupCardSaysWhatTheWebUIsOverviewSays() {
+        let fresh = KeyGuide.setupCopy(liveFlights: 0)
+        XCTAssertEqual(fresh.title, "Add a FlightAware key for real flights")
+        XCTAssertEqual(fresh.text, "Until then, flights are Preview flights: made up, and free.")
+        let one = KeyGuide.setupCopy(liveFlights: 1)
+        XCTAssertEqual(one.title, "Add a FlightAware key to start real flights again")
+        XCTAssertEqual(
+            one.text, "Your 1 real flight stopped updating, and picks up where it left off once there\u{2019}s a key.")
+        XCTAssertEqual(
+            KeyGuide.setupCopy(liveFlights: 2).text,
+            "Your 2 real flights stopped updating, and pick up where they left off once there\u{2019}s a key.")
+    }
+
     func testSettingsSaysWhatThePersonalPlanIncludesFreeAndThatTheCapsStopPolling() {
         XCTAssertTrue(KeyGuide.freeUseText.contains("$5 of free use every month"))
         XCTAssertTrue(KeyGuide.freeUseText.contains("spend caps stop polling at the limits you set"))

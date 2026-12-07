@@ -579,6 +579,8 @@
             Group2("KeySetupCard", note: "The Overview's lead with no FlightAware key: Add a Key… opens Settings.") {
                 KeySetupCard {}
                     .frame(maxWidth: 700)
+                KeySetupCard(liveFlights: 2) {}
+                    .frame(maxWidth: 700)
             }
             Group2(
                 "KeyGuideCard",

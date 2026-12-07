@@ -1,31 +1,32 @@
 import type { ReactNode } from 'react';
 
-import { setupHeadline } from '@/model/setup-copy.ts';
+import { SETUP_HEADLINE } from '@/model/setup-copy.ts';
 import type { SetupStatus, SetupView } from '@/model/setup.ts';
 
 import { KeyStep } from './key-step.tsx';
 import { PhoneStep } from './phone-step.tsx';
-import { PhoneReminder, TryItOnIPhone } from './reminders.tsx';
+import { KeyReminder, PhoneReminder, TryItOnIPhone } from './reminders.tsx';
 import { SetupPanel } from './setup-steps.tsx';
 import { useSetup, useSetupView } from './use-setup.ts';
 
-/** The setup steps: the key, then a phone, under model/setup-copy.ts's headline. */
-function Steps({ status, view }: { status: SetupStatus; view: SetupView }) {
-  const { title, intro } = setupHeadline(status);
+/** The setup steps once the key is in: the key (done), then a phone. */
+function Steps({ status }: { status: SetupStatus }) {
   return (
-    <SetupPanel title={title} intro={intro} done={2 - view.stepsLeft}>
-      <KeyStep status={status} />
+    <SetupPanel title={SETUP_HEADLINE.title} intro={SETUP_HEADLINE.intro} done={1}>
+      <KeyStep />
       <PhoneStep status={status} />
     </SetupPanel>
   );
 }
 
 /**
- * The Overview as the setup has it (model/setup.ts's lead): the setup
- * steps and the cards whenever there's no key (a fresh server, or Remove
- * Key, when the real flights stay below them); a one-line reminder over the usual
- * Overview once it was set up and lost its phone; a Preview Server's own;
- * else the usual Overview (also while setupStatus isn't read yet).
+ * The Overview as the setup has it (model/setup.ts's lead): with no key (a
+ * fresh server, or Remove Key), a card to add one above the usual Overview,
+ * its button to Settings › FlightAware, where the field and the guide are;
+ * the phone's step and the cards once the key is in and nothing's paired; a
+ * one-line reminder over the usual Overview once it was set up and lost its
+ * phone; a Preview Server's own; else the usual Overview (also while
+ * setupStatus isn't read yet).
  */
 export function SetupOverview({
   hero,
@@ -48,12 +49,10 @@ export function SetupOverview({
     );
   }
   if (view.lead === 'steps') {
-    // A server whose key was removed still has its real flights: they stay below.
     return (
       <>
-        <Steps status={status} view={view} />
+        <Steps status={status} />
         {cards}
-        {status.liveFlights > 0 ? rest : null}
       </>
     );
   }
@@ -69,7 +68,15 @@ export function SetupOverview({
   return <Usual status={status} view={view} hero={hero} cards={cards} rest={rest} />;
 }
 
-/** The usual Overview, with a phone reminder above it when it was set up and lost its phone. */
+/** What's above the usual Overview: the key's card with no key, a phone reminder once it lost its phone. */
+function above(status: SetupStatus, view: SetupView): ReactNode {
+  if (view.lead === 'key') {
+    return <KeyReminder status={status} />;
+  }
+  return view.lead === 'reminder' && !view.phoneDone ? <PhoneReminder status={status} /> : null;
+}
+
+/** The usual Overview, with a card above it while a step is undone (above). */
 function Usual({
   status,
   view,
@@ -83,15 +90,15 @@ function Usual({
   cards: ReactNode;
   rest: ReactNode;
 }) {
-  const reminder = view.lead === 'reminder' && !view.phoneDone;
+  const card = above(status, view);
   return (
     <>
-      {reminder ? <PhoneReminder status={status} /> : null}
-      {/* The hero reaches up under the toolbar; with a reminder above it, it starts below. */}
-      {reminder ? (
-        <div className="flex flex-col [&>section]:mt-0 [&>section]:pt-16">{hero}</div>
-      ) : (
+      {card}
+      {/* The hero reaches up under the toolbar; with a card above it, it starts below. */}
+      {card === null ? (
         hero
+      ) : (
+        <div className="flex flex-col [&>section]:mt-0 [&>section]:pt-16">{hero}</div>
       )}
       {cards}
       {rest}

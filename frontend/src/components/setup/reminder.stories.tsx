@@ -17,13 +17,41 @@ const meta = {
     docs: {
       description: {
         component:
-          'One line above the Overview instead of the setup panel, once the server was set up and then lost a step (its last phone), or a Preview Server’s “Try it on your iPhone”. Neutral, with a blue button: not amber, which is the sidebar’s preview card’s alone.',
+          'One line above the Overview: no FlightAware key (its Add a Key goes to Settings › FlightAware, where the key field and its guide are; the Mac app’s Overview says the same), a server set up that then lost its last phone, or a Preview Server’s “Try it on your iPhone”. Neutral, with a blue button: not amber, which is the sidebar’s preview card’s alone.',
       },
     },
   },
 } satisfies Meta<typeof Reminder>;
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+export const NoKey: Story = {
+  args: {
+    icon: 'flights',
+    title: 'Add a FlightAware key for real flights',
+    children: 'Until then, flights are Preview flights: made up, and free.',
+    actions: (
+      <Button variant="prominent" href="/settings#flightaware">
+        Add a Key
+      </Button>
+    ),
+  },
+};
+
+/** The key removed with real flights saved. */
+export const KeyRemoved: Story = {
+  args: {
+    icon: 'flights',
+    title: 'Add a FlightAware key to start real flights again',
+    children:
+      'Your 2 real flights stopped updating, and pick up where they left off once there’s a key.',
+    actions: (
+      <Button variant="prominent" href="/settings#flightaware">
+        Add a Key
+      </Button>
+    ),
+  },
+};
 
 export const NoPhone: Story = {};
 

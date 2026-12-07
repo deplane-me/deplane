@@ -3,9 +3,11 @@ import { Link } from '@tanstack/react-router';
 import { Button } from '@/components/board/button.tsx';
 import { Panel } from '@/components/board/panel.tsx';
 import { buttonVariants } from '@/components/ui/button.tsx';
+import { keyPrompt } from '@/model/setup-copy.ts';
 import type { SetupStatus } from '@/model/setup.ts';
 
 import { APP_STORE, OPENS_BY_ITSELF, RUN_YOUR_OWN } from './guide.ts';
+import { KeyLink } from './key-link.tsx';
 import { Reminder } from './reminder.tsx';
 
 /** Set up once, then the last phone unpaired: one line, and the button to pair one. */
@@ -21,6 +23,24 @@ export function PhoneReminder({ status }: { status: SetupStatus }) {
       }
     >
       The server keeps polling your {flights}, but alerts and Live Activities have nowhere to go.
+    </Reminder>
+  );
+}
+
+/**
+ * With no FlightAware key: what's missing in a line (model/setup-copy.ts's
+ * keyPrompt, the Mac app's words too), and Add a Key, which goes to
+ * Settings › FlightAware, where the field and how to get a key are.
+ */
+export function KeyReminder({ status }: { status: SetupStatus }) {
+  const { title, text } = keyPrompt(status);
+  return (
+    <Reminder
+      icon="flights"
+      title={title}
+      actions={<KeyLink className={buttonVariants({ variant: 'prominent' })}>Add a Key</KeyLink>}
+    >
+      {text}
     </Reminder>
   );
 }
