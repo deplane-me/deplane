@@ -2,6 +2,7 @@ import request from 'supertest';
 
 import { ApiKeysService } from '../src/core/api-keys/index.js';
 import { ChangeFeed } from '../src/events/change-feed.js';
+import { packageVersion } from '../src/graphql/runtime.js';
 import { startApp, type TestApp } from './support/app.js';
 
 // OPEN_ACCESS=on (src/access/access.ts; off by default): the web UI sends no
@@ -62,7 +63,8 @@ describe('open access (e2e)', () => {
           openAccess: true,
           image: 'unknown',
           startedAt: '2026-11-27T20:00:00Z',
-          version: '0.1.0',
+          // package.json's, whatever the release.
+          version: packageVersion(),
         },
       },
     });
