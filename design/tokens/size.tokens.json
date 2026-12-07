@@ -1,0 +1,167 @@
+{
+  "space": {
+    "$type": "dimension",
+    "xxs": {
+      "$value": {
+        "value": 2,
+        "unit": "px"
+      },
+      "$description": "Between a figure and its unit.",
+      "$extensions": {
+        "app.deplane": {
+          "mac": true
+        }
+      }
+    },
+    "xs": {
+      "$value": {
+        "value": 4,
+        "unit": "px"
+      },
+      "$description": "Between a label and its value; flap tiles.",
+      "$extensions": {
+        "app.deplane": {
+          "mac": true
+        }
+      }
+    },
+    "sm": {
+      "$value": {
+        "value": 8,
+        "unit": "px"
+      },
+      "$description": "Between rows' parts; chips.",
+      "$extensions": {
+        "app.deplane": {
+          "mac": true
+        }
+      }
+    },
+    "md": {
+      "$value": {
+        "value": 12,
+        "unit": "px"
+      },
+      "$description": "Between panels in a grid; a control's inner padding.",
+      "$extensions": {
+        "app.deplane": {
+          "mac": true
+        }
+      }
+    },
+    "lg": {
+      "$value": {
+        "value": 16,
+        "unit": "px"
+      },
+      "$description": "A panel's padding; the page's side gutter on a phone.",
+      "$extensions": {
+        "app.deplane": {
+          "mac": true
+        }
+      }
+    },
+    "xl": {
+      "$value": {
+        "value": 24,
+        "unit": "px"
+      },
+      "$description": "Between a page's sections; the page's gutter on desktop.",
+      "$extensions": {
+        "app.deplane": {
+          "mac": true
+        }
+      }
+    },
+    "xxl": {
+      "$value": {
+        "value": 32,
+        "unit": "px"
+      },
+      "$description": "Above a page's verdict; between big blocks.",
+      "$extensions": {
+        "app.deplane": {
+          "mac": true
+        }
+      }
+    }
+  },
+  "radius": {
+    "$type": "dimension",
+    "tile": {
+      "$value": {
+        "value": 4,
+        "unit": "px"
+      },
+      "$description": "A split-flap tile; a day bar's cap.",
+      "$extensions": {
+        "app.deplane": {
+          "mac": true
+        }
+      }
+    },
+    "row": {
+      "$value": {
+        "value": 8,
+        "unit": "px"
+      },
+      "$description": "A highlighted row, a chip, the QR code's plate, small buttons.",
+      "$extensions": {
+        "app.deplane": {
+          "mac": true
+        }
+      }
+    },
+    "control": {
+      "$value": {
+        "value": 10,
+        "unit": "px"
+      },
+      "$description": "Buttons, fields, segmented controls, a sidebar item."
+    },
+    "panel": {
+      "$value": {
+        "value": 14,
+        "unit": "px"
+      },
+      "$description": "A Panel.",
+      "$extensions": {
+        "app.deplane": {
+          "mac": true
+        }
+      }
+    },
+    "glass": {
+      "$value": {
+        "value": 20,
+        "unit": "px"
+      },
+      "$description": "Glass navigation: the sidebar, the sign-in card."
+    },
+    "pill": {
+      "$value": {
+        "value": 999,
+        "unit": "px"
+      },
+      "$description": "Pills: a StatusTag pill, the Live pill, avatars."
+    }
+  },
+  "blur": {
+    "$type": "dimension",
+    "$description": "Used as backdrop-filter: blur(<value>) saturate(170%).",
+    "glass": {
+      "$value": {
+        "value": 30,
+        "unit": "px"
+      },
+      "$description": "The sidebar and sign-in card."
+    },
+    "bar": {
+      "$value": {
+        "value": 24,
+        "unit": "px"
+      },
+      "$description": "The toolbar and the phone's tab bar."
+    }
+  }
+}

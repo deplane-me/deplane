@@ -1,0 +1,27 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "extends": ["//"],
+  "tags": ["web"],
+  "tasks": {
+    // The GraphQL types (src/gql/) are made from the backend's schema:
+    // codegen.spec.ts checks them, and tsc the queries against them.
+    "test": {
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/backend/schema.graphql"]
+    },
+    "typecheck": {
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/backend/schema.graphql"]
+    },
+    "build": {
+      // Vite bakes VITE_* variables, from the environment or the .env files,
+      // into the bundle: a build with different ones is a different build.
+      "env": ["VITE_*"],
+      "inputs": [
+        "$TURBO_EXTENDS$",
+        ".env",
+        ".env.local",
+        ".env.production",
+        ".env.production.local"
+      ]
+    }
+  }
+}

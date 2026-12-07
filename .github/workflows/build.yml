@@ -1,0 +1,337 @@
+# Test, then build the image and push it to GHCR. Two kinds of run
+# (docs/releasing.md; the plan job says which, scripts/release.ts):
+#
+# - A merge to main: ghcr.io/<owner>/deplane:<run>-<sha> and :edge. A
+#   cluster's image automation can follow the <run>-<sha> tags (they sort by
+#   run number); the author's homelab deploys each one.
+# - A release, a vX.Y.Z tag on main whose version is package.json's:
+#   :X.Y.Z, :X.Y, :X and :latest, and a GitHub Release (the release job).
+#   Self-hosters take latest, X.Y or X.Y.Z, so they get releases, not every
+#   merge.
+#
+# The push relay's image, ghcr.io/<owner>/deplane-relay, is the only other
+# thing it publishes (the relay job, below), tagged the same way.
+#
+# From the NestJS template's build.yml, on GitHub's runners (or the ones the
+# RUNNER_* repo variables name). On the homelab's runners it builds on their
+# shared BuildKit and installs through their npm cache
+# (.github/actions/buildkit), as ci.yml's image jobs do; elsewhere on a
+# BuildKit of its own, with GitHub's cache.
+#
+# linux/amd64 and linux/arm64, as one index (a manifest list): amd64
+# clusters and servers run the one, Apple-silicon Macs and Raspberry Pis the
+# other. Cross-built on the amd64 runner, without QEMU: every stage of both
+# Dockerfiles but the last runs on the runner's own platform
+# (--platform=$BUILDPLATFORM), and the last, distroless, only copies files
+# in, so nothing runs as arm64 (QEMU would be needed, and slow, if a RUN ever
+# did). Not arm64 runners: GitHub offers them to public repos only on this
+# plan. One job builds the index, pushes it by digest, signs it (and each
+# platform's image), and only then publishes the tags.
+name: build
+
+on:
+  push:
+    branches: [main]
+    # Releases. Path filters don't apply to tags: every release builds.
+    tags: ['v*']
+    # Neither the Kubernetes example (platforms/kubernetes) nor the Mac app
+    # (platforms/macos) is in the image, so a change to only them builds
+    # nothing.
+    paths-ignore:
+      - platforms/kubernetes/**
+      - platforms/macos/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  # What this run publishes, or why it mustn't (scripts/release.ts's plan):
+  # from main, <run>-<sha> and edge; from a tag vX.Y.Z, X.Y.Z, X.Y, X and
+  # latest, but only when every package.json's version is X.Y.Z and the
+  # commit is on main. Anything else (another branch, a tag that doesn't
+  # match) fails here, before the tests.
+  plan:
+    runs-on: ${{ vars.RUNNER_ARM64_LIGHT || 'ubuntu-latest' }}
+    outputs:
+      kind: ${{ steps.plan.outputs.kind }}
+      version: ${{ steps.plan.outputs.version }}
+      release: ${{ steps.plan.outputs.release }}
+      build: ${{ steps.plan.outputs.build }}
+      tags: ${{ steps.plan.outputs.tags }}
+      previous: ${{ steps.plan.outputs.previous }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          # Every tag (is this version released?) and main (is the tag on it?).
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version-file: .nvmrc
+          # It needs nothing installed.
+          package-manager-cache: false
+      # <run-number>-<short sha> from main, which the homelab's ImagePolicy
+      # orders by run number. Renaming this workflow restarts run_number at
+      # 1, after which Flux keeps deploying the old highest tag: don't rename
+      # it. (The image repo is the GitHub repo's name: ghcr.io/deplane-me/deplane
+      # since the repo moved to deplane-me, its run numbers carrying on.)
+      # IMAGE_RUN_OFFSET (a repo variable, unset: 0) is added to the run
+      # number, for a repo whose run numbers start again at 1 (a new repo
+      # publishing to the same image): set it past the newest tag's run, and
+      # the tags keep going up.
+      - id: plan
+        env:
+          RUN_OFFSET: ${{ vars.IMAGE_RUN_OFFSET || '0' }}
+        run: node scripts/release.ts plan
+
+  # ci.yml: the checks a pull request runs. Its image and relay-image jobs
+  # are pull requests' only: the jobs below build both images again anyway.
+  test:
+    needs: plan
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    needs: [plan, test]
+    runs-on: ${{ vars.RUNNER_ARM64 || 'ubuntu-latest' }}
+    # A job's permissions replace the workflow's, so all three are here.
+    # id-token is for signing: GitHub's OIDC token is what Sigstore issues
+    # the signing certificate against.
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    outputs:
+      image: ${{ steps.meta.outputs.image }}
+      digest: ${{ steps.build.outputs.digest }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      # GHCR wants lowercase, so the name is lowercased whatever the owner's case.
+      - id: meta
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
+      # The homelab's shared BuildKit, whose layer cache the pull request's
+      # image job just filled, or one of the job's own.
+      - id: buildkit
+        uses: ./.github/actions/buildkit
+
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # No tag here: pushed by digest, so nothing Flux can see exists until
+      # it's signed (below). Otherwise Kyverno can check a new tag in the
+      # seconds before its signature is pushed and refuse the pod. The
+      # digest is the index's: what the tags point at, what Flux pins
+      # (<tag>@sha256:<index digest>), and so what Kyverno checks.
+      - id: build
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        # No build record uploaded to GitHub (as ci.yml's image job).
+        env:
+          DOCKER_BUILD_RECORD_UPLOAD: false
+        with:
+          # The repo root, trimmed by platforms/docker/Dockerfile.dockerignore.
+          context: .
+          file: platforms/docker/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          outputs: type=image,name=${{ steps.meta.outputs.image }},push-by-digest=true,name-canonical=true,push=true
+          # The index holds the two images and nothing else: with provenance
+          # on, buildx adds an attestation manifest beside each.
+          provenance: false
+          # IMAGE is the build (the exact tag), RELEASE the release
+          # (X.Y.Z, or X.Y.Z-dev from main): /api/info's build and release.
+          build-args: |
+            IMAGE=${{ needs.plan.outputs.build }}
+            RELEASE=${{ needs.plan.outputs.release }}
+            NPM_CONFIG_REGISTRY=${{ steps.buildkit.outputs.npm-registry }}
+          # GitHub's cache only off the homelab's BuildKit: over the home WAN
+          # it cost most of this step (102 s, 2026-12-02).
+          cache-from: ${{ steps.buildkit.outputs.remote != 'true' && 'type=gha,scope=multi-arch' || '' }}
+          cache-to: ${{ steps.buildkit.outputs.remote != 'true' && 'type=gha,scope=multi-arch,mode=max' || '' }}
+
+      # The homelab's runner image has cosign; the installer downloads it
+      # (12 s). Only that exact version, as below.
+      - id: cosign
+        run: |
+          if cosign version 2>/dev/null | grep -qE '^GitVersion:\s+v3\.1\.2$'; then
+            echo "installed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+        if: steps.cosign.outputs.installed != 'true'
+        with:
+          cosign-release: v3.1.2
+
+      # Sign the image, keyless: the certificate names this repository,
+      # workflow and ref (main, or the release's tag), and the signature is
+      # logged in Rekor, so a cluster's admission policy (Kyverno's
+      # verifyImages, say) can require a ghcr.io/deplane-me/* image to come
+      # from deplane-me/deplane's build.yml. By digest, so it covers exactly
+      # what was pushed: the index, the digest a deploy pins and the policy
+      # checks, and with --recursive each platform's image in it too, for
+      # anyone pulling one by its own digest.
+      - name: Sign
+        env:
+          IMAGE: ${{ steps.meta.outputs.image }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: cosign sign --yes --recursive "$IMAGE@$DIGEST"
+
+      # Now the tags the plan chose, exact one first. The script checks the
+      # index's platforms and verifies the signatures as an admission policy
+      # would before tagging, that each tag names exactly the signed digest
+      # after, and moves edge, latest, X.Y and X only forward.
+      - name: Tag
+        env:
+          IMAGE: ${{ steps.meta.outputs.image }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+          TAGS: ${{ needs.plan.outputs.tags }}
+        run: |
+          read -ra tags <<< "$TAGS"
+          bash .github/scripts/publish-image.sh "$IMAGE" "$DIGEST" "${tags[@]}"
+
+  # The push relay's image (relay/README.md), ghcr.io/<owner>/deplane-relay,
+  # the same way: tagged as the app's image is, pushed by digest as an
+  # amd64 and arm64 index, signed, then tagged.
+  # Here and not in a workflow of its own, so signature checks that trust
+  # this file (as build.yml on main) cover it too. Deployments pin it by
+  # digest and bump it by hand. From main, built only when what goes in it
+  # changed (and on a manual run), so it isn't re-published for every
+  # backend change; every release builds it.
+  relay:
+    needs: [plan, test]
+    runs-on: ${{ vars.RUNNER_ARM64 || 'ubuntu-latest' }}
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    outputs:
+      image: ${{ steps.meta.outputs.image }}
+      digest: ${{ steps.build.outputs.digest }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          # The push's first commit's parent, for the diff below.
+          fetch-depth: 0
+
+      - id: changed
+        env:
+          BEFORE: ${{ github.event.before }}
+          KIND: ${{ needs.plan.outputs.kind }}
+        run: |
+          if [ "$KIND" = release ] || [ "$GITHUB_EVENT_NAME" != push ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          elif git diff --quiet "$BEFORE" "$GITHUB_SHA" -- relay packages \
+            package.json package-lock.json .github/workflows/build.yml \
+            .github/scripts/publish-image.sh; then
+            echo "build=false" >> "$GITHUB_OUTPUT"
+            echo "The relay's sources didn't change: no relay image." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - id: meta
+        if: steps.changed.outputs.build == 'true'
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY,,}-relay" >> "$GITHUB_OUTPUT"
+
+      - id: buildkit
+        if: steps.changed.outputs.build == 'true'
+        uses: ./.github/actions/buildkit
+
+      - if: steps.changed.outputs.build == 'true'
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: build
+        if: steps.changed.outputs.build == 'true'
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        env:
+          DOCKER_BUILD_RECORD_UPLOAD: false
+        with:
+          # The repo root, trimmed by relay/Dockerfile.dockerignore.
+          context: .
+          file: relay/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          outputs: type=image,name=${{ steps.meta.outputs.image }},push-by-digest=true,name-canonical=true,push=true
+          provenance: false
+          build-args: |
+            IMAGE=${{ needs.plan.outputs.build }}
+            RELEASE=${{ needs.plan.outputs.release }}
+            NPM_CONFIG_REGISTRY=${{ steps.buildkit.outputs.npm-registry }}
+          cache-from: ${{ steps.buildkit.outputs.remote != 'true' && 'type=gha,scope=relay-multi-arch' || '' }}
+          cache-to: ${{ steps.buildkit.outputs.remote != 'true' && 'type=gha,scope=relay-multi-arch,mode=max' || '' }}
+
+      - id: cosign
+        if: steps.changed.outputs.build == 'true'
+        run: |
+          if cosign version 2>/dev/null | grep -qE '^GitVersion:\s+v3\.1\.2$'; then
+            echo "installed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.changed.outputs.build == 'true' && steps.cosign.outputs.installed != 'true'
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+        with:
+          cosign-release: v3.1.2
+
+      - name: Sign
+        if: steps.changed.outputs.build == 'true'
+        env:
+          IMAGE: ${{ steps.meta.outputs.image }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: cosign sign --yes --recursive "$IMAGE@$DIGEST"
+
+      - name: Tag
+        if: steps.changed.outputs.build == 'true'
+        env:
+          IMAGE: ${{ steps.meta.outputs.image }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+          TAGS: ${{ needs.plan.outputs.tags }}
+        run: |
+          read -ra tags <<< "$TAGS"
+          bash .github/scripts/publish-image.sh "$IMAGE" "$DIGEST" "${tags[@]}"
+
+  # A release's GitHub Release, once both images are published: its images'
+  # tags and digests and the upgrade steps (scripts/release.ts's notes),
+  # then GitHub's list of the pull requests merged since the last release
+  # (their titles say what changed). Not marked latest: the Mac app's
+  # releases (mac-release.yml) are, so that README.md's
+  # releases/latest/download/DeplaneServer.dmg keeps working.
+  release:
+    if: needs.plan.outputs.kind == 'release'
+    needs: [plan, build, relay]
+    runs-on: ${{ vars.RUNNER_ARM64_LIGHT || 'ubuntu-latest' }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          PREVIOUS: ${{ needs.plan.outputs.previous }}
+          APP_IMAGE: ${{ needs.build.outputs.image }}
+          APP_DIGEST: ${{ needs.build.outputs.digest }}
+          RELAY_IMAGE: ${{ needs.relay.outputs.image }}
+          RELAY_DIGEST: ${{ needs.relay.outputs.digest }}
+        run: |
+          node scripts/release.ts notes > "$RUNNER_TEMP/notes.md"
+          # The pull requests since the last vX.Y.Z (not the Mac app's last
+          # mac-* release, which GitHub would pick); the first release has
+          # none to list.
+          since=()
+          if [ -n "$PREVIOUS" ]; then
+            since=(--generate-notes --notes-start-tag "$PREVIOUS")
+          fi
+          gh release create "v$VERSION" --verify-tag --latest=false \
+            --title "Deplane Server $VERSION" --notes-file "$RUNNER_TEMP/notes.md" "${since[@]}"
+          echo "Released v$VERSION" >> "$GITHUB_STEP_SUMMARY"

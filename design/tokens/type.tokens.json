@@ -1,0 +1,243 @@
+{
+  "font": {
+    "$type": "fontFamily",
+    "sans": {
+      "$value": [
+        "-apple-system",
+        "BlinkMacSystemFont",
+        "SF Pro Text",
+        "Inter Variable",
+        "Inter",
+        "Segoe UI Variable",
+        "Segoe UI",
+        "system-ui",
+        "sans-serif"
+      ],
+      "$description": "Names and sentences: SF on Apple devices, Inter (self-hosted) elsewhere."
+    },
+    "mono": {
+      "$value": [
+        "ui-monospace",
+        "SF Mono",
+        "JetBrains Mono Variable",
+        "JetBrains Mono",
+        "Cascadia Mono",
+        "Menlo",
+        "Consolas",
+        "monospace"
+      ],
+      "$description": "Times, codes, counts, money, ids and paths: SF Mono on Apple devices, JetBrains Mono (self-hosted) elsewhere. With tabular figures."
+    }
+  },
+  "type": {
+    "$type": "typography",
+    "hero": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": 30,
+          "unit": "px"
+        },
+        "fontWeight": 700,
+        "letterSpacing": {
+          "value": -0.4,
+          "unit": "px"
+        },
+        "lineHeight": 1.2
+      },
+      "$description": "The Overview's verdict. One per page. (\"All normal\")"
+    },
+    "value-words": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": 22,
+          "unit": "px"
+        },
+        "fontWeight": 700,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        },
+        "lineHeight": 1.2727
+      },
+      "$description": "A figure in words, the same size as value. (\"Running\")"
+    },
+    "headline": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": 15,
+          "unit": "px"
+        },
+        "fontWeight": 600,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        },
+        "lineHeight": 1.3333
+      },
+      "$description": "A panel's headline sentence; the toolbar's page title. (\"$1.42 of the $5 monthly cap\")"
+    },
+    "body": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": 13,
+          "unit": "px"
+        },
+        "fontWeight": 400,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        },
+        "lineHeight": 1.3846
+      },
+      "$description": "Sentences and names. (\"Dale's iPhone connected\")"
+    },
+    "note": {
+      "$value": {
+        "fontFamily": "{font.sans}",
+        "fontSize": {
+          "value": 12,
+          "unit": "px"
+        },
+        "fontWeight": 400,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        },
+        "lineHeight": 1.3333
+      },
+      "$description": "A note under a figure, a row's detail, a section footer. (\"Resets at 11:00 AM\")"
+    },
+    "eyebrow": {
+      "$value": {
+        "fontFamily": "{font.mono}",
+        "fontSize": {
+          "value": 10.5,
+          "unit": "px"
+        },
+        "fontWeight": 600,
+        "letterSpacing": {
+          "value": 1.5,
+          "unit": "px"
+        },
+        "lineHeight": 1.3333
+      },
+      "$description": "A panel's or figure's label: mono caps. Never a sentence. (\"NEXT POLL\")"
+    },
+    "tag": {
+      "$value": {
+        "fontFamily": "{font.mono}",
+        "fontSize": {
+          "value": 10.5,
+          "unit": "px"
+        },
+        "fontWeight": 600,
+        "letterSpacing": {
+          "value": 1,
+          "unit": "px"
+        },
+        "lineHeight": 1.3333
+      },
+      "$description": "A StatusTag's word. (\"IN THE AIR\")"
+    },
+    "display": {
+      "$value": {
+        "fontFamily": "{font.mono}",
+        "fontSize": {
+          "value": 30,
+          "unit": "px"
+        },
+        "fontWeight": 600,
+        "letterSpacing": {
+          "value": 2,
+          "unit": "px"
+        },
+        "lineHeight": 1.2
+      },
+      "$description": "The one large code: the pairing code. (\"K7Q · 4MZ\")"
+    },
+    "value": {
+      "$value": {
+        "fontFamily": "{font.mono}",
+        "fontSize": {
+          "value": 22,
+          "unit": "px"
+        },
+        "fontWeight": 700,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        },
+        "lineHeight": 1.2727
+      },
+      "$description": "A figure (StatValue): money, counts, percentages. (\"$1.42\")"
+    },
+    "code": {
+      "$value": {
+        "fontFamily": "{font.mono}",
+        "fontSize": {
+          "value": 13,
+          "unit": "px"
+        },
+        "fontWeight": 700,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        },
+        "lineHeight": 1.3846
+      },
+      "$description": "A flight number or an airport code in a row. (\"UA 2012\")"
+    },
+    "time": {
+      "$value": {
+        "fontFamily": "{font.mono}",
+        "fontSize": {
+          "value": 12,
+          "unit": "px"
+        },
+        "fontWeight": 500,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        },
+        "lineHeight": 1.3333
+      },
+      "$description": "A time or an amount in a row. (\"7:51 · $0.005\")"
+    },
+    "small": {
+      "$value": {
+        "fontFamily": "{font.mono}",
+        "fontSize": {
+          "value": 11,
+          "unit": "px"
+        },
+        "fontWeight": 500,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        },
+        "lineHeight": 1.2727
+      },
+      "$description": "Ids, paths, log lines. (\"fk_live_…8Q2c\")"
+    },
+    "axis": {
+      "$value": {
+        "fontFamily": "{font.mono}",
+        "fontSize": {
+          "value": 10,
+          "unit": "px"
+        },
+        "fontWeight": 500,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "px"
+        },
+        "lineHeight": 1.2
+      },
+      "$description": "A chart's axis labels and its marks' notes. (\"NOV 15\")"
+    }
+  }
+}

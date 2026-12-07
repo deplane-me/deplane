@@ -1,0 +1,51 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "import", "vitest"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "pedantic": "error"
+  },
+  "env": {
+    "builtin": true,
+    "node": true,
+    "vitest": true
+  },
+  "rules": {
+    "typescript/no-extraneous-class": "off",
+    "unicorn/prefer-top-level-await": "off",
+    "typescript/no-floating-promises": "error",
+    "no-var": "error",
+    "prefer-const": "error",
+    "typescript/no-require-imports": "error",
+    "typescript/prefer-readonly-parameter-types": "off"
+  },
+  "ignorePatterns": ["dist/**", "coverage/**", "node_modules/**", "**/fixtures/**"],
+  "overrides": [
+    {
+      "files": ["**/*.spec.ts", "**/*.e2e-spec.ts"],
+      "rules": {
+        "max-lines-per-function": "off"
+      }
+    },
+    {
+      // GraphQL's types, code first: each is a decorated class, and a file
+      // of them is a part of the schema read in one place, as schema.graphql
+      // prints it.
+      "files": ["backend/src/graphql/models/*.ts", "src/graphql/models/*.ts"],
+      "rules": {
+        "max-classes-per-file": "off"
+      }
+    },
+    {
+      // shadcn/ui's components, copied in as its CLI writes them (restyled on
+      // the Board's tokens): a component's variants exported beside it, and a
+      // Label whose control is whatever `htmlFor` names.
+      "files": ["frontend/src/components/ui/*.tsx", "src/components/ui/*.tsx"],
+      "rules": {
+        "react/only-export-components": "off",
+        "jsx-a11y/label-has-associated-control": "off"
+      }
+    }
+  ]
+}

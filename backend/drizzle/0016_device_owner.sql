@@ -1,0 +1,1 @@
+ALTER TABLE "devices" ADD COLUMN "api_key_id" uuid;

@@ -1,0 +1,13 @@
+# Platforms
+
+Everything that's for one way of running Deplane, and nothing the backend
+needs to build or test. The rule: `backend/` (and `frontend/`) have no code
+for any one platform. What a platform needs from the backend is a generic
+setting or CLI command any platform could use (`DATABASE=pglite`,
+`cli pair --json`, `HOST`), and the platform's own files live here.
+
+| Folder        | What it is                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `kubernetes/` | Plain manifests for any cluster: the server's Deployment and Service, and Postgres as a StatefulSet. No operator or CRD; its README has the commands.                                                                                                                                                                                                                                                                                       |
+| `docker/`     | The image's `Dockerfile` (its build context is the repo root: `docker build -f platforms/docker/Dockerfile .`, trimmed by `Dockerfile.dockerignore` beside it) and `compose.yaml` (local Postgres, and the app from its image; `npm run compose -- …` from the root, and `npm run db:up` / `db:down` / `db:reset`). `compose.release.yaml`: the published image and Postgres, for running a server for yourself (README.md, "Get started"). |
+| `macos/`      | Deplane Server, the Mac menu-bar app that runs the backend (Swift; its own README and checks).                                                                                                                                                                                                                                                                                                                                              |

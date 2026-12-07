@@ -1,0 +1,32 @@
+{
+  "name": "@deplane/apns",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Apple's push service (APNs) over HTTP/2 with a provider token, on Node's own http2 and crypto: the backend's direct mode and the push relay both send with it.",
+  "license": "FSL-1.1-ALv2",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./stub": {
+      "types": "./dist/stub.d.ts",
+      "default": "./dist/stub.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "lint": "oxlint --type-aware",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --coverage"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.1",
+    "@vitest/coverage-v8": "^5.0.3",
+    "oxlint": "^1.87.0",
+    "oxlint-tsgolint": "^7.0.2003",
+    "typescript": "~6.0",
+    "vitest": "^5.0.3"
+  }
+}

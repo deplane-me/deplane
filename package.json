@@ -1,0 +1,72 @@
+{
+  "name": "deplane",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The backend for Deplane, a personal flight tracker for iPhone: GraphQL over flight data from AeroAPI.",
+  "license": "FSL-1.1-ALv2",
+  "workspaces": [
+    "backend",
+    "frontend",
+    "packages/apns",
+    "relay"
+  ],
+  "type": "module",
+  "scripts": {
+    "prepare": "lefthook install",
+    "check:repo": "npm run fmt:check && npm run secrets && npm run knip && npm run boundaries && npm run lint:repo && npm run typecheck:repo && npm run test:repo",
+    "check": "npm run check:repo && turbo run lint typecheck test build",
+    "check:affected": "npm run check:repo && turbo run lint typecheck test build --affected",
+    "build": "turbo run build",
+    "fmt": "oxfmt",
+    "fmt:check": "oxfmt --check",
+    "secrets": "secretlint --maskSecrets \"**/*\"",
+    "knip": "KNIP_DISABLE_RAW_TRANSFER=1 knip",
+    "lint:repo": "oxlint --type-aware scripts test template smoke playwright.config.ts",
+    "typecheck:repo": "tsc --noEmit",
+    "test:repo": "vitest run",
+    "api:types:check": "npm exec --workspace backend -- vitest run --project unit test/openapi.spec.ts test/schema.spec.ts",
+    "lint:infra": "scripts/lint-infra.sh",
+    "reference:build": "node scripts/build-reference.ts",
+    "tokens": "node scripts/tokens.ts",
+    "audit": "node scripts/audit.ts",
+    "release": "node scripts/release.ts",
+    "schedule": "npm run schedule --workspace backend --",
+    "compose": "docker compose -f platforms/docker/compose.yaml",
+    "db:up": "npm run compose -- up --detach --wait db",
+    "db:down": "npm run compose -- down",
+    "db:reset": "npm run compose -- down --volumes",
+    "smoke": "playwright test",
+    "dev": "turbo run dev",
+    "boundaries": "turbo boundaries"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
+    "@photostructure/tz-lookup": "^11.8.0",
+    "@playwright/test": "^1.64.0",
+    "@secretlint/secretlint-rule-preset-recommend": "^13.0.7",
+    "@types/node": "^24.19.1",
+    "csv-parse": "^7.0.3",
+    "knip": "^6.40.0",
+    "lefthook": "^2.1.17",
+    "oxfmt": "^0.72.0",
+    "oxlint": "^1.87.0",
+    "oxlint-tsgolint": "^7.0.2003",
+    "secretlint": "^13.0.7",
+    "style-dictionary": "5.8.0",
+    "turbo": "^2.11.7",
+    "typescript": "~6.0",
+    "vitest": "^5.0.3",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.5"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "npm@11.19.0",
+  "allowScripts": {
+    "lefthook": false,
+    "protobufjs": false,
+    "@apollo/protobufjs": false,
+    "@scarf/scarf": false
+  }
+}

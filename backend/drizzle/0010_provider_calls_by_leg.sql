@@ -1,0 +1,1 @@
+CREATE INDEX "provider_calls_world_leg_id_index" ON "provider_calls" USING btree ("world","leg_id");

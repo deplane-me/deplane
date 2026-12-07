@@ -1,0 +1,451 @@
+# The checks: on every pull request, and as the first job of build.yml on
+# main, so nothing is published that hasn't passed them. Self-contained:
+# nothing here needs the homelab or another repo, so it runs on GitHub's
+# runners (or the runners the RUNNER_* repo variables name, when they're set).
+# A pull request from a fork always runs on GitHub's runners, whatever the
+# variables say: a stranger's code never reaches a self-hosted runner from
+# here. (A fork's pull request can still edit this file, so in a public repo
+# the self-hosted runners also need fork pull requests' workflows to wait
+# for approval, or the RUNNER_* variables and runners gone.)
+# On the homelab's runners it uses what they offer, each step doing nothing
+# without it: the shared BuildKit (.github/actions/buildkit), the npm cache
+# (NPM_CONFIG_REGISTRY), and the CI cache for turbo and node_modules
+# (HOMELAB_CI_CACHE, .github/scripts/blob-cache.sh).
+#
+#   check   npm run check: format, lint, unused code, secrets, types, the
+#           unit and e2e tests (Postgres in-process, the fake provider and a
+#           stub of AeroAPI: no key), the frontend's Storybook stories in
+#           Chromium (with their accessibility checks), the build
+#   infra   npm run lint:infra: workflows, the Dockerfile, the Kubernetes
+#           manifests and compose.yaml
+#   image   the image builds (for arm64 too), loads Iroh, refuses a bad environment, serves the app as
+#           the cluster would run it, fits its budget, compose.yaml brings it
+#           up with its Postgres, and the app renders there in a browser
+#           (pull requests only)
+#   relay-image
+#           the push relay's image (relay/Dockerfile) builds, refuses a bad
+#           environment, and answers /health, 404 and 400 read-only, as the
+#           homelab runs it. It never reaches Apple: nothing is pushed
+#           (pull requests only)
+#   changes which of the two images a pull request's files can change, so
+#           image and relay-image only run when they can: a relay-only pull
+#           request skips the app's image, and most app ones skip the relay.
+#           A skipped job counts as passed, should checks ever be required.
+#
+# The Docker files are in platforms/docker/ and the manifests in
+# platforms/kubernetes/ (platforms/README.md).
+#
+# Nothing is published here: build.yml pushes the image, once these pass.
+name: ci
+
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    # The homelab's heavy runners (2.5 GiB, up to 8) when RUNNER_ARM64_HEAVY
+    # is set: each e2e file's Postgres is ~0.9 GB.
+    runs-on: ${{ github.event.pull_request.head.repo.fork != true && vars.RUNNER_ARM64_HEAVY || 'ubuntu-latest' }}
+    # Two Vitest workers per package, not the runner pods' four: at four the
+    # frontend's Storybook tests (Vitest, 4 pages, 9 Chromium processes, ~4 GB)
+    # beside the backend's passed the heavy runner's then 6 GiB and it was
+    # killed 75 s in (2026-12-02).
+    # E2E_WORKERS: the backend's e2e files at once (backend/vitest.config.ts):
+    # four within the homelab's 8 GiB, else its default for CI, three.
+    env:
+      VITEST_MAX_WORKERS: '2'
+      E2E_WORKERS: ${{ github.event.pull_request.head.repo.fork != true && vars.RUNNER_ARM64_HEAVY && '4' || '' }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          # History back to the base branch, for turbo's --affected.
+          fetch-depth: 0
+          # Nothing here pushes: no token left in .git for the pull
+          # request's code to read.
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version-file: .nvmrc
+          # On the homelab's runners npm installs through its cache
+          # (NPM_CONFIG_REGISTRY), faster than restoring GitHub's over the
+          # home WAN. Both inputs: setup-node v5 also caches by itself when
+          # package.json names npm as its packageManager, whatever `cache`
+          # says. By runner.environment, not a repo variable: GitHub's
+          # runners whenever this job is on them.
+          cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.environment == 'github-hosted' }}
+      # Turbo's results from earlier runs: a task whose inputs haven't changed
+      # replays its result instead of running. On the homelab's runners, from
+      # its CI cache, which every branch shares, so main replays what the pull
+      # request just ran (Compulsed's apps' main `check` went from 61-175 s to
+      # 18-25 s, 2026-11-08). The runner pods set HOMELAB_CI_CACHE when it
+      # answers; without it, turbo has no remote cache and this does nothing.
+      - name: Use the homelab's CI cache
+        run: |
+          if [ -z "${HOMELAB_CI_CACHE:-}" ]; then exit 0; fi
+          {
+            echo "TURBO_API=$HOMELAB_CI_CACHE"
+            echo "TURBO_TOKEN=${HOMELAB_CI_CACHE_TOKEN:-}"
+            echo "TURBO_TEAM=${GITHUB_REPOSITORY#*/}"
+          } >> "$GITHUB_ENV"
+      # On GitHub's runners, GitHub's cache (it's near them there).
+      - if: runner.environment == 'github-hosted'
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-${{ github.sha }}
+          restore-keys: turbo-${{ runner.os }}-
+      # node_modules from the CI cache, by the lockfile's hash (and Node's
+      # version): a few seconds, where `npm ci` took 25-26 s on the homelab's
+      # runners (2026-12-02), most of it writing hundreds of MB of small
+      # files. On a miss, or with no CI cache (GitHub's runners), `npm ci`,
+      # and every workspace's node_modules saved for the next run.
+      - name: node_modules from the CI cache
+        id: node-modules
+        run: |
+          key="node-modules-$(cat package-lock.json .nvmrc | sha256sum | cut -c1-16)-$(node -v)-$(uname -m)"
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+          if bash .github/scripts/blob-cache.sh get "$key" .; then
+            echo "hit=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.node-modules.outputs.hit != 'true'
+        run: npm ci
+      - name: Save node_modules to the CI cache
+        if: steps.node-modules.outputs.hit != 'true'
+        env:
+          KEY: ${{ steps.node-modules.outputs.key }}
+        run: |
+          mapfile -t dirs < <(find . -name node_modules -prune -not -path './.git/*')
+          bash .github/scripts/blob-cache.sh put "$KEY" . "${dirs[@]}"
+      # The frontend's tests render each Storybook story in headless Chromium
+      # (frontend/vite.config.ts): Playwright's, at the lockfile's version.
+      # The homelab's runner image has Chromium and its libraries already, and
+      # sets PLAYWRIGHT_BROWSERS_PATH to them; elsewhere apt installs the
+      # libraries, most of this step's time.
+      - name: Install Chromium for the Storybook tests
+        run: |
+          if [ -n "${PLAYWRIGHT_BROWSERS_PATH:-}" ]; then
+            npx playwright install --only-shell chromium
+          else
+            npx playwright install --with-deps --only-shell chromium
+          fi
+      # A pull request checks the packages it changes (turbo compares with
+      # the base branch, by origin/'s name); main checks everything.
+      - name: npm run check:affected
+        if: github.event_name == 'pull_request'
+        env:
+          TURBO_SCM_BASE: origin/${{ github.base_ref }}
+        run: npm run check:affected
+      - name: npm run check
+        if: github.event_name != 'pull_request'
+        run: npm run check
+
+  infra:
+    runs-on: ${{ github.event.pull_request.head.repo.fork != true && vars.RUNNER_ARM64_LIGHT || 'ubuntu-latest' }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - run: npm run lint:infra
+
+  # The pull request's files, from GitHub's API (no checkout, so it's done in
+  # seconds): `relay` when one is in what relay/Dockerfile builds from (its
+  # .dockerignore, as build.yml's relay job reads it) or in how CI builds it;
+  # `app` unless every one is the relay's, docs, design, the Mac app or
+  # Markdown, none of which the app's image is built or tested from. Anything
+  # in doubt runs both.
+  changes:
+    if: github.event_name == 'pull_request'
+    runs-on: ${{ github.event.pull_request.head.repo.fork != true && vars.RUNNER_ARM64_LIGHT || 'ubuntu-latest' }}
+    # The compare API needs only contents: read, which build.yml (calling
+    # this workflow) grants; asking for pull-requests here would fail its run.
+    outputs:
+      relay: ${{ steps.changed.outputs.relay }}
+      app: ${{ steps.changed.outputs.app }}
+    steps:
+      - id: changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/compare/$BASE...$HEAD" --jq '.files[].filename')
+          printf '%s\n' "$files"
+          relay=false
+          app=false
+          while IFS= read -r file; do
+            case "$file" in
+              relay/* | packages/apns/* | package.json | package-lock.json | \
+                backend/package.json | frontend/package.json | \
+                .github/workflows/ci.yml | .github/actions/*) relay=true ;;
+            esac
+            case "$file" in
+              relay/* | docs/* | design/* | platforms/macos/* | *.md) ;;
+              *) app=true ;;
+            esac
+          done <<< "$files"
+          # GitHub lists at most 3,000 files: past that, build both.
+          if [ "$(printf '%s\n' "$files" | wc -l)" -ge 3000 ]; then relay=true; app=true; fi
+          echo "relay=$relay" >> "$GITHUB_OUTPUT"
+          echo "app=$app" >> "$GITHUB_OUTPUT"
+          echo "relay image: $relay, app image: $app" >> "$GITHUB_STEP_SUMMARY"
+
+  # Pull requests only, as image below: on main, build.yml builds the relay
+  # again (when it changed) to publish it, and the pull request already ran
+  # this.
+  relay-image:
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.relay == 'true'
+    runs-on: ${{ github.event.pull_request.head.repo.fork != true && vars.RUNNER_ARM64_LIGHT || 'ubuntu-latest' }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      # The homelab's shared BuildKit, or one of the job's own
+      # (.github/actions/buildkit).
+      - id: buildkit
+        uses: ./.github/actions/buildkit
+      - name: Build the relay's image
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        env:
+          DOCKER_BUILD_RECORD_UPLOAD: 'false'
+        with:
+          # The repo root, trimmed by relay/Dockerfile.dockerignore.
+          context: .
+          file: relay/Dockerfile
+          load: true
+          tags: relay:ci
+          build-args: |
+            IMAGE=ci
+            NPM_CONFIG_REGISTRY=${{ steps.buildkit.outputs.npm-registry }}
+          # GitHub's cache only off the homelab's BuildKit, whose own layer
+          # cache is on the LAN.
+          cache-from: ${{ steps.buildkit.outputs.remote != 'true' && 'type=gha,scope=relay' || '' }}
+          cache-to: ${{ steps.buildkit.outputs.remote != 'true' && 'type=gha,scope=relay,mode=max' || '' }}
+      - name: The relay refuses a bad environment
+        run: |
+          if docker run --rm relay:ci; then
+            echo "::error::The relay started without APNS_KEY"
+            exit 1
+          fi
+      # A throwaway key made here, never Apple's: only GETs and refused POSTs
+      # are sent, so nothing reaches APNs. Read-only and without capabilities,
+      # as the homelab runs it, counting clients by CF-Connecting-IP.
+      - name: The relay answers /health, 404 and 400
+        run: |
+          key=$(openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256)
+          handle_key=$(openssl rand -base64 32)
+          docker run -d --name relay -p 8080:8080 --read-only --cap-drop ALL \
+            --security-opt no-new-privileges \
+            -e APNS_KEY="$key" -e APNS_KEY_ID=CIKEY12345 -e APNS_TEAM_ID=CITEAM1234 \
+            -e RELAY_HANDLE_KEY="$handle_key" \
+            -e RELAY_CLIENT_IP_HEADER=cf-connecting-ip relay:ci
+          for _ in $(seq 1 30); do
+            if curl -fsS http://localhost:8080/health; then break; fi
+            sleep 1
+          done
+          curl -fsS http://localhost:8080/health | jq -e '.ok and .topics == ["me.deplane.app"] and .version == "ci" and .rawTokens == false'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/elsewhere)" = 404
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' \
+            -d '{"token":"nope"}' http://localhost:8080/v1/push)" = 400
+          # Raw tokens are refused by default; a handle is issued for a token.
+          token=$(printf 'ab%.0s' $(seq 1 32))
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' \
+            -d "{\"token\":\"$token\",\"environment\":\"production\",\"pushType\":\"alert\",\"topic\":\"me.deplane.app\",\"priority\":10,\"payload\":{\"aps\":{}}}" \
+            http://localhost:8080/v1/push)" = 403
+          curl -fsS -X POST -H 'Content-Type: application/json' \
+            -d "{\"token\":\"$token\",\"environment\":\"production\",\"server\":\"$(printf 'A%.0s' $(seq 1 43))\"}" \
+            http://localhost:8080/v1/handles | jq -e '.ok and (.handle | startswith("dh1."))'
+      - name: The relay's log
+        if: always()
+        run: docker logs relay || true
+
+  # Pull requests only, as in Compulsed's apps: on main, build.yml builds
+  # (and pushes) the image anyway, the pull request already ran these, and
+  # this job held a runner for 3-4 minutes beside check.
+  image:
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.app == 'true'
+    runs-on: ${{ github.event.pull_request.head.repo.fork != true && vars.RUNNER_ARM64 || 'ubuntu-latest' }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      # compose.yaml's Postgres, pulled while the image builds: every runner's
+      # Docker starts empty. In the background; compose below pulls whatever
+      # is still missing.
+      - name: Pull compose.yaml's images
+        env:
+          COMPOSE_FILE: platforms/docker/compose.yaml
+        run: |
+          nohup docker compose --profile app pull --quiet --ignore-buildable \
+            > "$RUNNER_TEMP/compose-pull.log" 2>&1 &
+      # The homelab's shared BuildKit, or one of the job's own
+      # (.github/actions/buildkit).
+      - id: buildkit
+        uses: ./.github/actions/buildkit
+      - name: Build the image
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        env:
+          DOCKER_BUILD_RECORD_UPLOAD: 'false'
+        with:
+          # The repo root, trimmed by platforms/docker/Dockerfile.dockerignore.
+          context: .
+          file: platforms/docker/Dockerfile
+          load: true
+          tags: app:ci
+          build-args: |
+            IMAGE=ci
+            NPM_CONFIG_REGISTRY=${{ steps.buildkit.outputs.npm-registry }}
+          # GitHub's cache only off the homelab's BuildKit, whose own layer
+          # cache is on the LAN.
+          cache-from: ${{ steps.buildkit.outputs.remote != 'true' && 'type=gha' || '' }}
+          cache-to: ${{ steps.buildkit.outputs.remote != 'true' && 'type=gha,mode=max' || '' }}
+      # build.yml publishes an arm64 image beside it: built here too, so a
+      # change that breaks only arm64 (Iroh's arm64 module, say) fails the
+      # pull request rather than main's build. Cross-built, as there; kept
+      # in the build cache, not loaded (nothing here runs arm64).
+      - name: The arm64 image builds
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        env:
+          DOCKER_BUILD_RECORD_UPLOAD: 'false'
+        with:
+          context: .
+          file: platforms/docker/Dockerfile
+          platforms: linux/arm64
+          build-args: |
+            IMAGE=ci
+            NPM_CONFIG_REGISTRY=${{ steps.buildkit.outputs.npm-registry }}
+          cache-from: ${{ steps.buildkit.outputs.remote != 'true' && 'type=gha' || '' }}
+      - name: The image refuses a bad environment
+        run: |
+          if docker run --rm -e PORT=eighty app:ci; then
+            echo "::error::The image started with PORT=eighty"
+            exit 1
+          fi
+      # As Kubernetes runs it (platforms/kubernetes/deployment.yaml): read-only, no
+      # capabilities, no privilege escalation. No database: it still serves.
+      - name: The image serves the frontend and /health
+        run: |
+          docker run -d --name app -p 3375:3375 --read-only --cap-drop ALL \
+            --security-opt no-new-privileges app:ci
+          for _ in $(seq 1 30); do
+            if curl -fsS http://localhost:3375/health; then break; fi
+            sleep 1
+          done
+          curl -fsS http://localhost:3375/health
+          curl -fsS http://localhost:3375/ | grep -q '<div id="root">'
+          curl -fsS http://localhost:3375/some/page | grep -q '<div id="root">'
+          # GraphQL is there, and wants a key by default (OPEN_ACCESS off): a
+          # request with none is a 401, which no database is needed to say.
+          # compose.yaml's app below runs with it on, for the smoke test.
+          status=$(curl -sS -o /dev/null -w '%{http_code}' -X POST \
+            -H 'Content-Type: application/json' \
+            -d '{"query":"{ server { openAccess } }"}' http://localhost:3375/graphql)
+          if [ "$status" != 401 ]; then
+            echo "::error::GraphQL with no key answered $status, not 401 (OPEN_ACCESS's default is off)"
+            exit 1
+          fi
+      # Iroh's native module (the Dockerfile's iroh-native stage) is in the
+      # image and loads on its glibc: a key made, its endpoint id printed.
+      # Nothing else would notice it missing, since IROH is off here.
+      - name: The image loads Iroh
+        run: |
+          docker run --rm --network none app:ci -e '
+            const { SecretKey } = require("@number0/iroh");
+            console.log(SecretKey.generate().public().toString());
+          ' | grep -Eq '^[0-9a-f]{64}$'
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version-file: .nvmrc
+          # Nothing restored: two packages are installed below, not the
+          # lockfile (setup-node v5 caches by itself otherwise, since
+          # package.json names npm as its packageManager).
+          package-manager-cache: false
+      # Only what the smoke test imports, at the lockfile's versions.
+      - name: Install @playwright/test and @axe-core/playwright
+        run: |
+          v=$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")
+          axe=$(node -p "require('./package-lock.json').packages['node_modules/@axe-core/playwright'].version")
+          npm install --prefix "$RUNNER_TEMP/playwright" --no-save --no-package-lock \
+            --no-audit --no-fund "@playwright/test@$v" "@axe-core/playwright@$axe"
+          ln -s "$RUNNER_TEMP/playwright/node_modules" node_modules
+          # As check's: the homelab's runner image already has Chromium.
+          if [ -n "${PLAYWRIGHT_BROWSERS_PATH:-}" ]; then
+            npx playwright install --only-shell chromium
+          else
+            npx playwright install --with-deps --only-shell chromium
+          fi
+      # A budget, not a target: about 10% over what the image is now (341 MB
+      # with PGlite, DATABASE=pglite's database, 26 MB of it).
+      - name: The image fits its size budget
+        env:
+          BUDGET_MB: 375
+        run: |
+          bytes=$(docker run --rm --network none --user 0 app:ci -e '
+            const fs = require("node:fs");
+            let bytes = 0;
+            const walk = (dir) => {
+              for (const entry of fs.readdirSync(dir || "/", { withFileTypes: true })) {
+                const path = dir + "/" + entry.name;
+                if (entry.isDirectory()) {
+                  if (!["/proc", "/sys", "/dev"].includes(path)) walk(path);
+                } else if (entry.isFile()) {
+                  bytes += fs.lstatSync(path).size;
+                }
+              }
+            };
+            walk("");
+            console.log(bytes);
+          ')
+          mb=$((bytes / 1000000))
+          echo "The image is ${mb} MB; the budget is ${BUDGET_MB} MB." | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$mb" -gt "$BUDGET_MB" ]; then
+            echo "::error::The image is ${mb} MB, over its ${BUDGET_MB} MB budget"
+            exit 1
+          fi
+      - name: compose.yaml runs, on the fake provider
+        env:
+          COMPOSE_FILE: platforms/docker/compose.yaml
+        run: |
+          docker rm --force app
+          image=$(docker compose --profile app config --format json |
+            jq -r '.services.app.image // "\(.name)-app"')
+          docker tag app:ci "$image"
+          docker compose --profile app up --no-build --detach --wait
+          curl -fsS http://localhost:3375/health
+      # The browser smoke test (smoke/), against compose's app and its
+      # Postgres: the shell, every page, the live updates, accessibility.
+      - name: The app renders in a browser
+        run: npm run smoke
+      - name: Keep the trace of a failed smoke test
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: smoke-trace
+          path: test-results/
+          retention-days: 7
+      - name: compose.yaml's app stops
+        env:
+          COMPOSE_FILE: platforms/docker/compose.yaml
+        run: docker compose --profile app down --volumes
+      - name: compose.yaml's lite profile runs, with no Postgres (DATABASE=pglite)
+        env:
+          COMPOSE_FILE: platforms/docker/compose.yaml
+        run: |
+          image=$(docker compose --profile lite config --format json |
+            jq -r '.services.lite.image // "\(.name)-lite"')
+          docker tag app:ci "$image"
+          docker compose --profile lite up --no-build --detach --wait lite
+          curl -fsS http://localhost:3376/health
+          # The CLI, through the running server's socket (server.json).
+          docker compose exec -T lite /nodejs/bin/node dist/cli.js api-keys list
+          # Stopped cleanly and started again on the same volume.
+          docker compose --profile lite restart lite
+          docker compose --profile lite up --no-build --detach --wait lite
+          docker compose logs lite | grep -F 'The database is PGlite'
+          docker compose --profile lite down --volumes

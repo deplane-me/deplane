@@ -1,0 +1,12 @@
+.DS_Store
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.env
+.turbo
+test-results/
+playwright-report/
+storybook-static/
+# DATABASE=pglite's data and backups, from a local run (backend/.env.example)
+backend/data/

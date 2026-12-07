@@ -1,0 +1,49 @@
+{
+  "$schema": "../node_modules/oxlint/configuration_schema.json",
+  "extends": ["../.oxlintrc.json"],
+  "plugins": [
+    "typescript",
+    "unicorn",
+    "oxc",
+    "import",
+    "vitest",
+    "react",
+    "react-perf",
+    "jsx-a11y"
+  ],
+  "env": {
+    "browser": true,
+    "node": false
+  },
+  "ignorePatterns": ["dist/**", "coverage/**", "src/**/*.gen.ts", "src/gql/**"],
+  "rules": {
+    "react/react-in-jsx-scope": "off",
+    "react/only-export-components": "error",
+    "import/no-unassigned-import": [
+      "error",
+      {
+        "allow": ["**/*.css", "@testing-library/jest-dom/vitest"]
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["vite.config.ts", "codegen.ts", "codegen.spec.ts"],
+      "env": {
+        "node": true
+      }
+    },
+    {
+      "files": ["src/routes/**/*.tsx"],
+      "rules": {
+        "react/only-export-components": "off"
+      }
+    },
+    {
+      "files": ["**/*.spec.tsx", "**/*.spec.ts", "src/test/**"],
+      "rules": {
+        "max-lines-per-function": "off"
+      }
+    }
+  ]
+}

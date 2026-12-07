@@ -1,0 +1,17 @@
+# relay/Dockerfile's context is the repo root; BuildKit reads this file
+# (named after the Dockerfile, beside it) instead of a .dockerignore at the
+# root. Only what the relay is built from: the manifests, packages/apns/ and
+# relay/ themselves.
+**
+!package.json
+!package-lock.json
+!backend/package.json
+!frontend/package.json
+!packages/apns/
+!relay/
+**/node_modules
+**/dist
+**/coverage
+**/*.spec.ts
+relay/Dockerfile
+relay/Dockerfile.dockerignore

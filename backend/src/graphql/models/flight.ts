@@ -1,0 +1,170 @@
+import { Field, Float, ID, Int, ObjectType } from '@nestjs/graphql';
+
+// A flight's types (code first: CONTRACT.md's schema, field for field).
+// Flight's own fields, worked out from a flight record, are on its resolvers
+// (flight.resolver.ts, flight-relations.resolver.ts).
+
+@ObjectType()
+export class Flight {
+  @Field(() => ID)
+  id: string;
+}
+
+@ObjectType()
+export class Aircraft {
+  @Field(() => String, { nullable: true, description: 'Boeing 787-9.' })
+  type: string | null;
+
+  @Field(() => String, { nullable: true, description: 'ICAO type: B789.' })
+  typeCode: string | null;
+
+  @Field(() => String, { nullable: true, description: 'The tail: N37502.' })
+  registration: string | null;
+}
+
+@ObjectType({
+  description:
+    'Out is leaving the gate, off is wheels up. Estimates are null until the provider gives one.',
+})
+export class Departure {
+  @Field(() => String, { nullable: true })
+  terminal: string | null;
+
+  @Field(() => String, { nullable: true })
+  gate: string | null;
+
+  @Field(() => String, {
+    nullable: true,
+    description: 'The gate before the last change, and when the backend saw it change.',
+  })
+  gateWas: string | null;
+
+  @Field(() => Date, { nullable: true })
+  gateChangedAt: Date | null;
+
+  @Field(() => Date, { nullable: true })
+  scheduledOut: Date | null;
+
+  @Field(() => Date, { nullable: true })
+  estimatedOut: Date | null;
+
+  @Field(() => Date, { nullable: true })
+  actualOut: Date | null;
+
+  @Field(() => Date, { nullable: true })
+  scheduledOff: Date | null;
+
+  @Field(() => Date, { nullable: true })
+  estimatedOff: Date | null;
+
+  @Field(() => Date, { nullable: true })
+  actualOff: Date | null;
+
+  @Field(() => String, {
+    description: 'Added: the IANA zone to show these times in, the origin’s: America/Los_Angeles.',
+  })
+  timeZone: string;
+}
+
+@ObjectType({ description: 'On is wheels down, in is at the gate.' })
+export class Arrival {
+  @Field(() => String, { nullable: true })
+  terminal: string | null;
+
+  @Field(() => String, { nullable: true })
+  gate: string | null;
+
+  @Field(() => String, { nullable: true })
+  baggage: string | null;
+
+  @Field(() => Date, { nullable: true })
+  scheduledOn: Date | null;
+
+  @Field(() => Date, { nullable: true })
+  estimatedOn: Date | null;
+
+  @Field(() => Date, { nullable: true })
+  actualOn: Date | null;
+
+  @Field(() => Date, { nullable: true })
+  scheduledIn: Date | null;
+
+  @Field(() => Date, { nullable: true })
+  estimatedIn: Date | null;
+
+  @Field(() => Date, { nullable: true })
+  actualIn: Date | null;
+
+  @Field(() => String, {
+    description:
+      'Added: the IANA zone to show these times in, where it lands: the diversion airport’s when diverted.',
+  })
+  timeZone: string;
+}
+
+@ObjectType()
+export class Position {
+  @Field(() => Date)
+  at: Date;
+
+  @Field(() => Float)
+  latitude: number;
+
+  @Field(() => Float)
+  longitude: number;
+
+  @Field(() => Int, { nullable: true })
+  altitudeFeet: number | null;
+
+  @Field(() => Int, { nullable: true })
+  groundSpeedMph: number | null;
+
+  @Field(() => Float, { nullable: true, description: 'Degrees from north.' })
+  heading: number | null;
+}
+
+@ObjectType()
+export class History {
+  @Field(() => [Int], {
+    nullable: 'items',
+    description:
+      'Minutes late at the gate per stored day, oldest first; null was cancelled. At most 60.',
+  })
+  delays: (number | null)[];
+
+  @Field(() => Int, {
+    nullable: true,
+    description: 'The usual gate-to-gate minutes over those flights.',
+  })
+  usualMinutes: number | null;
+
+  @Field(() => Int)
+  diverted: number;
+}
+
+@ObjectType()
+export class Change {
+  @Field(() => Date)
+  at: Date;
+
+  @Field({ description: 'departure.gate, arrival.estimatedIn, phase ...' })
+  field: string;
+
+  @Field(() => String, { nullable: true })
+  old: string | null;
+
+  @Field(() => String, { nullable: true })
+  new: string | null;
+
+  @Field({ description: 'A plain sentence: Gate changed from G98 to G94.' })
+  text: string;
+}
+
+@ObjectType({ description: 'Added: what every provider call about one flight cost.' })
+export class FlightSpend {
+  @Field(() => Int, { description: 'Polls, refreshes and delay lookups made for it.' })
+  calls: number;
+
+  @Field(() => Float, { description: 'Calls still pending at their estimate.' })
+  spentUsd: number;
+}

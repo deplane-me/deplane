@@ -1,0 +1,90 @@
+# Deplane Server, the Mac app (platforms/macos): build it on a Mac, have
+# Apple notarise it, and release it as a GitHub Release mac-<version>-<build>
+# with the DMG, the zip and Sparkle's appcast.xml (the newest DMG is always at
+# releases/latest/download/DeplaneServer.dmg). Installed copies update from
+# https://deplane.me/mac/appcast.xml, the website's copy of that appcast:
+# with a WEBSITE_TOKEN secret the last step opens the pull request on
+# deplane-me/website that updates it (scripts/appcast-pr.sh); without one,
+# run that script by hand (platforms/macos/README.md, "Releasing").
+#
+# It runs on a self-hosted Mac (label macos-mini): signing needs a logged-in
+# session's unlocked keychain with the team's Developer ID and an Apple ID
+# in Xcode, and the Sparkle key exported there (`just sparkle-key`). On
+# GitHub's macOS runners it would need those as secrets instead (README,
+# "Releasing").
+#
+# By hand only (Actions > mac-release > Run workflow, or `gh workflow run
+# mac-release.yml`), from main, never on a pull request. This file alone
+# can't keep a fork's code off a self-hosted runner, since a pull request can
+# add a workflow of its own that asks for the label: in a public repo the
+# runner is safe only with fork pull requests' workflows waiting for
+# approval, or with the runner moved to a private repo that does the release.
+name: mac-release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mac-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    # Only this repo's main, never a fork's copy or another branch: a fork
+    # can't dispatch it here, but a branch pushed by mistake could.
+    if: github.repository == 'deplane-me/deplane' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, macos-mini]
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      # The backend bundle (scripts/bundle-backend.sh) builds with Node 24.
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Bundle the backend
+        working-directory: platforms/macos
+        run: just bundle
+      - name: just check (swift-format and the unit tests)
+        working-directory: platforms/macos
+        run: just check
+      - name: Notarise, and make the DMG, zip and appcast
+        working-directory: platforms/macos
+        env:
+          DEPLANE_RELEASE_DIR: ${{ runner.temp }}/release
+          DEPLANE_RELEASE_REPO: ${{ github.repository }}
+        run: |
+          rm -rf "$DEPLANE_RELEASE_DIR"
+          just publish
+      - name: The GitHub Release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_DIR: ${{ runner.temp }}/release
+        run: |
+          tag=$(jq -r .tag "$RELEASE_DIR/mac.json")
+          version=$(jq -r .version "$RELEASE_DIR/mac.json")
+          build=$(jq -r .build "$RELEASE_DIR/mac.json")
+          gh release create "$tag" \
+            --target "$GITHUB_SHA" --latest \
+            --title "Deplane Server $version ($build)" \
+            --notes "Deplane Server for Mac (Apple silicon, notarised), built from $GITHUB_SHA. Open DeplaneServer.dmg and drag Deplane Server to Applications. appcast.xml is Sparkle's feed for this build, which goes on the website as https://deplane.me/mac/appcast.xml." \
+            "$RELEASE_DIR/DeplaneServer.dmg" "$RELEASE_DIR/DeplaneServer.zip" "$RELEASE_DIR/appcast.xml"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Released $tag" >> "$GITHUB_STEP_SUMMARY"
+      - name: The website's appcast
+        env:
+          GH_TOKEN: ${{ secrets.WEBSITE_TOKEN }}
+          TAG: ${{ steps.release.outputs.tag }}
+          RELEASE_DIR: ${{ runner.temp }}/release
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "No WEBSITE_TOKEN: put the appcast on the website with \`platforms/macos/scripts/appcast-pr.sh $TAG\`." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          platforms/macos/scripts/appcast-pr.sh "$TAG" "$RELEASE_DIR/appcast.xml" >> "$GITHUB_STEP_SUMMARY"

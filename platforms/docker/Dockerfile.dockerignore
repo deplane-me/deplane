@@ -1,0 +1,20 @@
+# The image's build context is the repo root; BuildKit reads this file (named
+# after the Dockerfile, beside it) instead of a .dockerignore at the root.
+.git
+**/node_modules
+**/dist
+**/coverage
+.turbo
+**/.env
+template
+test-results
+playwright-report
+# Nothing the image is built from: without these, a change to CI or to the
+# manifests alone made `COPY . .` miss and the build re-run.
+.github
+deploy-preview
+platforms/kubernetes
+# This folder: the Dockerfile and compose.yaml aren't copied in.
+platforms/docker
+# The Mac app (its Swift, and its build's copy of the backend).
+platforms/macos

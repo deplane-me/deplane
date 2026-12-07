@@ -1,0 +1,8 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "extends": ["//"],
+  // Its own deployable: it imports neither the backend nor the frontend, and
+  // they don't import it (the root turbo.json's boundaries).
+  // (A tag can't share a package's name: `push-relay`, not `relay`.)
+  "tags": ["push-relay"]
+}

@@ -1,0 +1,82 @@
+# Deplane, from its published image, with its own Postgres: for running a
+# server for yourself (README.md, "Get started"). compose.yaml beside this is
+# for development, and builds the image from the checkout.
+#
+#   curl -o compose.yaml https://raw.githubusercontent.com/deplane-me/deplane/main/platforms/docker/compose.release.yaml
+#   docker compose up -d
+#   docker compose logs deplane | grep 'Link:'   # the first start's sign-in link: open http://localhost:3375 and paste it
+#   docker compose exec deplane /nodejs/bin/node dist/cli.js pair   # a new one
+#
+# Settings go in a file named .env beside this one (KEY=value, one a line),
+# which is optional: with none, Deplane runs on made-up flights until you add
+# a FlightAware key in the web UI's Settings, and on FlightAware from then on
+# (FLIGHT_PROVIDER=auto, the default), and sends notifications and Live
+# Activities to the App Store app through Deplane's push relay (PUSH=off turns
+# them off; docs/server.md, "Pushes"). Or give the key here instead:
+#
+#   AEROAPI_KEY=<your AeroAPI key>
+#
+# and, to change the spend caps from their defaults ($5 a month, $2 a day,
+# $0.50 an hour), AEROAPI_MONTHLY_CAP_USD, AEROAPI_DAILY_CAP_USD and
+# AEROAPI_HOURLY_CAP_USD; the web UI's Settings can change them too. Every
+# variable is in docs/server.md, "The environment".
+name: deplane
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: app
+      POSTGRES_USER: app
+      # Set POSTGRES_PASSWORD in .env to change it. The database has no port
+      # published: only the app beside it reaches it.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-deplane}
+    volumes:
+      - db:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U app -d app]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  deplane:
+    # The newest release: `docker compose pull && docker compose up -d`
+    # upgrades. 0.2 takes that minor version's patches only, 0.2.0 pins one
+    # (docs/releasing.md, "Which tag to run").
+    image: ghcr.io/deplane-me/deplane:latest
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgres://app:${POSTGRES_PASSWORD:-deplane}@db:5432/app
+      # The phone reaches the server over Iroh: no port forwarding, domain or
+      # VPN (docs/server.md, "Iroh").
+      IROH: 'on'
+      PLATFORM: docker
+    # The web UI and the API. Every browser and phone signs in with a key of
+    # its own: the web UI asks for a pairing code, and the first start prints
+    # one (`docker compose logs deplane`). OPEN_ACCESS=on in .env lets anyone
+    # who can reach this port in with no sign-in: only on a network you trust.
+    ports:
+      - 3375:3375
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    # The image has no shell or curl: node asks.
+    healthcheck:
+      test:
+        - CMD
+        - /nodejs/bin/node
+        - --eval
+        - "fetch('http://127.0.0.1:3375/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db:

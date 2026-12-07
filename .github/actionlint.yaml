@@ -1,0 +1,5 @@
+# The self-hosted runner labels actionlint should accept: macos-mini is the
+# Mac mini, which builds the Mac app (workflows/mac-release.yml).
+self-hosted-runner:
+  labels:
+    - macos-mini

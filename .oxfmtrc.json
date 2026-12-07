@@ -1,0 +1,20 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 100,
+  "singleQuote": true,
+  "trailingComma": "all",
+  "sortImports": true,
+  "sortPackageJson": true,
+  "ignorePatterns": [
+    "**/.turbo/**",
+    "**/coverage/**",
+    "**/dist/**",
+    "backend/openapi.json",
+    "backend/schema.graphql",
+    "frontend/src/**/*.gen.ts",
+    "frontend/src/gql/**",
+    "frontend/src/styles/tokens.*",
+    "test-results/**",
+    "playwright-report/**"
+  ]
+}

@@ -1,0 +1,18 @@
+// A plain Node library (no Nest): backend/tsconfig.json's compiler options
+// without the decorators it doesn't use.
+{
+  "compilerOptions": {
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "target": "ES2023",
+    "strict": true,
+    "declaration": true,
+    "sourceMap": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "types": ["vitest/globals", "node"],
+    "outDir": "./dist"
+  },
+  "include": ["src", "*.ts"]
+}

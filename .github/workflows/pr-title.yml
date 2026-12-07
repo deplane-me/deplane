@@ -1,0 +1,32 @@
+# A squash merge makes the PR title the commit on main, so it gets the same
+# check as lefthook's commit-msg hook. Its own workflow so that editing the
+# title re-runs it without re-running all of ci.yml.
+name: pr-title
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  title:
+    runs-on: ${{ github.event.pull_request.head.repo.fork != true && vars.RUNNER_ARM64_LIGHT || 'ubuntu-latest' }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version-file: .nvmrc
+          # Nothing to install here. setup-node v5 restores the npm cache by
+          # itself when package.json names npm as its packageManager: a
+          # 147 MB download from GitHub that took ~1 minute (2026-11-08).
+          package-manager-cache: false
+      # The commit-msg hook's check (scripts/commit-message.ts): it needs
+      # nothing installed. Through env, never ${{ }} in the script: a title is
+      # untrusted input.
+      - env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: printf '%s\n' "$TITLE" | node scripts/commit-message.ts -

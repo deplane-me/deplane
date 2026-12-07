@@ -1,0 +1,85 @@
+# The Deplane server, from its published image. It starts with no
+# FlightAware key, on Preview's made-up flights; add the key in the web UI
+# (Settings › FlightAware). Pushes go to the App Store app through
+# Deplane's push relay (PUSH=off turns them off). docs/configuration.md has
+# every setting you can add to `env` below.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deplane
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: deplane
+  template:
+    metadata:
+      labels:
+        app: deplane
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: deplane
+          # latest is the newest release; X.Y (0.2) takes its patches only,
+          # X.Y.Z (0.2.0) pins one (docs/releasing.md).
+          image: ghcr.io/deplane-me/deplane:latest
+          ports:
+            - name: http
+              containerPort: 3375
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: deplane-db
+                  key: password
+            - name: DATABASE_URL
+              value: postgres://app:$(DB_PASSWORD)@postgres:5432/app
+            - name: NODE_ENV
+              value: production
+            - name: PORT
+              value: '3375'
+            # The phone reaches the server over Iroh: no Ingress, domain or
+            # port forwarding needed (docs/server.md, "Iroh").
+            - name: IROH
+              value: 'on'
+            - name: PLATFORM
+              value: kubernetes
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 2
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 128Mi
+            limits:
+              memory: 512Mi

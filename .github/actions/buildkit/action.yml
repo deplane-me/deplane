@@ -1,0 +1,48 @@
+# The BuildKit an image job builds on, after its checkout: the homelab's
+# shared one when the runner says there is one (HOMELAB_BUILDKIT), else a
+# BuildKit of the job's own (docker/setup-buildx-action), as on GitHub's
+# runners. Adapted from Compulsed/nestjs-template's image-build action, copied
+# rather than called, since this repo can't use another account's private
+# actions.
+#
+# The homelab's self-hosted runner pods set HOMELAB_BUILDKIT to the shared
+# BuildKit and mount its client certificate (mTLS) at
+# HOMELAB_BUILDKIT_CERTS. Its layer cache is on the LAN and lasts between
+# jobs, pull requests' and main's alike: a change that leaves the lockfile
+# alone skips `npm ci` and the base images. So there GitHub's cache (over the
+# home WAN) isn't used: `remote` says which, for the build's cache-from/to.
+# Starting a BuildKit in the job's Docker took 31-32 s of every image job
+# (2026-12-02).
+name: buildkit
+description: Use the homelab's shared BuildKit when there is one, else a BuildKit of the job's own.
+
+outputs:
+  remote:
+    description: "'true' on the homelab's BuildKit (no GitHub cache wanted)"
+    value: ${{ steps.buildkit.outputs.remote }}
+  npm-registry:
+    description: Where the build's `npm ci` installs from, for the NPM_CONFIG_REGISTRY build arg
+    value: ${{ steps.buildkit.outputs.npm_registry }}
+
+runs:
+  using: composite
+  steps:
+    - name: Use the homelab's BuildKit
+      id: buildkit
+      shell: bash
+      run: |
+        # The runners' npm cache (NPM_CONFIG_REGISTRY, the homelab's
+        # Verdaccio) for the build's npm ci; npmjs where it's unset. A build
+        # doesn't see the runner's environment, so it's a build arg.
+        echo "npm_registry=${NPM_CONFIG_REGISTRY:-https://registry.npmjs.org/}" >> "$GITHUB_OUTPUT"
+        if [ -z "${HOMELAB_BUILDKIT:-}" ]; then exit 0; fi
+        certs=$HOMELAB_BUILDKIT_CERTS
+        docker buildx create --use --name homelab --driver remote \
+          --driver-opt "cacert=$certs/ca.crt" \
+          --driver-opt "cert=$certs/tls.crt" \
+          --driver-opt "key=$certs/tls.key" \
+          "$HOMELAB_BUILDKIT"
+        docker buildx inspect --bootstrap
+        echo "remote=true" >> "$GITHUB_OUTPUT"
+    - if: steps.buildkit.outputs.remote != 'true'
+      uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3

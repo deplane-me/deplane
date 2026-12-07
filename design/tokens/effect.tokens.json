@@ -1,0 +1,190 @@
+{
+  "shadow": {
+    "$type": "shadow",
+    "glass": {
+      "$value": [
+        {
+          "color": {
+            "colorSpace": "srgb",
+            "components": [0.0, 0.0, 0.0],
+            "alpha": 0.45,
+            "hex": "#000000"
+          },
+          "offsetX": {
+            "value": 0,
+            "unit": "px"
+          },
+          "offsetY": {
+            "value": 20,
+            "unit": "px"
+          },
+          "blur": {
+            "value": 60,
+            "unit": "px"
+          },
+          "spread": {
+            "value": 0,
+            "unit": "px"
+          }
+        },
+        {
+          "color": {
+            "colorSpace": "srgb",
+            "components": [1.0, 1.0, 1.0],
+            "alpha": 0.08,
+            "hex": "#ffffff"
+          },
+          "offsetX": {
+            "value": 0,
+            "unit": "px"
+          },
+          "offsetY": {
+            "value": 1,
+            "unit": "px"
+          },
+          "blur": {
+            "value": 0,
+            "unit": "px"
+          },
+          "spread": {
+            "value": 0,
+            "unit": "px"
+          },
+          "inset": true
+        }
+      ],
+      "$description": "Glass navigation only. Panels have no shadow: a hairline is enough.",
+      "$extensions": {
+        "app.deplane": {
+          "light": [
+            {
+              "color": {
+                "colorSpace": "srgb",
+                "components": [0.0784, 0.1569, 0.3137],
+                "alpha": 0.12,
+                "hex": "#142850"
+              },
+              "offsetX": {
+                "value": 0,
+                "unit": "px"
+              },
+              "offsetY": {
+                "value": 20,
+                "unit": "px"
+              },
+              "blur": {
+                "value": 60,
+                "unit": "px"
+              },
+              "spread": {
+                "value": 0,
+                "unit": "px"
+              }
+            },
+            {
+              "color": {
+                "colorSpace": "srgb",
+                "components": [1.0, 1.0, 1.0],
+                "alpha": 0.8,
+                "hex": "#ffffff"
+              },
+              "offsetX": {
+                "value": 0,
+                "unit": "px"
+              },
+              "offsetY": {
+                "value": 1,
+                "unit": "px"
+              },
+              "blur": {
+                "value": 0,
+                "unit": "px"
+              },
+              "spread": {
+                "value": 0,
+                "unit": "px"
+              },
+              "inset": true
+            }
+          ]
+        }
+      }
+    },
+    "popover": {
+      "$value": [
+        {
+          "color": {
+            "colorSpace": "srgb",
+            "components": [0.0, 0.0, 0.0],
+            "alpha": 0.5,
+            "hex": "#000000"
+          },
+          "offsetX": {
+            "value": 0,
+            "unit": "px"
+          },
+          "offsetY": {
+            "value": 12,
+            "unit": "px"
+          },
+          "blur": {
+            "value": 32,
+            "unit": "px"
+          },
+          "spread": {
+            "value": 0,
+            "unit": "px"
+          }
+        }
+      ],
+      "$description": "Menus and popovers, which are glass too.",
+      "$extensions": {
+        "app.deplane": {
+          "light": [
+            {
+              "color": {
+                "colorSpace": "srgb",
+                "components": [0.0784, 0.1569, 0.3137],
+                "alpha": 0.16,
+                "hex": "#142850"
+              },
+              "offsetX": {
+                "value": 0,
+                "unit": "px"
+              },
+              "offsetY": {
+                "value": 12,
+                "unit": "px"
+              },
+              "blur": {
+                "value": 32,
+                "unit": "px"
+              },
+              "spread": {
+                "value": 0,
+                "unit": "px"
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "duration": {
+    "$type": "duration",
+    "medium": {
+      "$value": {
+        "value": 200,
+        "unit": "ms"
+      },
+      "$description": "A value changing in place: a strip, a tag, a switch (Theme.swift's Motion.medium)."
+    }
+  },
+  "easing": {
+    "$type": "cubicBezier",
+    "standard": {
+      "$value": [0.2, 0.8, 0.2, 1],
+      "$description": "The board's one curve (Theme.swift's Motion.medium)."
+    }
+  }
+}

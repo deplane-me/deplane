@@ -1,0 +1,99 @@
+# Git hooks, run by lefthook (an npm devDependency): pre-commit's staged-file
+# checks, commit-msg's message check, and pre-push's `npm run check:affected`.
+# `npm install` installs them into .git/hooks (the `prepare` script). Run one
+# by hand with `npx lefthook run pre-commit`. https://lefthook.dev/configuration/
+#
+# Budget: a commit should take a couple of seconds, so pre-commit has only
+# fast, deterministic checks, and only for what's staged: a job with a `root`
+# runs only when something under it is, from that directory. lefthook prints
+# each job's time; if one creeps past ~5s, move it to pre-push.
+pre-commit:
+  parallel: true
+  jobs:
+    - name: secrets
+      run: npx secretlint --maskSecrets {staged_files}
+    - name: format
+      run: npx oxfmt --check --no-error-on-unmatched-pattern {staged_files}
+    # Unused code and dependencies, across the packages.
+    - name: knip
+      glob: '{*.ts,*.tsx,package.json}'
+      run: npm run knip
+    # Each package imports only its own files and declared dependencies.
+    - name: boundaries
+      glob: '{*.ts,*.tsx,package.json,turbo.json}'
+      run: npm run boundaries
+
+    # Type-aware rules need the whole program, so lint and typecheck check
+    # the package; tests are only the ones the staged files reach
+    # (`vitest related`).
+    - name: backend
+      root: backend/
+      glob: '*.ts'
+      group:
+        parallel: true
+        jobs:
+          - run: npm run lint
+          - run: npm run typecheck
+          - run: npx vitest related --run {staged_files}
+    - name: frontend
+      root: frontend/
+      glob: '*.{ts,tsx,css}'
+      group:
+        parallel: true
+        jobs:
+          - run: npm run lint
+          - run: npm run typecheck
+          - run: npx vitest related --run {staged_files}
+    - name: relay
+      root: relay/
+      glob: '*.ts'
+      group:
+        parallel: true
+        jobs:
+          - run: npm run lint
+          - run: npm run typecheck
+          - run: npx vitest related --run {staged_files}
+    - name: apns
+      root: packages/apns/
+      glob: '*.ts'
+      group:
+        parallel: true
+        jobs:
+          - run: npm run lint
+          - run: npm run typecheck
+          - run: npx vitest related --run {staged_files}
+    # This repo's own scripts and tests (scripts/, test/, smoke/).
+    - name: repo
+      glob: '{{scripts,test,template,smoke}/*.ts,*.config.ts}'
+      group:
+        parallel: true
+        jobs:
+          - run: npm run lint:repo
+          - run: npm run typecheck:repo
+          - run: npx vitest related --run {staged_files}
+
+    # The API's two contracts, openapi.json (REST) and schema.graphql
+    # (GraphQL), match the backend's code.
+    - name: api types
+      glob: '{backend/openapi.json,backend/schema.graphql}'
+      run: npm run api:types:check
+    # The deploy contract reads these from disk rather than importing them,
+    # so `vitest related` can't see the link. The manifests are in
+    # platforms/kubernetes/, the Dockerfile in platforms/docker/
+    # (platforms/README.md).
+    - name: deploy contract
+      glob: '{platforms/kubernetes/*,platforms/docker/*,.github/workflows/*,package.json,backend/package.json}'
+      run: npx vitest run test/deploy.spec.ts test/ci.spec.ts test/build.spec.ts
+
+commit-msg:
+  jobs:
+    - name: message
+      run: node scripts/commit-message.ts {1}
+
+# Before the code leaves this machine: what ci.yml runs, for the packages this
+# branch changes (turbo's --affected: against main, committed or not), and
+# the repo-wide checks, which take a second or two.
+pre-push:
+  jobs:
+    - name: check
+      run: npm run check:affected

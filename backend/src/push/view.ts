@@ -1,0 +1,189 @@
+import { and, eq, inArray, ne } from 'drizzle-orm';
+
+import type { DataSource } from '../data-source.js';
+import { flightId } from '../flights/flight-id.js';
+import type { Phase } from '../flights/phase.js';
+import { pickTimes, type Times } from '../providers/observation.js';
+import { airlines, airports } from '../reference/reference.table.js';
+import { flightLegs, flightState, saversOf, sourced, tracking } from '../sourced/gate.js';
+import type { Tx } from './outbox.js';
+
+// A stored flight as the pushes see it: its codes, cities and zones, its
+// phase and times, read from one data source's rows. What alerts.ts and
+// activity.ts work from.
+
+export interface PushAirport {
+  icao: string;
+  iata: string | null;
+  city: string | null;
+  timeZone: string;
+}
+
+export interface PushView {
+  flightId: string;
+  airlineIcao: string;
+  airlineIata: string | null;
+  number: string;
+  origin: PushAirport;
+  /** As booked: a diversion is `divertedTo`. */
+  destination: PushAirport;
+  divertedTo: PushAirport | null;
+  phase: Phase;
+  times: Times;
+  depGate: string | null;
+  depTerminal: string | null;
+  arrGate: string | null;
+  arrTerminal: string | null;
+  baggage: string | null;
+  observedAt: Date;
+  /** Its next poll as stored (tracking.next_poll_at): null when it isn't polled any more, or isn't tracked. */
+  nextPollAt: Date | null;
+  /** The other saved flights, in its data source, leaving from where it lands: its connection is one of them (connection.ts). */
+  onward: PushLeg[];
+}
+
+/** A saved flight out of where another lands, as its connection needs it. */
+export interface PushLeg {
+  airlineIcao: string;
+  airlineIata: string | null;
+  number: string;
+  origin: PushAirport;
+  /** Where it goes: the diversion airport when diverted. */
+  destination: PushAirport;
+  phase: Phase;
+  times: Times;
+  depGate: string | null;
+  depTerminal: string | null;
+}
+
+/** An airport as the pushes write it: IATA, else ICAO. */
+export const codeOf = (airport: PushAirport): string => airport.iata ?? airport.icao;
+
+/** "YX 5772 · DCA to LGA": IATA codes when known, the booked destination. */
+export function titleOf(view: PushView): string {
+  const airline = view.airlineIata ?? view.airlineIcao;
+  return `${airline} ${view.number} · ${codeOf(view.origin)} to ${codeOf(view.destination)}`;
+}
+
+/** Its airports, by ICAO; one the reference data lacks keeps its code, in UTC. */
+async function airportsOf(tx: Tx, icaos: string[]): Promise<(icao: string) => PushAirport> {
+  const found = await tx.select().from(airports).where(inArray(airports.icao, icaos));
+  return (icao) => {
+    const row = found.find((each) => each.icao === icao);
+    return {
+      icao,
+      iata: row?.iata ?? null,
+      city: row?.city ?? null,
+      timeZone: row?.timeZone ?? 'UTC',
+    };
+  };
+}
+
+/**
+ * The saved legs in this data source leaving from where `legId` lands
+ * (`arriving`: its diversion airport, if diverted), but `legId`: where it may
+ * connect to. Stored state only, never a provider.
+ */
+async function onwardFrom(
+  tx: Tx,
+  dataSource: DataSource,
+  arriving: { actualDestIcao: string | null; plannedDestIcao: string },
+  legId: string,
+  forUser: string | undefined,
+): Promise<PushLeg[]> {
+  const icao = arriving.actualDestIcao ?? arriving.plannedDestIcao;
+  const leaving = await sourced(tx, dataSource)
+    .select({
+      leg: flightLegs,
+      state: flightState,
+      airlineIata: airlines.iata,
+    })
+    .from(flightLegs)
+    .innerJoin(flightState, eq(flightState.legId, flightLegs.id))
+    .leftJoin(airlines, eq(airlines.icao, flightLegs.operatingAirlineIcao))
+    .where(and(eq(flightLegs.originIcao, icao), ne(flightLegs.id, legId)));
+  // The saved ones: by `forUser` (whose pushes these are), else by anyone.
+  const savers = await saversOf(
+    tx,
+    dataSource,
+    leaving.map((row) => row.leg.id),
+  );
+  const saved = new Set(
+    savers
+      .filter((saver) => forUser === undefined || saver.userId === forUser)
+      .map((saver) => saver.legId),
+  );
+  const rows = leaving.filter((row) => saved.has(row.leg.id));
+  if (rows.length === 0) {
+    return [];
+  }
+  const goingTo = ({ state }: (typeof rows)[number]) =>
+    state.actualDestIcao ?? state.plannedDestIcao;
+  const airport = await airportsOf(tx, [icao, ...rows.map((row) => goingTo(row))]);
+  return rows.map((row) => ({
+    airlineIcao: row.leg.operatingAirlineIcao,
+    airlineIata: row.airlineIata,
+    number: row.leg.flightNumber,
+    origin: airport(row.leg.originIcao),
+    destination: airport(goingTo(row)),
+    phase: row.state.phase,
+    times: pickTimes(row.state),
+    depGate: row.state.depGate,
+    depTerminal: row.state.depTerminal,
+  }));
+}
+
+/**
+ * A stored leg as the pushes need it, from this data source's rows (in the
+ * transaction); its onward flights `forUser`'s saved ones (anyone's, without).
+ */
+export async function viewOf(
+  tx: Tx,
+  dataSource: DataSource,
+  legId: string,
+  forUser?: string,
+): Promise<PushView | undefined> {
+  const [row] = await sourced(tx, dataSource)
+    .select()
+    .from(flightLegs)
+    .innerJoin(flightState, eq(flightState.legId, flightLegs.id))
+    .leftJoin(tracking, eq(tracking.legId, flightLegs.id))
+    .where(eq(flightLegs.id, legId));
+  if (row === undefined) {
+    return undefined;
+  }
+  const { flight_legs: leg, flight_state: state, tracking: polling } = row;
+  const icaos = [leg.originIcao, state.plannedDestIcao, state.actualDestIcao].filter(
+    (icao) => icao !== null,
+  );
+  // One after the other: a transaction is one session.
+  const airport = await airportsOf(tx, icaos);
+  const [airline] = await tx
+    .select({ iata: airlines.iata })
+    .from(airlines)
+    .where(eq(airlines.icao, leg.operatingAirlineIcao));
+  return {
+    flightId: flightId({
+      airlineIcao: leg.operatingAirlineIcao,
+      flightNumber: leg.flightNumber,
+      originIcao: leg.originIcao,
+      localDepartureDate: leg.localDepartureDate,
+    }),
+    airlineIcao: leg.operatingAirlineIcao,
+    airlineIata: airline?.iata ?? null,
+    number: leg.flightNumber,
+    origin: airport(leg.originIcao),
+    destination: airport(state.plannedDestIcao),
+    divertedTo: state.actualDestIcao === null ? null : airport(state.actualDestIcao),
+    phase: state.phase,
+    times: pickTimes(state),
+    depGate: state.depGate,
+    depTerminal: state.depTerminal,
+    arrGate: state.arrGate,
+    arrTerminal: state.arrTerminal,
+    baggage: state.baggage,
+    observedAt: state.observedAt,
+    nextPollAt: polling?.nextPollAt ?? null,
+    onward: await onwardFrom(tx, dataSource, state, legId, forUser),
+  };
+}

@@ -1,0 +1,19 @@
+// The repo's own TypeScript, outside the packages: the scripts, the tests of
+// the deploy contract (test/) and the template (template/), and the browser
+// smoke test (smoke/). backend/ and frontend/ have their own. Run by Node
+// as it is (type stripping), so nothing is emitted.
+{
+  "compilerOptions": {
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "target": "ES2023",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "allowImportingTsExtensions": true,
+    "types": ["vitest/globals", "node"]
+  },
+  "include": ["scripts", "test", "template", "smoke", "*.ts"]
+}

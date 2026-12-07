@@ -1,0 +1,12 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "extends": ["//"],
+  "tags": ["server"],
+  "tasks": {
+    "test": {
+      // ConfigModule reads a local .env, which git doesn't track, so turbo
+      // wouldn't otherwise see it change.
+      "inputs": ["$TURBO_EXTENDS$", ".env"]
+    }
+  }
+}

@@ -1,0 +1,6 @@
+# Made by the build (just generate, just build, scripts/bundle-backend.sh): never committed.
+build/
+dist/
+*.xcodeproj
+App/Info.plist
+shots/

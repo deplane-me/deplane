@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- The bundled node's (Contents/Resources/backend/bin/node), signed by the
+     "Sign the backend" build phase. Under the hardened runtime V8 writes and
+     runs its own machine code, in MAP_JIT memory on Apple silicon: allow-jit
+     is all it needs, WebAssembly (PGlite) included (tried on a Mac
+     2026-11-29). Not allow-unsigned-executable-memory, which is wider, nor
+     disable-library-validation: Iroh's module is signed by the same team. -->
+<plist version="1.0">
+<dict>
+    <key>com.apple.security.cs.allow-jit</key>
+    <true/>
+</dict>
+</plist>

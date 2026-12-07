@@ -1,0 +1,3 @@
+# Fail on warnings and errors; "info" and "style" findings are printed but
+# do not fail the check.
+failure-threshold: warning

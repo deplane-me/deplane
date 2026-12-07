@@ -1,0 +1,54 @@
+# Notices
+
+Deplane is copyright 2026 Dale Salter, under the Functional Source License,
+Version 1.1, ALv2 Future License (LICENSE.md). It includes data, fonts and
+packages from others, under their own licenses:
+
+## Data
+
+- **Airports** (`backend/src/reference/data/airports.json`): built from
+  [OurAirports](https://ourairports.com/data/), which is in the public
+  domain, by `scripts/build-reference.ts`. Each airport's time zone is looked
+  up from its coordinates with
+  [@photostructure/tz-lookup](https://github.com/photostructure/tz-lookup)
+  (CC0-1.0).
+- **Airlines** (`backend/src/reference/data/airlines.json`): each airline's
+  IATA and ICAO codes, name and country, written for Deplane, from no outside
+  source.
+- **Coastlines** on the web UI's route map: [Natural
+  Earth](https://www.naturalearthdata.com)'s 1:110m land (public domain),
+  through [world-atlas](https://github.com/topojson/world-atlas) (ISC).
+- **Flight data** comes at run time from FlightAware's AeroAPI, on the key
+  of whoever runs the server, under FlightAware's terms. None of
+  FlightAware's data is in this repo: the test records are made up in
+  AeroAPI's shape. A server clears FlightAware's raw data 25 days after
+  receiving it, as AeroAPI's licenses require within 30, and keeps only its
+  users' own flight records: docs/flightaware-data.md. Airports or airlines
+  a server fills in from AeroAPI, beyond the bundled ones, are refreshed or
+  reduced to their codes on the same schedule. FlightAware and AeroAPI are FlightAware's trademarks;
+  Deplane isn't affiliated with or endorsed by FlightAware.
+
+## Fonts
+
+The web UI bundles [Inter](https://github.com/rsms/inter) and
+[JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), through
+Fontsource, both under the SIL Open Font License 1.1.
+
+## Packages
+
+The npm dependencies are each under their own license, which comes with
+the package (`node_modules/<package>/LICENSE` in a checkout, and in the
+image). The runtime ones are under permissive licenses (MIT, Apache-2.0,
+ISC, BSD); `npx license-checker --production --summary` lists them. The Mac
+app also bundles Node.js (MIT) and [Sparkle](https://sparkle-project.org)
+(MIT).
+
+The backend's general plumbing (`backend/src/core/`: setup, logging,
+problem details, the database, API keys) and the repo's lint, format, hook
+and commit-message config came from the author's own app template, and are
+Deplane's own code, under its license, like the rest.
+
+## Trademarks
+
+"Deplane", its icon and deplane.me aren't covered by the license:
+TRADEMARKS.md.

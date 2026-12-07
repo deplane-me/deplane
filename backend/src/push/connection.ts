@@ -1,0 +1,141 @@
+import { z } from 'zod';
+
+import { arrivalOf, departureOf, scheduledDepartureOf } from '../providers/observation.js';
+import { hours, minutes } from '../time.js';
+import { codeOf, type PushLeg, type PushView } from './view.js';
+
+// A Live Activity's connection, as a plain function (connection.spec.ts): the
+// next saved flight out of where this one lands, and whether there's time to
+// make it. The app's own rule (deplane-ios, Derivations.swift
+// `Connection.after`), so the widget and the app's pages agree
+// (PUSH-CONTRACT.md).
+
+const seconds = (at: Date): number => Math.floor(at.getTime() / 1000);
+
+const VerdictSchema = z.enum(['SAFE', 'TIGHT', 'AT_RISK']);
+export type Verdict = z.infer<typeof VerdictSchema>;
+
+/** What the widget shows of the connection; in the content state as `connection`. */
+export const ConnectionSchema = z.object({
+  /** "UA 60": its airline's IATA code, else ICAO, and number. */
+  name: z.string(),
+  /** Where it goes: IATA, else ICAO. */
+  destination: z.string(),
+  gate: z.string().nullable(),
+  terminal: z.string().nullable(),
+  /** Its best gate departure (runway's without gate times), whole seconds. */
+  departs: z.number().int(),
+  departsScheduled: z.number().int(),
+  verdict: VerdictSchema,
+});
+export type Connection = z.infer<typeof ConnectionSchema>;
+
+const WITHIN_MS = hours(24);
+const SAFE_MINUTES = 45;
+const TIGHT_MINUTES = 15;
+
+/**
+ * Safe with three quarters of an hour to spare, tight with a quarter, at risk
+ * below that. The app takes the walk off first; the backend doesn't know it.
+ */
+export function verdictOf(spare: number): Verdict {
+  if (spare >= SAFE_MINUTES) {
+    return 'SAFE';
+  }
+  return spare >= TIGHT_MINUTES ? 'TIGHT' : 'AT_RISK';
+}
+
+/** When a leg is scheduled to leave, in ms; never, for one with no time. */
+const leavesAt = (leg: PushLeg): number => scheduledDepartureOf(leg.times)?.getTime() ?? -Infinity;
+
+/**
+ * The flight it connects to, if any: of `onward`, the earliest scheduled to
+ * leave from where it lands (the diversion airport, when diverted), not
+ * cancelled, after it reaches the gate (best known) and less than a day
+ * after. A cancelled flight connects with nothing.
+ */
+export function nextFlightOf(
+  view: Pick<PushView, 'phase' | 'times' | 'destination' | 'divertedTo' | 'onward'>,
+): PushLeg | undefined {
+  const arrives = arrivalOf(view.times)?.getTime();
+  if (view.phase === 'cancelled' || arrives === undefined) {
+    return undefined;
+  }
+  const landsAt = (view.divertedTo ?? view.destination).icao;
+  const [first] = view.onward
+    .filter((leg) => {
+      const leaves = leavesAt(leg);
+      return (
+        leg.phase !== 'cancelled' &&
+        leg.origin.icao === landsAt &&
+        leaves > arrives &&
+        leaves - arrives < WITHIN_MS
+      );
+    })
+    .toSorted((a, b) => leavesAt(a) - leavesAt(b));
+  return first;
+}
+
+/** The connection the content state carries, or null when there's none. */
+export function connectionOf(
+  view: Pick<PushView, 'phase' | 'times' | 'destination' | 'divertedTo' | 'onward'>,
+): Connection | null {
+  const next = nextFlightOf(view);
+  const arrives = arrivalOf(view.times);
+  const scheduled = next === undefined ? null : scheduledDepartureOf(next.times);
+  if (next === undefined || arrives === null || scheduled === null) {
+    return null;
+  }
+  const spare = Math.round((scheduled.getTime() - arrives.getTime()) / minutes(1));
+  return {
+    name: `${next.airlineIata ?? next.airlineIcao} ${next.number}`,
+    destination: codeOf(next.destination),
+    gate: next.depGate,
+    terminal: next.depTerminal,
+    departs: seconds(departureOf(next.times) ?? scheduled),
+    departsScheduled: seconds(scheduled),
+    verdict: verdictOf(spare),
+  };
+}
+
+/** Whether two connections show the same; `null` and absent are both none. */
+export function sameConnection(
+  a: Connection | null | undefined,
+  b: Connection | null | undefined,
+): boolean {
+  if (a === undefined || a === null || b === undefined || b === null) {
+    return (a ?? null) === (b ?? null);
+  }
+  const fields = [
+    'name',
+    'destination',
+    'gate',
+    'terminal',
+    'departs',
+    'departsScheduled',
+    'verdict',
+  ] as const;
+  return fields.every((key) => a[key] === b[key]);
+}
+
+const BIG_MOVE_S = minutes(5) / 1000;
+
+/**
+ * Whether a change of connection is urgent: one coming or going, another
+ * flight, a gate, terminal or verdict, or a time moved 5 minutes or more.
+ */
+export function connectionUrgent(
+  a: Connection | null | undefined,
+  b: Connection | null | undefined,
+): boolean {
+  if (a === undefined || a === null || b === undefined || b === null) {
+    return (a ?? null) !== (b ?? null);
+  }
+  const at = ['name', 'destination', 'gate', 'terminal', 'verdict'] as const;
+  if (at.some((key) => a[key] !== b[key])) {
+    return true;
+  }
+  return (['departs', 'departsScheduled'] as const).some(
+    (key) => Math.abs(a[key] - b[key]) >= BIG_MOVE_S,
+  );
+}

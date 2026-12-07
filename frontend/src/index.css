@@ -1,0 +1,138 @@
+/* The Board look (frontend/DESIGN.md). The tokens are generated
+   (styles/tokens.css, `npm run tokens`); this maps shadcn's variables onto
+   them and adds the Board's few utilities. */
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/jetbrains-mono';
+@import './styles/tokens.css';
+
+/* `dark:` is the dark theme: the default, Dark, or System on a dark device. */
+@custom-variant dark {
+  &:where(:root:not([data-theme='light'], [data-theme='system']) *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root[data-theme='system'] *) {
+      @slot;
+    }
+  }
+}
+@custom-variant reduce-transparency (@media (prefers-reduced-transparency: reduce));
+
+/* shadcn's names, for its components (components/ui/). Board names win where
+   they meet: `accent` is the Board's blue, as `primary` is. */
+@theme inline {
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent-foreground: var(--color-on-accent);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --font-heading: var(--font-sans);
+}
+
+/* shadcn's variables, each a Board token, so they follow the theme with them. */
+:root {
+  --radius: var(--radius-control);
+  --background: var(--color-bg);
+  --foreground: var(--color-text);
+  --card: var(--color-panel);
+  --card-foreground: var(--color-text);
+  --popover: var(--color-glass-solid);
+  --popover-foreground: var(--color-text);
+  --primary: var(--color-accent);
+  --primary-foreground: var(--color-on-accent);
+  --secondary: var(--color-raised);
+  --secondary-foreground: var(--color-text);
+  --muted: var(--color-raised);
+  --muted-foreground: var(--color-dim);
+  --destructive: var(--color-red);
+  --border: var(--color-line);
+  --input: var(--color-line);
+  --ring: var(--color-focus);
+  /* Charts are greys: colour means status. */
+  --chart-1: var(--color-text);
+  --chart-2: var(--color-dim);
+  --chart-3: var(--color-faint);
+  --chart-4: var(--color-series-4);
+  --chart-5: var(--color-raised);
+}
+
+/* Glass: navigation only (the sidebar, the toolbar). Solid where the browser
+   can't blur, or the reader asked for less transparency. */
+@utility glass {
+  background: var(--color-glass);
+  border: 1px solid var(--color-glass-line);
+  -webkit-backdrop-filter: blur(var(--blur-glass)) saturate(170%);
+  backdrop-filter: blur(var(--blur-glass)) saturate(170%);
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background: var(--color-glass-solid);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    background: var(--color-glass-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+/* The toolbar's (and the phone's tab bar's): the same glass, blurred less. */
+@utility glass-bar {
+  background: var(--color-glass);
+  border: 1px solid var(--color-glass-line);
+  -webkit-backdrop-filter: blur(var(--blur-bar)) saturate(170%);
+  backdrop-filter: blur(var(--blur-bar)) saturate(170%);
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background: var(--color-glass-solid);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    background: var(--color-glass-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    @apply bg-bg font-sans text-body text-text antialiased;
+  }
+  body {
+    @apply bg-bg;
+  }
+  /* The focus ring: 2px, 2px outside every control. */
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      transition-duration: 0s !important;
+      animation-duration: 0s !important;
+    }
+  }
+}

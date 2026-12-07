@@ -1,0 +1,86 @@
+# Deplane on a server that isn't yours to expose (a VPS, a free cloud VM): the
+# same as compose.release.yaml, but the web UI is reachable only on your
+# Tailscale network, at http://deplane:3375, and no port is open to the
+# internet. The iPhone app still reaches the server over Iroh, which only
+# needs outgoing connections. docs/private-server.md says more.
+#
+#   curl -o compose.yaml https://raw.githubusercontent.com/deplane-me/deplane/main/platforms/docker/compose.tailscale.yaml
+#   docker compose up -d
+#   docker compose logs tailscale | grep login.tailscale.com   # open it, sign in: the server joins your tailnet
+#   docker compose logs deplane | grep 'Link:'                  # then sign in at http://deplane:3375 with this
+#
+# Or, to join with no click, put an auth key from
+# https://login.tailscale.com/admin/settings/keys in a file named .env beside
+# this one: TS_AUTHKEY=tskey-auth-…  (TS_HOSTNAME changes the name, deplane).
+#
+# Every other setting is as compose.release.yaml says (docs/configuration.md).
+name: deplane
+
+services:
+  tailscale:
+    image: tailscale/tailscale:stable
+    hostname: ${TS_HOSTNAME:-deplane}
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY:-}
+      TS_HOSTNAME: ${TS_HOSTNAME:-deplane}
+      # Kept on the volume, so it stays signed in across restarts.
+      TS_STATE_DIR: /var/lib/tailscale
+      # Userspace networking: no extra privileges or /dev/net/tun; connections
+      # from the tailnet reach Deplane on this container's network, below.
+      TS_USERSPACE: 'true'
+      TS_AUTH_ONCE: 'true'
+    volumes:
+      - tailscale:/var/lib/tailscale
+    restart: unless-stopped
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: app
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-deplane}
+    volumes:
+      - db:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U app -d app]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  deplane:
+    # The newest release, as in compose.release.yaml (docs/releasing.md).
+    image: ghcr.io/deplane-me/deplane:latest
+    # On the tailscale container's network: reachable at http://deplane:3375
+    # from your tailnet only. No `ports:`, so nothing is published on the
+    # host, and Docker can't open it past the firewall.
+    network_mode: service:tailscale
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgres://app:${POSTGRES_PASSWORD:-deplane}@db:5432/app
+      IROH: 'on'
+      PLATFORM: docker
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - /nodejs/bin/node
+        - --eval
+        - "fetch('http://127.0.0.1:3375/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    depends_on:
+      db:
+        condition: service_healthy
+      tailscale:
+        condition: service_started
+
+volumes:
+  db:
+  tailscale:

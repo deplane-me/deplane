@@ -1,0 +1,130 @@
+# Local development only: never deployed. On Kubernetes the database is
+# Postgres 17 too (platforms/kubernetes/postgres.yaml), reached through
+# DATABASE_URL; here it's
+# the same Postgres major version in a container, with throwaway credentials.
+#
+# From the repo root (paths here are relative to this folder, so the build
+# context is ../..):
+#
+#   npm run db:up       Postgres on localhost:5432, then `npm run dev`
+#   npm run compose -- --profile app up --build --wait
+#                       the app as well, from the production image, as the
+#                       cluster runs it (read-only, no capabilities)
+#   npm run db:down     stop, keeping the data
+#   npm run db:reset    stop and delete the data
+#
+# `npm run compose --` is `docker compose -f platforms/docker/compose.yaml`.
+# The project is named here, not after the folder, so its volumes are
+# deplane_db and deplane_lite wherever the file sits. (They were flights_db
+# and flights_lite before the rename to Deplane: a checkout from then starts
+# with an empty local database.)
+name: deplane
+
+services:
+  db:
+    # The Kubernetes manifests' major version (platforms/kubernetes/postgres.yaml). Keep
+    # the two in step.
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: app
+      POSTGRES_USER: app
+      # Local only, and only reachable from this machine (ports below).
+      POSTGRES_PASSWORD: app
+    ports:
+      - 127.0.0.1:5432:5432
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U app -d app]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+  app:
+    profiles: [app]
+    build:
+      # The repo root, with this folder's Dockerfile (and its
+      # Dockerfile.dockerignore).
+      context: ../..
+      dockerfile: platforms/docker/Dockerfile
+      args:
+        IMAGE: local
+        # The homelab's npm cache in CI (the runners set it), npmjs elsewhere.
+        # The same value as ci.yml's image build, so this build reuses its
+        # layers.
+        NPM_CONFIG_REGISTRY: ${NPM_CONFIG_REGISTRY:-https://registry.npmjs.org/}
+    environment:
+      DATABASE_URL: postgres://app:app@db:5432/app
+      OTEL_SERVICE_NAME: deplane
+      # Made-up flights, no key (docs/development.md). For AeroAPI, FLIGHT_PROVIDER:
+      # aeroapi and AEROAPI_KEY, from a local .env, never this file.
+      FLIGHT_PROVIDER: fake
+      # serverInfo's platform; SERVER_NAME names it in the app's list (Docker without).
+      PLATFORM: docker
+      # The web UI with no sign-in, for development and the smoke test (the
+      # default is off): this machine only (ports below). To try the sign-in,
+      # `OPEN_ACCESS=off npm run compose -- --profile app up --build --wait`,
+      # and the first start's pairing code is in `npm run compose -- logs app`.
+      OPEN_ACCESS: ${OPEN_ACCESS:-on}
+    ports:
+      - 127.0.0.1:3375:3375
+    # As platforms/kubernetes/deployment.yaml runs it.
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    # `--wait` waits for this. The image has no shell or curl: node asks.
+    healthcheck:
+      test:
+        - CMD
+        - /nodejs/bin/node
+        - --eval
+        - "fetch('http://127.0.0.1:3375/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 2s
+      timeout: 2s
+      retries: 30
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # The app alone, with no Postgres server: DATABASE=pglite, its data and
+  # backups in the volume (docs/server.md, "Run it without Postgres"). On :3001,
+  # so it can run beside the app above.
+  #   npm run compose -- --profile lite up --build --wait
+  lite:
+    profiles: [lite]
+    build:
+      context: ../..
+      dockerfile: platforms/docker/Dockerfile
+      args:
+        IMAGE: local
+        NPM_CONFIG_REGISTRY: ${NPM_CONFIG_REGISTRY:-https://registry.npmjs.org/}
+    environment:
+      DATABASE: pglite
+      PGLITE_DIR: /data/pglite
+      OTEL_SERVICE_NAME: deplane
+      FLIGHT_PROVIDER: fake
+      PLATFORM: docker
+      OPEN_ACCESS: ${OPEN_ACCESS:-on}
+    ports:
+      - 127.0.0.1:3376:3375
+    volumes:
+      - lite:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    # Time to close PGlite cleanly on `docker compose down` (the default is 10 s).
+    stop_grace_period: 30s
+    healthcheck:
+      test:
+        - CMD
+        - /nodejs/bin/node
+        - --eval
+        - "fetch('http://127.0.0.1:3375/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+volumes:
+  db:
+  # The lite profile's data and backups.
+  lite:

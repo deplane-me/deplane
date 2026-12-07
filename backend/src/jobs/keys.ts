@@ -1,0 +1,36 @@
+import type { DataSource } from '../data-source.js';
+
+// The jobs' names, queue and keys (jobs.ts), for jobs.ts and for the gate's
+// cross-source reconcile (src/sourced/across/jobs.ts), which writes the same
+// jobs for every data source's rows at once.
+
+/** One poll of one saved leg (payload: PollJob), keyed by the leg: re-planning replaces it. */
+export const POLL_TASK = 'poll-leg';
+/** One outbox row to APNs (payload: PushJob), keyed by the row. */
+export const PUSH_TASK = 'send-push';
+/** Every minute: the start window (Live Activities due to start). */
+export const START_TASK = 'start-window';
+/** Every minute: jobs gone missing or stuck, and the sweeps (cache, outbox, audit trail). */
+export const TIDY_TASK = 'tidy';
+/** Every hour, on a Preview Server only: the sandboxes unused too long deleted (preview/cleanup.service.ts). */
+export const SANDBOX_SWEEP_TASK = 'sweep-sandboxes';
+/**
+ * Every day, and once when a worker starts: FlightAware's raw data past
+ * FLIGHTAWARE_RETENTION_DAYS cleared (retention/). Keyed, so pods starting
+ * together queue one.
+ */
+export const RETENTION_TASK = 'flightaware-retention';
+
+/**
+ * The polls run one at a time, whichever pod's worker runs them, as the
+ * single poller did: the provider's per-minute limit and the inbound plane's
+ * fetch never race another poll. Pushes aren't queued behind them.
+ */
+export const POLL_QUEUE = 'polls';
+
+/** A send that throws (not an APNs answer: the database, say) is tried this often before Graphile gives up on it. */
+export const PUSH_MAX_ATTEMPTS = 5;
+
+export const pollKey = (dataSource: DataSource, legId: string): string =>
+  `poll:${dataSource}:${legId}`;
+export const pushKey = (id: number): string => `push:${String(id)}`;

@@ -1,0 +1,83 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "ui": "stream",
+  // Don't write a block of instructions for coding agents into AGENTS.md.
+  "agentGuidance": false,
+  // At most three tasks at once. All of `npm run check` together peaks when
+  // three or four TypeScript compiles and both test runs start in the same few
+  // seconds; three at a time peaks about 1 GiB lower and takes 0-2.5 s longer,
+  // so more CI checks fit on a runner node at once (2026-11-08). `npm run dev`
+  // needs this above its persistent tasks.
+  "concurrency": "3",
+  // A change to any of these is a change to every package's every task (as
+  // are the root package.json, this file and the lockfile).
+  "globalDependencies": [".oxlintrc.json", ".nvmrc"],
+  // CI caps Vitest's workers on the runner pods (VITEST_MAX_WORKERS), since
+  // it otherwise starts one per CPU and runs out of memory on a big machine.
+  // The runner image's Chromium (PLAYWRIGHT_BROWSERS_PATH), for the
+  // Storybook tests. CI and E2E_WORKERS, the backend's e2e files at once
+  // (backend/vitest.config.ts). Strict env mode would hide them from the
+  // tests; not part of any hash.
+  "globalPassThroughEnv": ["VITEST_MAX_WORKERS", "PLAYWRIGHT_BROWSERS_PATH", "CI", "E2E_WORKERS"],
+  // CI saves the cache (ci.yml); keep it from growing run over run.
+  "cacheMaxAge": "14d",
+  "futureFlags": {
+    // --affected picks tasks, not packages: a task runs only when a file in
+    // its `inputs` changed. A test-only change doesn't rebuild; a README
+    // change runs nothing.
+    "affectedUsingTaskInputs": true
+  },
+  // `npm run boundaries`: a package imports only its own files and the
+  // dependencies it declares, and neither package imports the other. The
+  // API is their only link, through the generated types, not imports. The
+  // push relay (relay/) is its own deployable: it and the two packages never
+  // import each other; it and the backend share only @deplane/apns
+  // (packages/apns/).
+  "boundaries": {
+    "tags": {
+      "server": { "dependencies": { "deny": ["web", "push-relay"] } },
+      "web": { "dependencies": { "deny": ["server", "push-relay"] } },
+      "push-relay": { "dependencies": { "deny": ["server", "web"] } }
+    }
+  },
+  // `^build`: a package's own workspace dependencies (@deplane/apns) are
+  // built first, since it imports their dist/.
+  "tasks": {
+    "lint": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "!**/*.md"]
+    },
+    "typecheck": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "!**/*.md"]
+    },
+    "test": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "!**/*.md"],
+      "outputs": ["coverage/**"]
+    },
+    // Tests and their config aren't part of what's built.
+    "build": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!**/*.md",
+        "!**/*.spec.{ts,tsx}",
+        "!**/*.e2e-spec.ts",
+        "!test/**",
+        "!src/test/**",
+        "!vitest.config.ts"
+      ],
+      "outputs": ["dist/**"]
+    },
+    // `npm run dev`: both packages, watching, in one terminal.
+    "dev": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "persistent": true,
+      // Never cached, so nothing to protect: the dev servers see the whole
+      // environment (DATABASE_URL=… npm run dev).
+      "passThroughEnv": ["*"]
+    }
+  }
+}

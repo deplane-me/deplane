@@ -1,0 +1,175 @@
+# Deplane Server, the Mac menu-bar app that runs the Deplane backend
+# (platforms/macos/README.md). The Xcode project is generated from this file:
+# `just generate` (XcodeGen). DeplaneServer.xcodeproj is not committed, so
+# change settings here, not in Xcode.
+name: DeplaneServer
+
+options:
+  bundleIdPrefix: me.deplane
+  deploymentTarget:
+    macOS: '15.0'
+  createIntermediateGroups: true
+
+packages:
+  # what-it-does: Sparkle, the standard updater for Mac apps outside the App
+  # Store: reads an appcast feed, downloads a new build, checks its EdDSA
+  # signature and installs it.
+  # used-for: Deplane Server updating itself from the public appcast,
+  # https://deplane.me/mac/appcast.xml, whose builds are this repo's GitHub
+  # Releases (App/System/Updater.swift), so a new build doesn't mean
+  # downloading it again.
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    exactVersion: 2.10.1
+
+settings:
+  base:
+    # Swift 6: data races are compile errors (complete concurrency checking).
+    SWIFT_VERSION: '6.0'
+    # As deplane-ios: async functions stay on their caller's actor, a file
+    # sees only the modules it imports, and (the app target, below) code is
+    # on the main actor unless it says otherwise.
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+    SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY: YES
+    DEAD_CODE_STRIPPING: YES
+    MARKETING_VERSION: '0.1.0'
+    CURRENT_PROJECT_VERSION: '1'
+    # Apple Silicon only: the bundled Node and Iroh's module are arm64.
+    ARCHS: arm64
+    ONLY_ACTIVE_ARCH: NO
+    # Debug is signed ad hoc, so it builds over SSH (the login keychain is
+    # locked there). Release is the team's, with the hardened runtime:
+    # scripts/notarize.sh archives it, and Xcode's export signs it with the
+    # team's cloud-managed Developer ID (README, "Signing and notarization").
+    DEVELOPMENT_TEAM: 8C22L4DYR7
+    # Warnings are errors when the justfile's recipes pass DEPLANE_STRICT=YES
+    # (not in Xcode).
+    DEPLANE_STRICT: 'NO'
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: $(DEPLANE_STRICT)
+    GCC_TREAT_WARNINGS_AS_ERRORS: $(DEPLANE_STRICT)
+  configs:
+    Debug:
+      CODE_SIGN_IDENTITY: '-'
+      CODE_SIGN_STYLE: Manual
+      ENABLE_HARDENED_RUNTIME: NO
+    Release:
+      CODE_SIGN_STYLE: Automatic
+      ENABLE_HARDENED_RUNTIME: YES
+
+targets:
+  DeplaneServer:
+    type: application
+    platform: macOS
+    sources:
+      - path: App
+    dependencies:
+      - package: Sparkle
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Deplane Server
+        CFBundleName: Deplane Server
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # Menu bar only, until a window opens: then it's in the Dock, with
+        # the app icon and its own menu bar (App/System/DockPresence.swift).
+        LSUIElement: true
+        LSApplicationCategoryType: public.app-category.utilities
+        NSHumanReadableCopyright: Runs the Deplane backend for your iPhone.
+        # deplane-server://pair and deplane-server://settings open those
+        # windows (AppDelegate); debug builds also take
+        # deplane-server://snapshot (App/System/Snapshots.swift).
+        CFBundleURLTypes:
+          - CFBundleURLName: me.deplane.server
+            CFBundleURLSchemes: [deplane-server]
+        # Sparkle (App/System/Updater.swift): the public appcast on the
+        # website (deplane-me/website's mac/appcast.xml), its downloads this
+        # repo's GitHub Releases (README, "Releasing"), checked hourly,
+        # updates installed without asking. Only builds signed with the
+        # private half of SUPublicEDKey (`just sparkle-key`) install.
+        SUFeedURL: https://deplane.me/mac/appcast.xml
+        SUPublicEDKey: $(DEPLANE_SPARKLE_PUBLIC_KEY)
+        SUEnableAutomaticChecks: true
+        SUAutomaticallyUpdate: true
+        SUScheduledCheckInterval: 3600
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: me.deplane.server
+        PRODUCT_NAME: Deplane Server
+        PRODUCT_MODULE_NAME: DeplaneServer
+        # The app's code is on the main actor unless it says otherwise (as
+        # deplane-ios). Not the tests': XCTestCase's initialisers aren't.
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        # The Deplane iPhone app's icon (App/Assets.xcassets).
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # Sparkle's update key, public half (`just sparkle-key` prints it; the
+        # private half stays with whoever releases, never in the repo:
+        # scripts/sparkle.sh).
+        DEPLANE_SPARKLE_PUBLIC_KEY: viWrlQz2ceHJFQ7vleYBG93tOFMhjfgbUcW2l/zEGN0=
+        # The copy phase below writes into the app bundle, which Xcode's
+        # script sandbox would refuse.
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+    postCompileScripts:
+      # The backend, Node and node_modules (scripts/bundle-backend.sh makes
+      # build/backend), into Contents/Resources/backend, before Xcode signs
+      # the app. A build without it still runs, and says the backend is missing.
+      - name: Copy the backend
+        basedOnDependencyAnalysis: false
+        script: |
+          set -euo pipefail
+          src="$PROJECT_DIR/build/backend"
+          dest="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/backend"
+          if [ ! -x "$src/bin/node" ]; then
+            echo "warning: no backend bundle at $src (run scripts/bundle-backend.sh, or just bundle)"
+            exit 0
+          fi
+          mkdir -p "$dest"
+          rsync -a --delete "$src/" "$dest/"
+      # The bundle's own machine code (node and Iroh's module), signed before
+      # Xcode signs the app around it: with this build's identity (ad hoc in
+      # Debug), and in Release with the hardened runtime and a timestamp, as
+      # notarization needs. node gets App/node.entitlements (V8's JIT).
+      - name: Sign the backend
+        basedOnDependencyAnalysis: false
+        script: |
+          set -euo pipefail
+          dest="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/backend"
+          [ -x "$dest/bin/node" ] || exit 0
+          identity="${EXPANDED_CODE_SIGN_IDENTITY:--}"
+          opts=(--force --sign "$identity")
+          if [ "$ENABLE_HARDENED_RUNTIME" = YES ]; then
+            opts+=(--options runtime --timestamp)
+          fi
+          find "$dest" -type f -name '*.node' -print0 | while IFS= read -r -d '' lib; do
+            codesign "${opts[@]}" "$lib"
+          done
+          codesign "${opts[@]}" --entitlements "$PROJECT_DIR/App/node.entitlements" "$dest/bin/node"
+
+  DeplaneServerTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - Tests
+    dependencies:
+      - target: DeplaneServer
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: me.deplane.server.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: '$(BUILT_PRODUCTS_DIR)/Deplane Server.app/Contents/MacOS/Deplane Server'
+        BUNDLE_LOADER: $(TEST_HOST)
+
+schemes:
+  DeplaneServer:
+    build:
+      targets:
+        DeplaneServer: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      gatherCoverageData: true
+      coverageTargets:
+        - DeplaneServer
+      targets:
+        - DeplaneServerTests

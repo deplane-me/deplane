@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "title": "Get a FlightAware key",
+  "summary": "Real flight data comes from FlightAware's AeroAPI, on a key of your own. Four steps on FlightAware's site, about 10 minutes.",
+  "url": "https://deplane.me/flightaware/",
+  "steps": [
+    {
+      "title": "Create a FlightAware account",
+      "text": "Free. Sign up with an email and password, then confirm the email they send.",
+      "image": "https://deplane.me/flightaware/1-account.png",
+      "imageAlt": "FlightAware's sign-up form",
+      "link": { "label": "Open sign-up", "href": "https://www.flightaware.com/account/join/" }
+    },
+    {
+      "title": "Choose AeroAPI Personal",
+      "text": "In the AeroAPI portal, pick the Personal tier. It asks for a card; Deplane keeps you under the spend caps you set in its Settings.",
+      "image": "https://deplane.me/flightaware/2-personal.png",
+      "imageAlt": "AeroAPI's tier picker, with Personal selected",
+      "link": {
+        "label": "Open AeroAPI Personal",
+        "href": "https://www.flightaware.com/aeroapi/signup/personal"
+      }
+    },
+    {
+      "title": "Create an API key",
+      "text": "In the portal, open API Keys and choose Create key. Name it “Deplane Server”.",
+      "image": "https://deplane.me/flightaware/3-api-key.png",
+      "imageAlt": "AeroAPI's API Keys page, with Create key",
+      "link": {
+        "label": "Open API Keys",
+        "href": "https://www.flightaware.com/aeroapi/portal/keys"
+      }
+    },
+    {
+      "title": "Copy the key into Deplane",
+      "text": "FlightAware shows the key in full only once. Copy it, then paste it into Deplane's Settings › FlightAware and save.",
+      "image": "https://deplane.me/flightaware/4-copy-key.png",
+      "imageAlt": "The new key, with its Copy button",
+      "link": {
+        "label": "AeroAPI pricing",
+        "href": "https://www.flightaware.com/commercial/aeroapi/"
+      }
+    }
+  ],
+  "notes": [
+    "AeroAPI charges per call. Tracking one flight usually comes to a few tens of cents.",
+    "Set monthly, daily and hourly caps in Deplane's Settings; the server stops calling FlightAware once one is reached.",
+    "Without a key, Deplane shows made-up Preview flights, free."
+  ]
+}

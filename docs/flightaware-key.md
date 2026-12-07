@@ -1,0 +1,52 @@
+# Getting a FlightAware key
+
+Real flight data comes from FlightAware's AeroAPI, on a key of your own that
+FlightAware bills. Without one the server runs on Preview's made-up flights.
+
+**How to get one: [deplane.me/flightaware](https://deplane.me/flightaware/).**
+It's a few steps on FlightAware's site, about 10 minutes, with screenshots.
+The web UI (Settings › FlightAware, or the Overview's setup steps) and the
+Mac app's Settings show the same guide while there's no key, read from that
+page's `guide.json` (https://deplane.me/flightaware/guide.json), so the steps
+are kept in one place, the website, and change without a new release. With
+no connection to the website, they show a link to the page instead.
+
+Once you have the key, paste it into the web UI's Settings › FlightAware, or
+the Mac app's Settings. The server tests the key as it saves it, then keeps
+to the caps you set: $5 a month, $2 a day and $0.50 an hour unless you change
+them. A typical flight costs about $0.25 to follow from booking to the gate
+(docs/server.md, "What it costs"). FlightAware's prices are on [its pricing
+page](https://www.flightaware.com/aeroapi/portal/#pricing).
+
+For automated installs the key can come from the environment instead
+(docs/configuration.md).
+
+## The guide's format
+
+`guide.json` is version 1:
+
+```json
+{
+  "version": 1,
+  "title": "…",
+  "summary": "…",
+  "url": "https://deplane.me/flightaware/",
+  "steps": [
+    {
+      "title": "…",
+      "text": "…",
+      "image": "https://… (absolute)",
+      "imageAlt": "…",
+      "link": { "label": "…", "href": "https://…" }
+    }
+  ],
+  "notes": ["…"]
+}
+```
+
+An app shows only a version it knows; anything else, or no answer, and it
+falls back to the link. A change that an app reading version 1 couldn't show
+is version 2. The web UI's reader is `frontend/src/components/setup/guide.ts`
+(the page's Content-Security-Policy allows https://deplane.me for it:
+`backend/src/app.setup.ts`), the Mac app's
+`platforms/macos/App/Models/KeyGuide.swift`.

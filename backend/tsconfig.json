@@ -1,0 +1,26 @@
+// The backend's compiler options: Node's ES modules, Nest's decorators (with
+// their metadata, which its dependency injection reads), and strict.
+{
+  "compilerOptions": {
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "resolvePackageJsonExports": true,
+    "esModuleInterop": true,
+    "isolatedModules": true,
+    "declaration": true,
+    "removeComments": true,
+    "emitDecoratorMetadata": true,
+    "experimentalDecorators": true,
+    "allowSyntheticDefaultImports": true,
+    "target": "ES2023",
+    "sourceMap": true,
+    "incremental": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "strictPropertyInitialization": false,
+    "types": ["vitest/globals", "node"],
+    "rewriteRelativeImportExtensions": true,
+    "outDir": "./dist"
+  },
+  "include": ["src", "test", "*.ts"]
+}

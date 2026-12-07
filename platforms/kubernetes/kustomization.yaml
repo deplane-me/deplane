@@ -1,0 +1,10 @@
+# Deplane on any Kubernetes cluster: the server, a Service, and a plain
+# Postgres with a volume of its own. Nothing here needs an operator or a CRD.
+# platforms/kubernetes/README.md has the commands.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: deplane
+resources:
+  - deployment.yaml
+  - service.yaml
+  - postgres.yaml

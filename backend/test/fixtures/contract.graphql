@@ -1,0 +1,222 @@
+# The schema CONTRACT.md promised the iPhone app (2026-11-27), as it was
+# written, copied here so test/schema.spec.ts can check the served schema
+# still has all of it: every type, field and argument with the same type.
+# The served schema may add to it (backend/schema.graphql), never take away.
+#
+# Added to CONTRACT.md since (no schema change: a header):
+#
+# Data sources (DATA-SOURCE-CONTRACT): header `X-Flights-Mode: preview` on
+# any GraphQL request answers from the backend's built-in Preview (its fake
+# provider) instead of the real provider. Absent or `live` is Live. The two
+# are separate data sources: flights saved in one never show in the other,
+# Preview never calls or bills the real provider, and `usage` in Preview
+# reports Preview's own (free) calls. Any other value is `BAD_INPUT`. The
+# same API key works for both.
+
+"An instant, ISO 8601 in UTC: 2026-11-28T03:10:00Z"
+scalar DateTime
+"A calendar date where the flight leaves: 2026-11-27"
+scalar LocalDate
+
+type Query {
+  "Saved flights that haven't finished, soonest first, and the log."
+  myFlights: MyFlights!
+  "One flight, saved or not. Null when there is no such flight."
+  flight(id: ID!): Flight
+  "A number's legs on a local departure date. `airline` is IATA or ICAO as typed (UA, UAL); a marketing (codeshare) number finds the operated flight."
+  flightsByNumber(airline: String!, number: String!, on: LocalDate!): [Flight!]!
+  "Flights leaving an airport on a local date, to another or anywhere. Codes are IATA or ICAO."
+  flightsByRoute(origin: String!, destination: String, on: LocalDate!): [Flight!]!
+  "How airports are running and their weather now. An airport with nothing known is left out."
+  airportConditions(codes: [String!]!): [AirportConditions!]!
+  "This month's provider spend against the cap."
+  usage: Usage!
+}
+
+type Mutation {
+  "Saves a flight (from a search result's id) and starts tracking it. Saving twice is fine."
+  addFlight(id: ID!): Flight!
+  "Takes a flight off yours; tracking stops when nobody has it. True if it was saved."
+  removeFlight(id: ID!): Boolean!
+}
+
+type MyFlights {
+  "Not finished yet (or finished within the last 24 hours), by scheduled departure."
+  flights: [Flight!]!
+  "Finished flights, newest first."
+  past: [Flight!]!
+  notices: [Notice!]!
+}
+
+enum FlightPhase {
+  SCHEDULED
+  DEPARTED
+  EN_ROUTE
+  LANDED
+  ARRIVED
+  CANCELLED
+  DIVERTED
+}
+
+type Flight {
+  id: ID!
+  "The operating airline."
+  airline: Airline!
+  "Just the digits and suffix: 60."
+  number: String!
+  localDepartureDate: LocalDate!
+  origin: Airport!
+  "Where it was going. On a diversion this stays the planned one."
+  destination: Airport!
+  "Where it went or is going instead, when diverted."
+  divertedTo: Airport
+  phase: FlightPhase!
+  "The same flight sold under other numbers: UA 7201."
+  codeshares: [String!]!
+  distanceMiles: Int
+  aircraft: Aircraft
+  departure: Departure!
+  arrival: Arrival!
+  "0...1 while it's in the air; null otherwise."
+  progress: Float
+  "Where it is, while in the air. Costs a provider call when stale, so ask for it only on a flight's page."
+  position: Position
+  "The flight the same aircraft flies in on, while this one hasn't left."
+  inbound: Flight
+  "The aircraft's legs before `inbound`, most recent first. Empty when unknown."
+  earlierLegs: [Flight!]!
+  "This number's record on this route from what the backend has stored. Null until it has stored any."
+  history: History
+  "What changed, newest first: gates, times, cancellations."
+  changes: [Change!]!
+  saved: Boolean!
+  "When the provider was last asked about this flight."
+  observedAt: DateTime
+  "provider name: aeroapi, fake."
+  source: String!
+}
+
+type Airline {
+  "ICAO, the key: UAL."
+  icao: String!
+  "IATA, as printed on tickets; not unique across airlines: UA."
+  iata: String
+  name: String!
+  callsign: String
+  alliance: String
+  phone: String
+  website: String
+}
+
+type Airport {
+  "ICAO, the key: KSFO."
+  icao: String!
+  "IATA: SFO. Null for the few airports without one."
+  iata: String
+  name: String!
+  city: String
+  "ISO 3166-1 alpha-2."
+  countryCode: String
+  "IANA zone: America/Los_Angeles."
+  timeZone: String!
+  latitude: Float!
+  longitude: Float!
+}
+
+type Aircraft {
+  "Boeing 787-9."
+  type: String
+  "ICAO type: B789."
+  typeCode: String
+  "The tail: N37502."
+  registration: String
+}
+
+"Out is leaving the gate, off is wheels up. Estimates are null until the provider gives one."
+type Departure {
+  terminal: String
+  gate: String
+  "The gate before the last change, and when the backend saw it change."
+  gateWas: String
+  gateChangedAt: DateTime
+  scheduledOut: DateTime
+  estimatedOut: DateTime
+  actualOut: DateTime
+  scheduledOff: DateTime
+  estimatedOff: DateTime
+  actualOff: DateTime
+}
+
+"On is wheels down, in is at the gate."
+type Arrival {
+  terminal: String
+  gate: String
+  baggage: String
+  scheduledOn: DateTime
+  estimatedOn: DateTime
+  actualOn: DateTime
+  scheduledIn: DateTime
+  estimatedIn: DateTime
+  actualIn: DateTime
+}
+
+type Position {
+  at: DateTime!
+  latitude: Float!
+  longitude: Float!
+  altitudeFeet: Int
+  groundSpeedMph: Int
+  "Degrees from north."
+  heading: Float
+}
+
+type History {
+  "Minutes late at the gate per stored day, oldest first; null was cancelled. At most 60."
+  delays: [Int]!
+  "The usual gate-to-gate minutes over those flights."
+  usualMinutes: Int
+  diverted: Int!
+}
+
+type Change {
+  at: DateTime!
+  "departure.gate, arrival.estimatedIn, phase ..."
+  field: String!
+  old: String
+  new: String
+  "A plain sentence: Gate changed from G98 to G94."
+  text: String!
+}
+
+enum Operations {
+  NORMAL
+  MINOR
+  MAJOR
+}
+
+type AirportConditions {
+  airport: Airport!
+  operations: Operations
+  temperatureF: Int
+  "low cloud"
+  sky: String
+  "The raw report (METAR) it came from."
+  raw: String
+  observedAt: DateTime
+}
+
+"An airport-wide notice (the provider's delay information)."
+type Notice {
+  airport: Airport!
+  text: String!
+}
+
+type Usage {
+  "YYYY-MM"
+  month: String!
+  spentUsd: Float!
+  capUsd: Float!
+  calls: Int!
+  "True when the cap is reached and only stored data is served."
+  exhausted: Boolean!
+}

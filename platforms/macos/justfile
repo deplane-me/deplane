@@ -1,0 +1,122 @@
+# Deplane Server (the Mac menu-bar app). Builds and tests need Xcode, on a
+# Mac (README.md, "Build and run").
+
+export DEVELOPER_DIR := env_var_or_default("DEVELOPER_DIR", "/Applications/Xcode.app/Contents/Developer")
+export PATH := "/opt/homebrew/bin:" + env_var("PATH")
+
+# Warnings fail the command-line build (every recipe here), not Xcode's.
+strict := "DEPLANE_STRICT=YES"
+
+xcb := "xcodebuild -project DeplaneServer.xcodeproj -scheme DeplaneServer -derivedDataPath build/xcode -destination platform=macOS,arch=arm64 -quiet"
+
+app := "build/xcode/Build/Products/Debug/Deplane Server.app"
+
+default:
+    @just --list
+
+# Install the tools (macOS)
+setup:
+    brew install xcodegen just
+
+# Generate DeplaneServer.xcodeproj from project.yml
+generate:
+    xcodegen generate --quiet
+
+# Open the project in Xcode
+open: generate
+    open DeplaneServer.xcodeproj
+
+# The backend, Node and node_modules into build/backend (needs Node 24; it
+# can be built on Linux too and copied over)
+bundle:
+    scripts/bundle-backend.sh
+
+# Build the app (with build/backend inside it, if it's there)
+build: generate
+    {{xcb}} build {{strict}}
+    @du -sh "{{app}}"
+
+# Unit tests (XCTest), warnings as errors: each failure, and the count
+test: generate
+    #!/usr/bin/env bash
+    set -euo pipefail
+    xcodebuild -project DeplaneServer.xcodeproj -scheme DeplaneServer -derivedDataPath build/xcode \
+        -destination platform=macOS,arch=arm64 test {{strict}} 2>&1 \
+        | grep -E "^/.*: error:|^Test Case .* failed|error: -\[|Executed .* tests|TEST (SUCCEEDED|FAILED)" | tail -n 30
+
+# Formatting and style (swift-format, Xcode's own: `.swift-format`), as deplane-ios
+lint:
+    xcrun swift-format lint --strict --recursive --parallel App Tests
+
+# Reformat every Swift file
+fmt:
+    xcrun swift-format format --in-place --recursive --parallel App Tests
+
+# Everything: lint, then the tests
+check: lint test
+
+# Build and launch the app (quits a running one first)
+run: build
+    -osascript -e 'quit app "Deplane Server"' 2>/dev/null
+    open "{{app}}"
+
+# Quit the app (it stops the backend and waits for it)
+quit:
+    -osascript -e 'quit app "Deplane Server"'
+
+# Developer ID-sign the app, have Apple notarise it, and staple it into dist/DeplaneServer.zip
+notarize:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # Over SSH the login keychain is locked, so sign in the desktop session.
+    if security show-keychain-info ~/Library/Keychains/login.keychain-db >/dev/null 2>&1; then
+        just _notarize
+    else
+        scripts/desktop.sh _notarize
+    fi
+
+_notarize:
+    scripts/notarize.sh "$PWD/dist/DeplaneServer.zip"
+
+# Notarise the app and make a release's DMG, zip and signed appcast (README.md, "Releasing")
+publish:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if security show-keychain-info ~/Library/Keychains/login.keychain-db >/dev/null 2>&1; then
+        just _publish
+    else
+        scripts/desktop.sh _publish
+    fi
+
+_publish:
+    scripts/publish.sh
+
+# Make the update-signing key once (login keychain) and print its public half
+sparkle-key:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if security show-keychain-info ~/Library/Keychains/login.keychain-db >/dev/null 2>&1; then
+        just _sparkle-key
+    else
+        scripts/desktop.sh _sparkle-key
+    fi
+
+_sparkle-key:
+    scripts/sparkle.sh key
+
+# Sign with Developer ID without uploading (dist/DeplaneServer-signed.zip), to check the signatures
+sign-local:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if security show-keychain-info ~/Library/Keychains/login.keychain-db >/dev/null 2>&1; then
+        just _sign-local
+    else
+        scripts/desktop.sh _sign-local
+    fi
+
+_sign-local:
+    scripts/notarize.sh --local "$PWD/dist/DeplaneServer-signed.zip"
+
+# The backend's log
+logs:
+    tail -n 50 ~/Library/Logs/Deplane/backend.log

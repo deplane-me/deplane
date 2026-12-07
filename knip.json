@@ -1,0 +1,17 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": ["{test,template}/**/*.spec.ts"],
+      "ignore": ["platforms/macos/scripts/dmg-background.mjs"],
+      "ignoreDependencies": ["@secretlint/secretlint-rule-preset-recommend"]
+    },
+    "backend": {
+      "ignore": ["test/fixtures/**"]
+    },
+    "frontend": {
+      "ignoreDependencies": ["@graphql-codegen/client-preset", "@graphql-typed-document-node/core"],
+      "ignore": ["src/routeTree.gen.ts", "src/gql/**", "src/components/ui/**"]
+    }
+  }
+}
