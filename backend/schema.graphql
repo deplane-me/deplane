@@ -997,6 +997,16 @@ type ServerInfo {
   Added: whether a newer release of the server is out, from GitHub’s list of releases, which the server asks every hour (UPDATE_CHECK=off: never). Informs only: the server never updates itself.
   """
   updates: ServerUpdates!
+
+  """
+  Added: how reliably this server has been up, the last 30 days, from its own heartbeat (every minute it runs, it notes so). Null with no database. A server without the field doesn’t record its uptime.
+  """
+  uptime(
+    """
+    The IANA zone whose days to count in, as the app shows them: America/New_York. UTC by default.
+    """
+    timeZone: String! = "UTC"
+  ): ServerUptime
 }
 
 """
@@ -1367,6 +1377,77 @@ type UsageRefusal {
 
   """The latest."""
   lastAt: DateTime!
+}
+
+"""Added: a day of the server’s uptime, in the zone asked for."""
+type UptimeDay {
+  """The local date, YYYY-MM-DD, in the summary’s timeZone."""
+  date: String!
+
+  """
+  Minutes the server noted it was running (a heartbeat). Today’s so far; 0 before recordingSince.
+  """
+  upMinutes: Int!
+
+  """
+  Minutes with no heartbeat between two it noted: it was down (off, crashed, or its database away). 0 before recordingSince.
+  """
+  downMinutes: Int!
+}
+
+"""
+Added: a time the server was down: a minute or more with no heartbeat, between two minutes it noted. A restart back within the minute isn’t one.
+"""
+type UptimeDowntime {
+  """The first minute with no heartbeat."""
+  from: DateTime!
+
+  """When it was back: the first minute it noted again."""
+  to: DateTime!
+
+  """Whole minutes down, from `from` to `to`."""
+  minutes: Int!
+}
+
+"""
+Added: the server’s uptime over the last 30 days, today among them, from its own heartbeat: every minute it runs it notes so, whether or not anyone is looking. The server’s own record, kept on it.
+"""
+type ServerUptime {
+  """
+  The IANA zone the days are in (the timeZone asked for; UTC by default).
+  """
+  timeZone: String!
+
+  """When the server came up this time."""
+  since: DateTime!
+
+  """
+  The first minute it has a record of. A server newer than 30 days (or one updated to a version that records uptime) has days before it with nothing recorded, neither up nor down.
+  """
+  recordingSince: DateTime!
+
+  """
+  Up minutes over up and down minutes in the 30 days, 0 to 100, unrounded; null with nothing recorded.
+  """
+  percent: Float
+
+  """Up minutes in the 30 days."""
+  upMinutes: Int!
+
+  """Down minutes in the 30 days."""
+  downMinutes: Int!
+
+  """How many times it was down in the 30 days (downtimes’ count)."""
+  downtimeCount: Int!
+
+  """The 30 days, oldest first, today last."""
+  days: [UptimeDay!]!
+
+  """The times it was down in the 30 days, newest first."""
+  downtimes(
+    """At most this many, 1 to 100."""
+    limit: Int! = 20
+  ): [UptimeDowntime!]!
 }
 
 """An instant, ISO 8601 in UTC: 2026-11-28T03:10:00Z"""

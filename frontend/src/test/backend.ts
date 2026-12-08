@@ -119,6 +119,7 @@ export function backend() {
           serverInfo: {
             platform: 'docker',
             release: '0.1.0',
+            uptime: { percent: 99.9648, recordingSince: '2026-10-01T00:00:00Z' },
             updates: { status: 'UP_TO_DATE', latest: null, problem: null },
           },
         }),

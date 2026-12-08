@@ -2,6 +2,7 @@ import { queryOptions } from '@tanstack/react-query';
 
 import { graphql } from '@/gql';
 import type { TestFlightAwareKeyMutation } from '@/gql/graphql.ts';
+import { uptimeText } from '@/model/uptime.ts';
 
 import { request } from './graphql.ts';
 import { queryKey } from './keys.ts';
@@ -116,6 +117,10 @@ const DETAILS = graphql(`
     serverInfo {
       platform
       release
+      uptime {
+        percent
+        recordingSince
+      }
       updates {
         status
         latest {
@@ -179,6 +184,7 @@ export const serverDetails = () =>
     queryKey: queryKey('server', 'live', 'details'),
     queryFn: async ({ signal }) => {
       const { server, serverInfo } = await request(DETAILS, { signal });
-      return { ...server, ...serverInfo };
+      // "99.97% · 30 days" (model/uptime.ts), worked out as it's read.
+      return { ...server, ...serverInfo, uptimeLine: uptimeText(serverInfo.uptime, new Date()) };
     },
   });

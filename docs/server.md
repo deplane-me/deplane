@@ -408,6 +408,38 @@ data (polls, provider calls with their answers, ingests, pushes) go after
 `FLIGHTAWARE_RETENTION_DAYS` (25), with FlightAware's other raw data
 ("FlightAware data", below).
 
+## Uptime
+
+The server keeps its own record of when it was up, so the app can say how
+reliable it's been (`serverInfo { uptime }`, docs/api.md) whether or not a
+phone was looking. Every minute it runs, it notes so (a heartbeat, as it
+starts and then each minute: `backend/src/uptime/`). Minutes in a row are a
+run, one row in `uptime_runs` (when it started, its latest minute), so the
+table grows by a row per outage, not per minute. When the server starts again
+after a minute or more with no heartbeat, the minutes between are down: the
+machine was off, the process crashed or was stopped, or the database was away
+(a heartbeat it can't write is a minute it couldn't have answered either).
+
+- A restart that's back within the minute (a rolling deploy, a quick crash and
+  start) misses no minute and isn't down. One that keeps the server away for
+  a whole minute or more counts every minute it missed, honestly: a two-minute
+  upgrade is two minutes down. Between them, they never put more than a sliver
+  on a 30-day percent.
+- With several replicas, any one running is the server up, and a minute is
+  noted once.
+- Only the server notes it: the CLI's commands (`cli pair`, `cli flightaware`)
+  never do, so a command run while the server's down doesn't hide the outage.
+- Runs that ended over 40 days ago go (the summary covers 30), but the latest
+  of them stays, so an outage that began before then still shows.
+- It's the server's own data, nothing of FlightAware's or anyone's flights,
+  and it stays on the server: it's only ever read through the API, like the
+  rest of `serverInfo`, by the owner, members, and on a Preview Server anyone
+  (the demo reports its own real uptime). Nothing is sent anywhere.
+
+A server updated to a version that records uptime starts its record then
+(`recordingSince`): the days before are empty, not up. Settings › Server in
+the web UI shows the last 30 days as one line ("Uptime 99.97% · 30 days").
+
 ## FlightAware data
 
 The server is yours and so is the AeroAPI key, so you're FlightAware's

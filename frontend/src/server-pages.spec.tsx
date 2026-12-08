@@ -96,6 +96,7 @@ function server() {
         serverInfo: {
           platform: 'kubernetes',
           release: '0.1.1-dev',
+          uptime: { percent: 99.9648, recordingSince: '2026-10-01T00:00:00Z' },
           updates: {
             status: 'AHEAD',
             latest: {
@@ -231,6 +232,8 @@ describe('the server’s pages', () => {
       'https://github.com/deplane-me/deplane/commit/abc1234',
     );
     expect(screen.getByText('Ahead of latest release')).toBeInTheDocument();
+    // Its own uptime record, never rounded up.
+    expect(screen.getByText('99.96% · 30 days')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Latest release, 0.1.0' })).toHaveAttribute(
       'href',
       'https://github.com/deplane-me/deplane/releases/tag/v0.1.0',

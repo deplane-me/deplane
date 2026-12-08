@@ -304,6 +304,20 @@ job keys fit a poll re-planned at every poll.
   needs nothing: they ignore the `graphile_worker` schema, which can stay
   (`drop schema graphile_worker cascade` to tidy it), and a later deploy of
   jobs again gives every row its job at startup.
+- **Not a job: the uptime heartbeat** (`backend/src/uptime/`, docs/server.md
+  "Uptime"). It's a timer in every process, `POLLER` or not, a few seconds
+  into each minute, and once as the app starts: it says the process is
+  running, so it can't wait behind a queue a busy or stuck worker holds. Each
+  is one short transaction: the latest row of `uptime_runs` locked `FOR
+  UPDATE`, then its `last_beat` moved on a minute, or (a minute or more
+  missed) a new run inserted `ON CONFLICT DO NOTHING`, so pods beating
+  together note a minute once and start one run. The rules are plain
+  functions (`uptime.ts`: a heartbeat's effect, the gaps, the 30 days in any
+  zone, retention), and the summary is worked out on each ask from the few
+  rows: runs and gaps are intervals, so the days fall wherever the zone asked
+  for puts midnight, a quarter-hour zone included. Tests beat by hand on
+  their clock (`UptimeService.beat`), and `backend/test/uptime.e2e-spec.ts`
+  restarts the app over a gap.
 
 ## Pushes
 

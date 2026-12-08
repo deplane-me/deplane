@@ -64,7 +64,7 @@ export function ServerGroup() {
   return (
     <SettingsGroup
       title="Server"
-      footer="The server asks GitHub for its latest release every hour, and only says when one is out: updates come from your deploy, never from here."
+      footer="Uptime is the last 30 days, from the server’s own note of every minute it runs. The server asks GitHub for its latest release every hour, and only says when one is out: updates come from your deploy, never from here."
     >
       <KeyValueRow label="Running as" mono>
         {valueOrDash(data?.runningAs)}
@@ -73,6 +73,9 @@ export function ServerGroup() {
         {valueOrDash(data?.database)}
       </KeyValueRow>
       <VersionRow release={data?.release} build={data?.image} />
+      <KeyValueRow label="Uptime" mono>
+        {valueOrDash(data?.uptimeLine)}
+      </KeyValueRow>
       <UpdatesRows updates={data?.updates} platform={data?.platform} />
     </SettingsGroup>
   );
