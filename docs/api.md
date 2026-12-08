@@ -52,6 +52,26 @@ replica. The Deplane Server Mac app keeps its window current with it, and
 the iPhone app its saved copy of `myFlights` (docs/EVENTS-CONTRACT.md: the
 topics it acts on, over HTTPS and Iroh, and the silent refresh push).
 
+## Searching
+
+Two queries find flights to add; neither saves anything, and the same search
+again within 6 hours is answered from the cache (docs/server.md).
+
+- `flightsByNumber(airline, number, on)`: a number's legs on its local
+  departure date.
+- `flightsByRoute(origin, destination, on)`: the flights from one airport to
+  another on the origin's local date. Always send `destination`. FlightAware
+  lists a day's departures 15 to a page, and a route is asked for 2 pages (30
+  flights), enough for nearly every pair of airports. `destination` is still
+  optional in the schema only because the iPhone app 1.0.0 offers
+  "anywhere" and leaves it out; it will be required in a future API version
+  (docs/api-versioning.md, "Deprecated, still answered"). Left out, the
+  answer is the origin's first 45 flights of the day (3 pages) and no more:
+  at a busy airport (Atlanta has about 1,000 departures a day) that's the
+  first hour or two, with nothing to say the rest are missing. The web UI
+  and the Mac app have no route search; the iPhone app asks for both
+  airports from the build after 1.0.0.
+
 ## Data sources: Live and Preview
 
 The app picks a data source for its flights: Live (real flights, billed) or

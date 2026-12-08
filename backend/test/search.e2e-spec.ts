@@ -155,7 +155,9 @@ describe('auth and search (e2e, fake provider)', () => {
     expect(await t.calls()).toBe(2);
   });
 
-  it('lists an airport’s departures to anywhere', async () => {
+  // Deprecated (docs/api-versioning.md): the iPhone app 1.0.0 still leaves
+  // the destination out, so it's answered until that app is gone.
+  it('still lists an airport’s departures with no destination, for older apps', async () => {
     const { data } = await t.gql<{ flightsByRoute: Flight[] }>(
       `{ flightsByRoute(origin: "KEWR", on: "2026-11-27") { id } }`,
     );

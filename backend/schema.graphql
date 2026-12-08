@@ -1390,9 +1390,17 @@ type Query {
   flightsByNumber(airline: String!, number: String!, on: LocalDate!): [Flight!]!
 
   """
-  Flights leaving an airport on a local date, to another or anywhere. Codes are IATA or ICAO.
+  Flights from one airport to another on the origin’s local date. Codes are IATA or ICAO. Always send `destination`: it will be required in a future API version. Without it (an older app’s “anywhere”) the answer is only the first 45 flights of the day from `origin`, not all of them.
   """
-  flightsByRoute(origin: String!, destination: String, on: LocalDate!): [Flight!]!
+  flightsByRoute(
+    origin: String!
+
+    """
+    Where the flights go. Optional only so older apps that leave it out still work; to be required in a future API version. Left out, the answer is capped at the first 45 flights of the day.
+    """
+    destination: String
+    on: LocalDate!
+  ): [Flight!]!
 
   """
   How airports are running (their delays), as the saved flights’ polls last stored them (within 3 hours). An airport with nothing recent is left out. Asks the provider nothing. Empty while the server has airports’ conditions switched off, as it ships.

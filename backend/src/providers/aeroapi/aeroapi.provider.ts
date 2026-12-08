@@ -187,6 +187,10 @@ export class AeroApiProvider implements FlightProvider {
         ...(route.destinationIcao === null ? {} : { destination: route.destinationIcao }),
         include_codeshares: false,
       },
+      // 15 a page: 30 covers nearly every pair of airports in a day. An
+      // airport alone stops at its first 45, far short of a busy one's day
+      // (Atlanta's ~1,000): the API asks for a destination (docs/api.md,
+      // "Searching"), and only older apps leave it out.
       route.destinationIcao === null ? 3 : 2,
       context,
     );

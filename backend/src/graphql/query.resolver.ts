@@ -56,11 +56,17 @@ export class QueryResolver {
 
   @Query(() => [Flight], {
     description:
-      'Flights leaving an airport on a local date, to another or anywhere. Codes are IATA or ICAO.',
+      'Flights from one airport to another on the origin’s local date. Codes are IATA or ICAO. Always send `destination`: it will be required in a future API version. Without it (an older app’s “anywhere”) the answer is only the first 45 flights of the day from `origin`, not all of them.',
   })
   flightsByRoute(
     @Args('origin') origin: string,
-    @Args('destination', { type: () => String, nullable: true }) destination: string | null,
+    @Args('destination', {
+      type: () => String,
+      nullable: true,
+      description:
+        'Where the flights go. Optional only so older apps that leave it out still work; to be required in a future API version. Left out, the answer is capped at the first 45 flights of the day.',
+    })
+    destination: string | null,
     @Args('on', { type: () => LocalDate }) on: string,
     @Context() context: GraphqlContext,
   ) {
