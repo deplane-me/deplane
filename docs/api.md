@@ -32,6 +32,23 @@ rate-limited before any answer, with `problem` saying why). An app treats a
 status it doesn't know as `UNKNOWN`. It informs only: the server never
 updates itself (docs/server.md, "Upgrading").
 
+How reliably the server has been up, the last 30 days, from its own
+heartbeat (docs/server.md, "Uptime"): `serverInfo { uptime(timeZone:
+"America/New_York") { since recordingSince percent upMinutes downMinutes
+downtimeCount days { date upMinutes downMinutes } downtimes(limit: 20) { from
+to minutes } } }`. The days are the 30 local days to today in `timeZone`
+(an IANA zone, UTC by default; anything else is `BAD_INPUT`), oldest first, so
+an app asks in the phone's own zone and its columns and dates agree with the
+times it shows; today is so far. `percent` is up minutes over up and down
+ones, unrounded (round it down to show it, so a short outage never reads as
+100%); `null` with nothing recorded. `since` is when the server came up this
+time, `recordingSince` the first minute it has a record of: days before it are
+0 and 0, nothing recorded, not up. `downtimes` are newest first, each whole
+(an outage that began before the 30 days keeps its `from`), and
+`downtimeCount` counts them. `uptime` is `null` on a server with no database;
+a server without the field doesn't record its uptime. Owners, members and a
+Preview Server's callers can all read it, like the rest of `serverInfo`.
+
 Pushes: the app registers its device and Live Activities with
 `registerDevice` and `registerLiveActivity`, giving a server that pushes
 through a relay the relay's handles rather than its device tokens.
