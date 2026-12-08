@@ -3,6 +3,7 @@ import { days, hours, minutes } from '../time.js';
 import {
   at,
   changing,
+  CONDITIONS_ON,
   landingSooner,
   moved,
   neverAtGate,
@@ -27,13 +28,19 @@ const plan = (now: number, lastPolledAt: number | null = null) =>
     lastPolledAt: lastPolledAt === null ? null : at(lastPolledAt),
   });
 
-/** The airports a poll of an on-time 3 h flight at `now` fetches, polled last at `last`. */
-const due = (now: number, last: number | null) =>
-  conditionsDue({
-    ...onTime(scheduled(hours(3)))(at(now)),
-    now: at(now),
-    lastPolledAt: last === null ? null : at(last),
-  });
+/**
+ * The airports a poll of an on-time 3 h flight at `now` fetches, polled last
+ * at `last`, with conditions switched on (or on `schedule`).
+ */
+const due = (now: number, last: number | null, schedule = CONDITIONS_ON) =>
+  conditionsDue(
+    {
+      ...onTime(scheduled(hours(3)))(at(now)),
+      now: at(now),
+      lastPolledAt: last === null ? null : at(last),
+    },
+    schedule,
+  );
 
 describe('nextPoll', () => {
   it('waits for live data far out, checking the timetable 30 and 7 days before', () => {
@@ -248,6 +255,13 @@ describe('conditionsDue', () => {
   it('every band passed since the last poll, for a flight saved late', () => {
     expect(due(-hours(2), null)).toEqual(['origin', 'destination']);
     expect(due(-days(3), null)).toEqual([]);
+  });
+
+  it('none at all as shipped: conditions are switched off', () => {
+    expect(SHIPPED_SCHEDULE.conditions.enabled).toBe(false);
+    expect(due(-hours(6), -hours(47), SHIPPED_SCHEDULE)).toEqual([]);
+    expect(due(-hours(2), null, SHIPPED_SCHEDULE)).toEqual([]);
+    expect(due(hours(2) + minutes(7), minutes(15), SHIPPED_SCHEDULE)).toEqual([]);
   });
 });
 

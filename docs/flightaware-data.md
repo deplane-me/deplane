@@ -87,7 +87,8 @@ A server asks AeroAPI for:
 - **A flight a user saves**, then polls of it at intervals that tighten
   around departure and arrival, until it arrives (docs/server.md, "What it
   costs", has the schedule). Near departure it also fetches the flight
-  bringing the aircraft in, and the two airports' delays.
+  bringing the aircraft in. The two airports' delays are fetched too only
+  when airports' conditions are switched on; they ship off.
 - **An airport or airline** a flight names that the bundled reference data
   doesn't have (`/airports/{id}`, `/operators/{id}`).
 

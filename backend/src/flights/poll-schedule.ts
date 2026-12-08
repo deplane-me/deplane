@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { AIRPORT_CONDITIONS_ENABLED } from './airport-conditions.js';
+
 // When a saved flight is polled, and what else a poll fetches, as one table:
 // the only place the intervals live, so they can be tuned from what the
 // audit trail shows without touching the code that reads them (polling.ts
@@ -157,6 +159,8 @@ const PollScheduleSchema = z
     belt: z.object({ after: Minutes, within: Minutes, until: Minutes }),
     diverted: Minutes,
     conditions: z.object({
+      /** Whether polls fetch them at all: off as shipped (airport-conditions.ts). */
+      enabled: z.boolean(),
       /** An airport fetched this recently (for another saved flight) isn't fetched again. */
       reuseWithin: Minutes,
       /** Older than this, stored conditions aren't "now": airportConditions leaves them out. */
@@ -182,7 +186,7 @@ export type PollSchedule = z.infer<typeof PollScheduleSchema>;
 const H = 60;
 
 const SHIPPED = {
-  version: '2026-12-03.1',
+  version: '2026-12-07.1',
   departure: {
     timetableBefore: [30 * 24 * H, 7 * 24 * H],
     liveFrom: 48 * H,
@@ -226,7 +230,12 @@ const SHIPPED = {
   taxiInStopAfter: 1 * H,
   belt: { after: 15, within: 1 * H, until: 2 * H },
   diverted: 10,
-  conditions: { reuseWithin: 30, maxAge: 3 * H, noticesFor: 2 * H },
+  conditions: {
+    enabled: AIRPORT_CONDITIONS_ENABLED,
+    reuseWithin: 30,
+    maxAge: 3 * H,
+    noticesFor: 2 * H,
+  },
   searchCacheFor: 6 * H,
 } satisfies z.input<typeof PollScheduleSchema>;
 

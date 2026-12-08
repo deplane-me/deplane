@@ -16,6 +16,9 @@ import type { FlightRecord } from './record.js';
  * and stored for the app to read: a page never fetches them. An airport
  * fetched lately for another saved flight is reused. Each call names the
  * leg, so the audit trail ties it to the poll that paid for it.
+ *
+ * Switched off as shipped (AIRPORT_CONDITIONS_ENABLED in airport-conditions.ts):
+ * then a poll fetches nothing here, and the API answers empty lists.
  */
 @Injectable()
 export class ConditionsFetcher {
@@ -34,6 +37,10 @@ export class ConditionsFetcher {
    * poll goes on whatever happens here.
    */
   async fetchDue(record: FlightRecord, now: Date, lastPolledAt: Date | null): Promise<void> {
+    if (!this.schedule.conditions.enabled) {
+      // Switched off (AIRPORT_CONDITIONS_ENABLED, airport-conditions.ts): no call, nothing stored.
+      return;
+    }
     const airports = conditionsDue(
       { phase: record.phase, times: record.times, now, lastPolledAt },
       this.schedule,

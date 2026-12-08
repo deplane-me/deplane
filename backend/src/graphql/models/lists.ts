@@ -27,7 +27,7 @@ export class MyFlights {
 
   @Field(() => [AirportConditions], {
     description:
-      'Added: how the airports of `flights` are running, as airportConditions answers for them: so a copy the app keeps has them too.',
+      'Added: how the airports of `flights` are running, as airportConditions answers for them: so a copy the app keeps has them too. Empty while the server has airports’ conditions switched off, as it ships.',
   })
   conditions: unknown[];
 

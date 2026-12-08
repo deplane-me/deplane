@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 
 import { Database } from '../src/core/database/index.js';
 import { minutes } from '../src/time.js';
-import { startApp, type TestApp } from './support/app.js';
+import { CONDITIONS_ON, startApp, type TestApp } from './support/app.js';
 import { addFlight, byNumber, errorsOf } from './support/queries.js';
 
 // A flight's page (position, history, airports), usage and errors, end to
@@ -57,7 +57,37 @@ describe('a flight’s page, usage and errors (e2e, fake provider)', () => {
     expect(data.first).toEqual({ history: null });
   });
 
+  it('fetches no airports’ conditions as shipped (switched off), and answers them empty', async () => {
+    await addFlight(t, 'UAL2118-KSFO-2026-11-27');
+    await addFlight(t, 'UAL2119-KSFO-2026-11-27');
+    t.clock.set('2026-11-27T21:00:00Z');
+    // The polls that would fetch both airports' delays with them on.
+    expect(await t.poll()).toBe(2);
+    const fetched = await t.app
+      .get(Database)
+      .db.execute<{ count: number }>(
+        sql`select count(*)::int as count from provider_calls where purpose = 'conditions'`,
+      );
+    expect(fetched.rows).toEqual([{ count: 0 }]);
+    const stored = await t.app
+      .get(Database)
+      .db.execute<{ count: number }>(sql`select count(*)::int as count from airport_conditions`);
+    expect(stored.rows).toEqual([{ count: 0 }]);
+    // Older apps still asking get empty lists, not an error.
+    const { data, errors } = await t.gql<{
+      airportConditions: unknown[];
+      myFlights: { conditions: unknown[]; notices: unknown[] };
+    }>(
+      '{ airportConditions(codes: ["SFO", "LAX"]) { operations } myFlights { conditions { operations } notices { text } } }',
+    );
+    expect(errors).toBeUndefined();
+    expect(data).toEqual({ airportConditions: [], myFlights: { conditions: [], notices: [] } });
+  });
+
   it('tells how airports are running from what the saved flights’ polls stored, asking nothing itself', async () => {
+    // Conditions ship switched off (AIRPORT_CONDITIONS_ENABLED): on here.
+    await t.close();
+    t = await startApp(undefined, CONDITIONS_ON);
     const conditions = () =>
       t.gql<{ airportConditions: unknown[] }>(
         '{ airportConditions(codes: ["SFO", "LAX", "ZZZZ"]) { airport { icao } operations temperatureF sky raw observedAt } }',

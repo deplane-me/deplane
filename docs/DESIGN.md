@@ -207,7 +207,11 @@ the row's time instead of polled. After a poll, `nextPoll`
 (`backend/src/flights/polling.ts`) plans the next from the phase and the
 times as that poll found them, read through the schedule table
 (`backend/src/flights/poll-schedule.ts`); docs/server.md has the table and what
-a flight costs. The same poll fetches its airports' conditions where a band
+a flight costs. Airports' conditions ship switched off
+(`AIRPORT_CONDITIONS_ENABLED` in `backend/src/flights/airport-conditions.ts`, the table's `conditions.enabled`): no screen of
+the iPhone app shows them since its #49, so polls don't pay for them, and the
+API answers them with empty lists for apps that still ask. Switched on, the
+same poll fetches its airports' conditions where a band
 of the table says (`backend/src/flights/conditions.service.ts`), reusing an
 airport fetched in the last 30 minutes for another flight; a refusal there
 never fails the poll. Conditions are an airport's delays alone, one $0.010

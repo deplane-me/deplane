@@ -241,8 +241,8 @@ function beforeDeparture(times: Times, now: Date, schedule: PollSchedule): PollP
 /**
  * Which airports' conditions this poll fetches: those of each band it is the
  * first poll in (its start passed since the poll before, `lastPolledAt`), by
- * the times as they are now. Only while the flight is still to leave (for
- * departure's bands) or in the air (for landing's).
+ * the times as they are now, while the flight is still to leave (departure's
+ * bands) or in the air (landing's). None while `conditions.enabled` is off.
  */
 export function conditionsDue(
   input: PollInput,
@@ -256,7 +256,7 @@ export function conditionsDue(
         ? [landingOf(times), schedule.enRoute.bands]
         : [null, []];
   const due = new Set<Airport>();
-  if (mark !== null) {
+  if (mark !== null && schedule.conditions.enabled) {
     for (const band of bands) {
       const start = new Date(mark.getTime() - minutes(band.from));
       const crossed = start <= now && (lastPolledAt === null || lastPolledAt < start);

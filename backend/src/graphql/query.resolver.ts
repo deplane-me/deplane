@@ -69,7 +69,7 @@ export class QueryResolver {
 
   @Query(() => [AirportConditions], {
     description:
-      'How airports are running (their delays), as the saved flights’ polls last stored them (within 3 hours). An airport with nothing recent is left out. Asks the provider nothing.',
+      'How airports are running (their delays), as the saved flights’ polls last stored them (within 3 hours). An airport with nothing recent is left out. Asks the provider nothing. Empty while the server has airports’ conditions switched off, as it ships.',
   })
   airportConditions(
     @Args('codes', { type: () => [String] }) codes: string[],

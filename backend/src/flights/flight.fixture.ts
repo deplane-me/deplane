@@ -2,11 +2,19 @@ import { emptyTimes, type Times } from '../providers/observation.js';
 import { minutes } from '../time.js';
 import { phaseOf } from './phase.js';
 import { type Life, type Observed, onTime } from './poll-life.js';
-import type { PollSchedule } from './poll-schedule.js';
+import { type PollSchedule, scheduleFrom } from './poll-schedule.js';
 import { nextPoll } from './polling.js';
 
 // Made-up flights for the polling specs (polling.spec.ts, poll-life.spec.ts):
 // one leaving at T, on time or with its times moving as the poller would see.
+
+/**
+ * The shipped table with airports' conditions switched on (they ship off:
+ * AIRPORT_CONDITIONS_ENABLED), so the code that fetches them stays tested.
+ */
+export const CONDITIONS_ON: PollSchedule = scheduleFrom(
+  JSON.stringify({ version: 'conditions-on', conditions: { enabled: true } }),
+);
 
 const T = new Date('2026-12-12T16:30:00Z').getTime();
 export const at = (offset: number) => new Date(T + offset);

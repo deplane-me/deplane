@@ -543,7 +543,7 @@ a page of up to 15 records; its prices are in
 | `/flights/{ident}`                    | $0.005         | a number's legs near the day, polling, a tail's day   |
 | `/flights/{id}/position`              | $0.010         | nothing now (the app estimates it from the times)     |
 | `/schedules/{date_start}/{date_end}`  | $0.020         | far-out flights, routes, codeshares                   |
-| `/airports/{id}/delays`               | $0.010         | how an airport is running, in a saved flight's poll   |
+| `/airports/{id}/delays`               | $0.010         | nothing as shipped (airports' conditions, below, off) |
 | `/airports/{id}/weather/observations` | $0.002         | nothing since 2026-11-29 (priced for the audit trail) |
 | `/operators/{id}`, `/airports/{id}`   | $0.015         | an airline or airport the seed lacks, once            |
 | `/account/usage`                      | free           | testing a key (`testFlightAwareKey`, below)           |
@@ -572,7 +572,9 @@ Only saved flights are polled, by one plain function of the phase and the
 best times known at that poll (estimated over scheduled, worked out again at
 every poll, so a delay moves a flight back into a sparser band and an earlier
 time tightens it), reading one table, `backend/src/flights/poll-schedule.ts`.
-A poll is never planned past the start of the next band:
+A poll is never planned past the start of the next band. The "also
+fetches" column is airports' conditions (their delays), which ship switched
+off (below):
 
 | When                                | Polls                                                          | Also fetches                   |
 | ----------------------------------- | -------------------------------------------------------------- | ------------------------------ |
@@ -595,10 +597,19 @@ A poll is never planned past the start of the next band:
 
 The halfway look is for the landing estimate, which moves most in the air:
 the approach looks are planned from it, so a landing 40 minutes early still
-gets them. Each poll is $0.005 (a `/flights` page). An airport's conditions
-are $0.010 (its delays; weather isn't fetched), and one fetched for another saved flight in
-the last 30 minutes is used again; `airportConditions` shows what's stored
-for 3 hours, nothing older. From 6 hours before departure the poll also
+gets them. Each poll is $0.005 (a `/flights` page).
+
+Airports' conditions are switched off as shipped
+(`AIRPORT_CONDITIONS_ENABLED` in `backend/src/flights/airport-conditions.ts`): no
+screen of the iPhone app shows them, so polls don't pay for them, and
+`airportConditions` and a flight list's `conditions` answer empty lists.
+Switched on (that constant, or `POLL_SCHEDULE_JSON`
+`{"conditions":{"enabled":true}}`), the bands above fetch them: an airport's
+are $0.010 (its delays; weather isn't fetched), one fetched for another saved
+flight in the last 30 minutes is used again, and `airportConditions` shows
+what's stored for 3 hours, nothing older; a flight costs about $0.05 more.
+
+From 6 hours before departure the poll also
 follows the inbound plane: the aircraft's day once (the inbound flight and
 its earlier legs), then the inbound flight alone at each poll until it's at
 the gate.
@@ -609,15 +620,16 @@ every poll of a 5.5 h and a 1.5 h flight):
 
 | Flight, saved                | Polls | Calls | Cost   |
 | ---------------------------- | ----- | ----- | ------ |
-| 3 h, 10 days out             | 29    | 41    | $0.245 |
-| 3 h, 60 days or a year out   | 30    | 42    | $0.265 |
-| 3 h, 3 hours before          | 23    | 30    | $0.17  |
-| 12 h (or 5.5 h), 10 days out | 30    | 42    | $0.25  |
+| 3 h, 10 days out             | 29    | 36    | $0.195 |
+| 3 h, 60 days or a year out   | 30    | 37    | $0.215 |
+| 3 h, 3 hours before          | 23    | 26    | $0.13  |
+| 12 h (or 5.5 h), 10 days out | 30    | 37    | $0.20  |
 
 The 3-hour one saved 10 days out: the timetable once ($0.02), 28 looks at the
-flight ($0.14), its plane's day and inbound flight ($0.035), and five
-airports' conditions ($0.05). Opening it, however often, costs nothing. At $5
-a month that's about 15 tracked flights with room for searching.
+flight ($0.14), and its plane's day and inbound flight ($0.035). With
+airports' conditions switched on, five of them add $0.05 ($0.245). Opening
+it, however often, costs nothing. At $5 a month that's about 20 tracked
+flights with room for searching.
 
 AeroAPI's Personal plan includes $5 of free use every month, or $10 for
 ADS-B feeders ([FlightAware's AeroAPI
@@ -666,7 +678,8 @@ Every interval is in that one table (minutes): the departure bands (each
 its first poll fetches conditions for), the overdue steps, taxiing, how long
 after wheels on a flight with no gate time is given up on (`taxiInStopAfter`), the
 halfway look (`minFlight`, `at`), the approach bands, the belt, diversions,
-the safety net, the conditions' reuse window and age, and how long a search
+the safety net, whether airports' conditions are fetched at all
+(`conditions.enabled`, off as shipped) and their reuse window and age, and how long a search
 is kept. It's checked when the app starts (positive durations, bands meeting
 end to end down to the departure or landing), and a bad one stops it.
 
