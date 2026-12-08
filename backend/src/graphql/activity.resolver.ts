@@ -77,6 +77,13 @@ export class ActivityResolver {
       description: 'poll.finished, apns.attempt, client.app_opened …',
     })
     kinds: string[],
+    @Args('redraws', {
+      type: () => Boolean,
+      defaultValue: false,
+      description:
+        'Added: include Live Activity redraws (every 10 minutes in the air, the state again: their push.queued and sent apns.attempt), left out by default. One that wasn’t sent is always in.',
+    })
+    redraws: boolean,
     @Context() context: GraphqlContext,
   ): Promise<AuditEvent[]> {
     if (limit < 1 || limit > MAX_LATEST) {
@@ -85,7 +92,7 @@ export class ActivityResolver {
     if (kinds.length > MAX_KINDS) {
       throw badInput(`At most ${String(MAX_KINDS)} kinds.`);
     }
-    const rows = await this.activity.latest(context.dataSource, limit, kinds);
+    const rows = await this.activity.latest(context.dataSource, limit, kinds, redraws);
     return rows.map((row) => asEvent(row));
   }
 }

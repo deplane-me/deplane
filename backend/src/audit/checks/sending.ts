@@ -68,7 +68,7 @@ function against(
       what: 'a start with Live Activities off or no start token',
     };
   }
-  if ((push === 'update' || push === 'end') && !device.liveActivities) {
+  if (['update', 'redraw', 'end'].includes(push) && !device.liveActivities) {
     return { severity: 'look' as const, what: `a Live Activity ${push} with Live Activities off` };
   }
   return null;

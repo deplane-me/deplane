@@ -47,8 +47,20 @@ export class ActivityService {
     return activityDays(rows, first, days);
   }
 
-  /** The data source's latest events, newest first, of these kinds (any when empty), without raw bodies. */
-  latest(dataSource: DataSource, limit: number, kinds: string[]): Promise<LatestRow[]> {
+  /**
+   * The data source's latest events, newest first, of these kinds (any when
+   * empty), without raw bodies. Live Activity redraws (every 10 minutes in
+   * the air: their push.queued, and their apns.attempt once sent) are left
+   * out unless `redraws`: they'd fill the window on a long flight, and say
+   * nothing new. One that didn't go stays.
+   */
+  latest(
+    dataSource: DataSource,
+    limit: number,
+    kinds: string[],
+    redraws = false,
+  ): Promise<LatestRow[]> {
+    const redraw = sql`${auditEvents.detail}->>'push' = 'redraw' and (${auditEvents.kind} = 'push.queued' or ${auditEvents.detail}->>'result' = 'sent')`;
     return sourced(this.database.db, dataSource)
       .select({
         id: auditEvents.id,
@@ -70,7 +82,12 @@ export class ActivityService {
         detail: sql<Record<string, unknown>>`${auditEvents.detail} - 'body'`,
       })
       .from(auditEvents)
-      .where(kinds.length === 0 ? undefined : inArray(auditEvents.kind, kinds))
+      .where(
+        and(
+          kinds.length === 0 ? undefined : inArray(auditEvents.kind, kinds),
+          redraws ? undefined : sql`not coalesce(${redraw}, false)`,
+        ),
+      )
       .orderBy(desc(auditEvents.at), desc(auditEvents.id))
       .limit(limit);
   }

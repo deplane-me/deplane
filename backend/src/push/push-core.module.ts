@@ -6,13 +6,14 @@ import { ServerIdModule } from '../server/server-id.module.js';
 import { AlertPlanner } from './alert-planner.service.js';
 import { ApnsService } from './apns.service.js';
 import { PushIdentity } from './identity.service.js';
+import { LiveActivityRedrawer, LiveActivityStarter } from './live-activities.js';
 import { PushPlanner } from './planner.service.js';
 import { RefreshPlanner } from './refresh-planner.service.js';
-import { LiveActivityStarter } from './starter.service.js';
 
 /**
- * APNs, the planners and the starter: what the flight data's write paths
- * (ingest, saving, taking off) push through, in their own transactions.
+ * APNs, the planners, the starter and the redraw: what the flight data's
+ * write paths (ingest, saving, taking off) push through, in their own
+ * transactions, and the minute's jobs that read only what's stored.
  */
 @Module({
   imports: [DatabaseModule, ProvidersModule, ServerIdModule],
@@ -23,7 +24,8 @@ import { LiveActivityStarter } from './starter.service.js';
     RefreshPlanner,
     PushPlanner,
     LiveActivityStarter,
+    LiveActivityRedrawer,
   ],
-  exports: [ApnsService, PushPlanner, LiveActivityStarter],
+  exports: [ApnsService, PushPlanner, LiveActivityStarter, LiveActivityRedrawer],
 })
 export class PushCoreModule {}

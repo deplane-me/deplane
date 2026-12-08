@@ -113,12 +113,22 @@ describe('the audit trail (e2e, preview data source, APNs stub)', () => {
     expect(ingests.some((event) => event.summary.startsWith('Unchanged'))).toBe(true);
   });
 
-  it('records every push: the alert as sent, the start, updates and the end, refreshes, and what APNs said', () => {
+  it('records every push: the alert as sent, the start, updates, redraws and the end, refreshes, and what APNs said', () => {
     const events = toTrail(trail);
     const pushes = events.filter((event) => event.kind === 'push.queued');
     expect(new Set(pushes.map((event) => event.detail.push))).toEqual(
-      new Set(['alert', 'refresh', 'start', 'update', 'end']),
+      new Set(['alert', 'refresh', 'start', 'update', 'redraw', 'end']),
     );
+    // In the air, between polls: the state again, quietly, so the bar moves on.
+    const redraw = pushes.find((event) => event.detail.push === 'redraw');
+    expect(redraw?.detail).toMatchObject({
+      token: ACTIVITY.slice(0, 8),
+      pushType: 'liveactivity',
+      priority: 5,
+      reason: 'redraw in the air',
+      changed: [],
+      payload: { aps: { event: 'update' } },
+    });
     const refresh = pushes.find((event) => event.detail.push === 'refresh');
     expect(refresh?.detail).toMatchObject({
       token: ALERTS.slice(0, 8),

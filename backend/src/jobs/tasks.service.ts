@@ -5,8 +5,8 @@ import { Database } from '../core/database/index.js';
 import { PollerService } from '../flights/poller.service.js';
 import { SearchCache } from '../flights/search-cache.js';
 import { SandboxCleanup } from '../preview/cleanup.service.js';
+import { LiveActivityRedrawer, LiveActivityStarter } from '../push/live-activities.js';
 import { PushSender } from '../push/sender.service.js';
-import { LiveActivityStarter } from '../push/starter.service.js';
 import { RetentionService } from '../retention/retention.service.js';
 import {
   freeStuck,
@@ -15,6 +15,7 @@ import {
   PUSH_TASK,
   PushPayload,
   reconcile,
+  REDRAW_TASK,
   rescheduleDataSource,
   RETENTION_TASK,
   SANDBOX_SWEEP_TASK,
@@ -31,8 +32,8 @@ export type Handler = (payload: unknown) => Promise<boolean>;
 
 /**
  * What each job does (jobs.ts names them; worker.service.ts runs them): a
- * leg's poll, an outbox row's send, and the minute's two, the Live Activity
- * start window and the tidy, the day's FlightAware retention sweep
+ * leg's poll, an outbox row's send, and the minute's three, the Live Activity
+ * start window, their redraw in the air and the tidy, the day's FlightAware retention sweep
  * (retention/), and, on a Preview Server, the hour's sweep of idle
  * sandboxes. The timed ones never throw: they run again.
  */
@@ -46,6 +47,7 @@ export class JobTasks {
     private readonly poller: PollerService,
     private readonly sender: PushSender,
     private readonly starter: LiveActivityStarter,
+    private readonly redrawer: LiveActivityRedrawer,
     private readonly cache: SearchCache,
     private readonly sandboxes: SandboxCleanup,
     private readonly retention: RetentionService,
@@ -71,6 +73,14 @@ export class JobTasks {
       [START_TASK]: async () => {
         try {
           return (await this.starter.startDue()) > 0;
+        } catch (error) {
+          this.logger.error(error);
+          return false;
+        }
+      },
+      [REDRAW_TASK]: async () => {
+        try {
+          return (await this.redrawer.redrawDue()) > 0;
         } catch (error) {
           this.logger.error(error);
           return false;

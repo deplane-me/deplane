@@ -4,8 +4,8 @@ import { Clock } from '../clock.js';
 import { Database } from '../core/database/index.js';
 import { PollerService } from '../flights/poller.service.js';
 import { SearchCache } from '../flights/search-cache.js';
+import { LiveActivityRedrawer, LiveActivityStarter } from '../push/live-activities.js';
 import { PushSender } from '../push/sender.service.js';
-import { LiveActivityStarter } from '../push/starter.service.js';
 import { RetentionService } from '../retention/retention.service.js';
 import { reconcile, rescheduleDataSource } from './jobs.js';
 import { JobTasks } from './tasks.service.js';
@@ -29,6 +29,7 @@ async function tasks(configured = true) {
     observe: vi.fn<() => void>(),
   };
   const starter = { startDue: vi.fn<() => Promise<number>>(() => Promise.resolve(1)) };
+  const redrawer = { redrawDue: vi.fn<() => Promise<number>>(() => Promise.resolve(0)) };
   const cache = { sweep: vi.fn<() => Promise<void>>(() => Promise.resolve()) };
   const retention = {
     pruneTrail: vi.fn<() => Promise<number>>(() => Promise.resolve(0)),
@@ -47,6 +48,7 @@ async function tasks(configured = true) {
       { provide: PollerService, useValue: poller },
       { provide: PushSender, useValue: sender },
       { provide: LiveActivityStarter, useValue: starter },
+      { provide: LiveActivityRedrawer, useValue: redrawer },
       { provide: SearchCache, useValue: cache },
       { provide: RetentionService, useValue: retention },
     ],
@@ -63,6 +65,7 @@ async function tasks(configured = true) {
     poller,
     sender,
     starter,
+    redrawer,
     cache,
     retention,
     sandboxes,
@@ -72,13 +75,17 @@ async function tasks(configured = true) {
 
 describe('the jobs’ tasks', () => {
   it('hands each task’s payload to what does the work', async () => {
-    const { handlers, poller, sender, starter, cache, retention } = await tasks();
+    const { handlers, poller, sender, starter, redrawer, cache, retention } = await tasks();
     expect(await handlers['poll-leg']?.({ dataSource: 'preview', legId: 'leg-1' })).toBe(true);
     expect(poller.pollLeg).toHaveBeenCalledWith('preview', 'leg-1');
     expect(await handlers['send-push']?.({ id: 7 })).toBe(true);
     expect(sender.sendQueued).toHaveBeenCalledWith(7);
     expect(await handlers['start-window']?.(null)).toBe(true);
     expect(starter.startDue).toHaveBeenCalledTimes(1);
+    // The redraw: false when nothing was due, true when one was written.
+    expect(await handlers['redraw-activities']?.(null)).toBe(false);
+    redrawer.redrawDue.mockResolvedValueOnce(2);
+    expect(await handlers['redraw-activities']?.(null)).toBe(true);
     expect(await handlers.tidy?.(null)).toBe(true);
     expect(cache.sweep).toHaveBeenCalledTimes(1);
     expect(sender.sweep).toHaveBeenCalledTimes(1);
@@ -108,8 +115,10 @@ describe('the jobs’ tasks', () => {
   });
 
   it('never fails the minute’s tasks: they run again in a minute', async () => {
-    const { handlers, starter, cache, quiet } = await tasks();
+    const { handlers, starter, redrawer, cache, quiet } = await tasks();
     starter.startDue.mockRejectedValueOnce(new Error('the database went away'));
+    redrawer.redrawDue.mockRejectedValueOnce(new Error('the database went away'));
+    expect(await handlers['redraw-activities']?.(null)).toBe(false);
     cache.sweep.mockRejectedValueOnce(new Error('the database went away'));
     expect(await handlers['start-window']?.(null)).toBe(false);
     expect(await handlers.tidy?.(null)).toBe(true);

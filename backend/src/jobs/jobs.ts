@@ -12,6 +12,7 @@ import {
   PUSH_MAX_ATTEMPTS,
   PUSH_TASK,
   pushKey,
+  REDRAW_TASK,
   RETENTION_TASK,
   SANDBOX_SWEEP_TASK,
   START_TASK,
@@ -31,7 +32,15 @@ import {
 // jobs are due when the real clock reaches them (Clock.realAt): the callers
 // pass that, and `reconcile` leaves such a data source to `rescheduleDataSource`.
 
-export { POLL_TASK, PUSH_TASK, RETENTION_TASK, SANDBOX_SWEEP_TASK, START_TASK, TIDY_TASK };
+export {
+  POLL_TASK,
+  PUSH_TASK,
+  REDRAW_TASK,
+  RETENTION_TASK,
+  SANDBOX_SWEEP_TASK,
+  START_TASK,
+  TIDY_TASK,
+};
 
 /**
  * A job run in a span of its own (`job poll-leg` …), with its id and attempt,

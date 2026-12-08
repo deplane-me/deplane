@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { Database } from '../../src/core/database/index.js';
+import { LiveActivityRedrawer } from '../../src/push/redraw.service.js';
 import { LiveActivityStarter } from '../../src/push/starter.service.js';
 import type { StubPush } from './apns-stub.js';
 import type { TestApp } from './app.js';
@@ -67,6 +68,9 @@ export const send = (t: TestApp) => t.send();
 
 /** The start window, as its timer would. */
 export const startDue = (t: TestApp) => t.app.get(LiveActivityStarter).startDue();
+
+/** The redraw of Live Activities in the air, as its minute's job would. Returns how many were written. */
+export const redrawDue = (t: TestApp) => t.app.get(LiveActivityRedrawer).redrawDue();
 
 /** The outbox, oldest first. */
 export async function outbox(t: TestApp, where = 'true') {

@@ -2,7 +2,8 @@ import type { z } from 'zod';
 
 import { isDownWithoutGate } from '../../flights/phase.js';
 import { type PollSchedule, SHIPPED_SCHEDULE } from '../../flights/poll-schedule.js';
-import { stateFrom } from '../../push/activity.js';
+import { sameState, stateFrom } from '../../push/activity.js';
+import { minutes } from '../../time.js';
 import {
   causedBy,
   type Check,
@@ -21,7 +22,8 @@ import {
 
 // Whether each Live Activity was kept right: started once, inside the
 // window; brought up to date after every ingest while open; ended for the
-// right reason with the right dismissal, and nothing after.
+// right reason with the right dismissal, and nothing after; redrawn in the
+// air only when nothing else went for 10 minutes.
 
 interface Open {
   open: boolean;
@@ -168,6 +170,52 @@ export const activityStart: Check = {
   },
 };
 
+// The trail's push.queued for a redraw is written a moment after the minute's
+// job started, so two a full 10 minutes apart can read a moment less.
+const REDRAW_SLACK_MS = 30_000;
+
+/** What's wrong with a redraw, given the last push queued to its activity before it; null if nothing. */
+function redrawProblem(detail: z.infer<typeof QueuedDetail>, gap: number): string | null {
+  const shown = stateFrom(detail.payload.aps['content-state']);
+  if (shown === null || !['DEPARTED', 'EN_ROUTE'].includes(shown.phase) || shown.landed) {
+    return `A redraw for a flight not on its way (${shown?.phase ?? 'no state'})`;
+  }
+  if (gap < minutes(10) - REDRAW_SLACK_MS) {
+    return `A redraw ${String(Math.round(gap / 60_000))} min after the last push to the activity`;
+  }
+  return sameState(stateFrom(detail.previous), shown)
+    ? null
+    : 'A redraw whose state differs from the last sent: that’s an update';
+}
+
+export const activityRedraw: Check = {
+  name: 'activity-redraw',
+  rule: 'A Live Activity redraw goes only while its flight is on its way (off the gate or in the air, not down), with the state last sent, unchanged, and only when nothing (a start, update or redraw) was queued to that activity in the 10 minutes before it.',
+  run(events) {
+    const out: Finding[] = [];
+    const last = new Map<string, TrailEvent>();
+    for (const event of ofKind(events, 'push.queued')) {
+      const detail = parse(QueuedDetail, event);
+      if (detail === undefined || !['start', 'update', 'redraw'].includes(detail.push)) {
+        continue;
+      }
+      const before = last.get(pair(event));
+      last.set(pair(event), event);
+      if (detail.push !== 'redraw') {
+        continue;
+      }
+      const gap = before === undefined ? Infinity : event.at.getTime() - before.at.getTime();
+      const problem = redrawProblem(detail, gap);
+      if (problem !== null) {
+        out.push(
+          finding(this.name, 'certain', problem, before === undefined ? [event] : [before, event]),
+        );
+      }
+    }
+    return out;
+  },
+};
+
 /**
  * The dismissal-date an end should have, for its reason; undefined when its
  * state doesn't show the reason. Arrived with no gate time (down an hour
@@ -206,7 +254,7 @@ export const activityEnd: Check = {
         ended.delete(pair(event));
       }
       const detail = event.kind === 'push.queued' ? parse(QueuedDetail, event) : undefined;
-      if (detail?.push !== 'update' && detail?.push !== 'end') {
+      if (detail === undefined || !['update', 'redraw', 'end'].includes(detail.push)) {
         continue;
       }
       const before = ended.get(pair(event));

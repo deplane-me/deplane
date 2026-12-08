@@ -7,6 +7,7 @@ import {
   ACTIVITY,
   ALERTS,
   PHONE,
+  redrawDue,
   register,
   reportActivity,
   send,
@@ -49,6 +50,13 @@ async function phoneSaw(t: TestApp, stub: ApnsStub, from: number): Promise<void>
     }
     if (push.token === ACTIVITY && push.body.aps.event === 'update') {
       const { observedAt } = stateOf(push);
+      // The app says what an activity shows once per observedAt: a redraw shows nothing new.
+      const shown = stub.pushes
+        .slice(0, from + index)
+        .findLast((each) => each.token === ACTIVITY && each.body.aps.event === 'update');
+      if (shown !== undefined && stateOf(shown).observedAt === observedAt) {
+        return [];
+      }
       return [{ id, kind: 'activity_updated', at, flightId: UA2012, event: 'update', observedAt }];
     }
     return [];
@@ -67,6 +75,24 @@ async function phoneSaw(t: TestApp, stub: ApnsStub, from: number): Promise<void>
   }
 }
 
+const REDRAW_STEP_MS = 5 * 60_000;
+
+/** The redraw job and the worker every 5 minutes until `due`, as the minute's cron would run them. */
+async function redrawUntil(t: TestApp, stub: ApnsStub, due: Date): Promise<void> {
+  for (
+    let at = t.clock.now().getTime() + REDRAW_STEP_MS;
+    at < due.getTime();
+    at += REDRAW_STEP_MS
+  ) {
+    t.clock.set(new Date(at));
+    if ((await redrawDue(t)) > 0) {
+      const before = stub.pushes.length;
+      await send(t);
+      await phoneSaw(t, stub, before);
+    }
+  }
+}
+
 /** The day: the poller, the start window and the worker at each poll due, until it's over. */
 export async function flyUa2012(t: TestApp, stub: ApnsStub): Promise<void> {
   await register(t.preview, { startToken: STARTS, liveActivities: true });
@@ -77,6 +103,9 @@ export async function flyUa2012(t: TestApp, stub: ApnsStub): Promise<void> {
     if (due === null || due > LAST) {
       return;
     }
+    // Between polls, the minute's redraw (every 5 minutes here is enough to
+    // see one every 10): an activity in the air with nothing sent is drawn again.
+    await redrawUntil(t, stub, due);
     // A poll runs a little after it's due (the job worker looks every few seconds).
     t.clock.set(new Date(Math.max(t.clock.now().getTime(), due.getTime() + 30_000)));
     await t.poll();

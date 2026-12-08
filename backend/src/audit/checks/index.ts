@@ -1,4 +1,4 @@
-import { activityCurrent, activityEnd, activityStart } from './activities.js';
+import { activityCurrent, activityEnd, activityRedraw, activityStart } from './activities.js';
 import { alertWarranted, alertWording } from './alerts.js';
 import { activityConnection, activityPriority, staleDate } from './freshness.js';
 import { alertMissed, alertRepeated, flipFlop } from './news.js';
@@ -29,6 +29,7 @@ export const CHECKS: readonly Check[] = [
   activityCurrent,
   activityStart,
   activityEnd,
+  activityRedraw,
   activityPriority,
   staleDate,
   activityConnection,

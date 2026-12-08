@@ -108,6 +108,59 @@ describe('the Live Activity checks', () => {
     expect(found([end(0, 'lost', {})], 'activity-end')).toHaveLength(1);
   });
 
+  it('take a stale-date in the air from the push when the next poll is further off', () => {
+    const cruising = state({ phase: 'EN_ROUTE', departed: true, airborne: true });
+    const inAir = (stale: number | undefined, push = 'update') =>
+      queued(5, push, {
+        payload: { aps: { timestamp: STAMP, 'content-state': cruising, 'stale-date': stale } },
+      });
+    // The next poll two hours on: stale 15 minutes after the push.
+    const far = plan('2026-11-27T22:00:00Z');
+    expect(found([far, inAir(STAMP + 15 * 60)], 'stale-date')).toEqual([]);
+    expect(found([far, inAir(STAMP + 15 * 60, 'redraw')], 'stale-date')).toEqual([]);
+    expect(messages([far, inAir(STAMP + 2 * 3600 + 15 * 60)], 'stale-date')).toEqual([
+      'stale-date 2026-11-27T22:15:00.000Z; the push + 15 min (on its way) is 2026-11-27T20:15:00.000Z (outside a poll)',
+    ]);
+    // A poll due already (running late): from the poll, as on the ground.
+    const near = plan('2026-11-27T19:58:00Z');
+    expect(found([near, inAir(STAMP + 13 * 60)], 'stale-date')).toEqual([]);
+    expect(found([near, inAir(STAMP + 20 * 60)], 'stale-date')).toHaveLength(1);
+    // Polling stopped in the air: the push's 15 minutes still.
+    expect(found([plan(null), inAir(STAMP + 15 * 60)], 'stale-date')).toEqual([]);
+  });
+
+  it('find a redraw too soon, off the ground, changed or not quiet', () => {
+    const cruising = state({ phase: 'EN_ROUTE', departed: true, airborne: true });
+    const redraw = (minute: number, shown = cruising, priority = 5) =>
+      queued(minute, 'redraw', {
+        priority,
+        previous: cruising,
+        payload: { aps: { 'content-state': shown } },
+      });
+    const sent = (minute: number) =>
+      queued(minute, 'update', { payload: { aps: { 'content-state': cruising } } });
+    expect(
+      found([sent(0), redraw(10), redraw(20), sent(25), redraw(35)], 'activity-redraw'),
+    ).toEqual([]);
+    expect(messages([sent(0), redraw(4)], 'activity-redraw')).toEqual([
+      'A redraw 4 min after the last push to the activity',
+    ]);
+    expect(messages([redraw(10, state({ phase: 'SCHEDULED' }))], 'activity-redraw')).toEqual([
+      'A redraw for a flight not on its way (SCHEDULED)',
+    ]);
+    const wheelsOn = state({ phase: 'EN_ROUTE', landed: true });
+    expect(messages([redraw(10, wheelsOn)], 'activity-redraw')).toEqual([
+      'A redraw for a flight not on its way (EN_ROUTE)',
+    ]);
+    const moved = state({ ...cruising, arrivalGate: 'C4' });
+    expect(messages([redraw(10, moved)], 'activity-redraw')).toEqual([
+      'A redraw whose state differs from the last sent: that’s an update',
+    ]);
+    expect(messages([redraw(10, cruising, 10)], 'activity-priority')).toEqual([
+      'Priority 10, should be 5',
+    ]);
+  });
+
   it('look at a stale-date after polling stopped, or one outside a poll, and miss none', () => {
     expect(found([plan(null), update({ 'stale-date': 1 })], 'stale-date')).toMatchObject([
       { severity: 'look' },

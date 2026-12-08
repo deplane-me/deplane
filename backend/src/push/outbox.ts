@@ -19,7 +19,8 @@ import {
   watchedByAnyone,
   watchersOf,
 } from '../sourced/gate.js';
-import { type ContentState, UNDERWAY } from './activity.js';
+import type { ContentState } from './activity.js';
+import { UNDERWAY } from './in-the-air.js';
 
 // The push tables' reads and writes, each inside the caller's transaction and
 // in one data source (through the gate, src/sourced/): the planner and the
@@ -28,8 +29,15 @@ import { type ContentState, UNDERWAY } from './activity.js';
 // (sender.service.ts) sends it.
 
 // The start window's reads, and a device by its id, span data sources: the
-// gate's own (src/sourced/across/). Who has a leg spans users.
-export { deviceById as deviceOf, devicesOf, startTakers, watchersOf } from '../sourced/gate.js';
+// gate's own (src/sourced/across/), as do the legs the redraw looks at. Who
+// has a leg spans users.
+export {
+  deviceById as deviceOf,
+  devicesOf,
+  legsInTheAir,
+  startTakers,
+  watchersOf,
+} from '../sourced/gate.js';
 
 /** Not gone yet: what the start window looks at. */
 const NOT_GONE: Phase[] = ['scheduled', ...UNDERWAY];
@@ -61,7 +69,7 @@ export interface Push {
   dataSource: DataSource;
   device: DeviceRow;
   legId: string;
-  kind: 'alert' | 'start' | 'update' | 'end' | 'refresh';
+  kind: 'alert' | 'start' | 'update' | 'redraw' | 'end' | 'refresh';
   tokenKind: 'device' | 'start' | 'activity';
   token: string;
   pushType: ApnsPushType;
