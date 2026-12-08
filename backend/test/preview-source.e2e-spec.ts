@@ -3,7 +3,7 @@ import request from 'supertest';
 
 import { Database } from '../src/core/database/index.js';
 import { days, hours, minutes } from '../src/time.js';
-import { startApp, type TestApp } from './support/app.js';
+import { CONDITIONS_ON, startApp, type TestApp } from './support/app.js';
 import { addFlight, byNumber, flight } from './support/queries.js';
 
 // Preview mode, end to end on the fake provider: X-Flights-Mode picks the data source,
@@ -42,7 +42,7 @@ describe('preview mode (e2e, fake provider)', () => {
   let t: TestApp;
 
   beforeEach(async () => {
-    t = await startApp();
+    t = await startApp(undefined, CONDITIONS_ON);
   });
 
   afterEach(async () => {

@@ -1,11 +1,12 @@
 import { minutes } from '../src/time.js';
 import { aeroFlight, flights, SFO_DELAYS, UAL60_ID } from './support/aeroapi-fixtures.js';
 import { AeroApiStub } from './support/aeroapi-stub.js';
-import { startApp, type TestApp } from './support/app.js';
+import { CONDITIONS_ON, startApp, type TestApp } from './support/app.js';
 
 // The AeroAPI adapter tracking a saved flight and fetching its airports'
 // conditions in its polls, end to end against the stub
 // (aeroapi-search.e2e-spec.ts says how). Reads ask AeroAPI nothing.
+// Conditions ship switched off (AIRPORT_CONDITIONS_ENABLED): here they're on.
 const { port } = vi.hoisted(() => {
   const chosen = 20_000 + (process.pid % 20_000);
   process.env.RATE_LIMIT_PER_MINUTE = '1000';
@@ -24,7 +25,7 @@ describe('the AeroAPI adapter tracking (e2e, against a stub)', () => {
 
   beforeEach(async () => {
     stub.reset();
-    t = await startApp();
+    t = await startApp(undefined, CONDITIONS_ON);
     stub.on('/flights/UAL60', flights(aeroFlight()));
     await t.gql('mutation { addFlight(id: "UAL60-KSFO-2026-11-27") { id } }');
   });

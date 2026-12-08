@@ -1,17 +1,53 @@
 import { days, hours } from '../time.js';
-import { at, lines, scheduled } from './flight.fixture.js';
+import { at, CONDITIONS_ON, lines, scheduled } from './flight.fixture.js';
 import { lifeOf } from './poll-life.js';
 import { scheduleFrom, SHIPPED_SCHEDULE } from './poll-schedule.js';
 
 // What a tracked flight costs, poll by poll (docs/server.md's worked examples).
 // Saved 10 days out, on time, its plane in an hour before it leaves. $0.005
 // a /flights page, $0.02 the timetable, $0.010 an airport's conditions
-// (its delays). Each line: when, the rule that made it
-// due, what it cost. Nothing else costs anything: a read asks no provider.
+// (its delays, switched off as shipped: AIRPORT_CONDITIONS_ENABLED). Each
+// line: when, the rule that made it due, what it cost. Nothing else costs
+// anything: a read asks no provider.
 
-describe('a flight’s whole life', () => {
-  it('a 5.5 h flight: 30 polls, $0.25', () => {
+describe('a flight’s whole life, as shipped (no airports’ conditions)', () => {
+  it('a 5.5 h flight: 30 polls, $0.20', () => {
     const life = lifeOf(scheduled(hours(5.5)));
+    // The same polls as with conditions on, each without its delays calls.
+    expect(life.polls.map((poll) => poll.band)).toEqual(
+      lifeOf(scheduled(hours(5.5)), CONDITIONS_ON).polls.map((poll) => poll.band),
+    );
+    expect(lines(life).slice(0, 3)).toEqual([
+      'T-168:00 far-out $0.020',
+      'T-47:00 far-out $0.005',
+      // 6 hours out: the flight and the plane's day, no airport's delays.
+      'T-6:00 first-live-look $0.010',
+    ]);
+    expect(life.polls.flatMap((poll) => poll.calls).map((call) => call.what)).not.toContainEqual(
+      expect.stringMatching(/delays/u),
+    );
+    expect(life).toMatchObject({ calls: 37, costUsd: 0.2 });
+  });
+
+  it('a typical 3 h flight: $0.195 saved 10 days out, $0.215 two months out, $0.13 saved 3 hours before', () => {
+    const typical = scheduled(hours(3));
+    expect(lifeOf(typical).costUsd).toBe(0.195);
+    expect(lifeOf(typical, SHIPPED_SCHEDULE, { savedAt: at(-days(60)) }).costUsd).toBe(0.215);
+    expect(lifeOf(typical, SHIPPED_SCHEDULE, { savedAt: at(-hours(3)) }).costUsd).toBe(0.13);
+  });
+
+  it('stays under $0.25 however far out it was saved', () => {
+    for (const before of [hours(1), hours(30), days(3), days(20), days(90), days(300)]) {
+      expect(
+        lifeOf(scheduled(hours(3)), SHIPPED_SCHEDULE, { savedAt: at(-before) }).costUsd,
+      ).toBeLessThan(0.25);
+    }
+  });
+});
+
+describe('a flight’s whole life, with airports’ conditions switched on', () => {
+  it('a 5.5 h flight: 30 polls, $0.25', () => {
+    const life = lifeOf(scheduled(hours(5.5)), CONDITIONS_ON);
     expect(lines(life)).toEqual([
       // The timetable, 7 days out; the first live look, 47 hours out.
       'T-168:00 far-out $0.020',
@@ -57,9 +93,11 @@ describe('a flight’s whole life', () => {
   });
 
   it('a 1.5 h flight: no halfway look, 29 polls, $0.245', () => {
-    const life = lifeOf(scheduled(hours(1.5)));
+    const life = lifeOf(scheduled(hours(1.5)), CONDITIONS_ON);
     // Up to take-off it's the 5.5 h flight's.
-    expect(lines(life).slice(0, 17)).toEqual(lines(lifeOf(scheduled(hours(5.5)))).slice(0, 17));
+    expect(lines(life).slice(0, 17)).toEqual(
+      lines(lifeOf(scheduled(hours(5.5)), CONDITIONS_ON)).slice(0, 17),
+    );
     expect(lines(life).slice(17)).toEqual([
       'T+0:15 taxi-out $0.005',
       // 45 minutes before landing, with the destination's conditions.
@@ -80,14 +118,14 @@ describe('a flight’s whole life', () => {
 
   it('a typical 3 h flight: $0.245 saved 10 days out, $0.265 two months or a year out, $0.17 saved 3 hours before', () => {
     const typical = scheduled(hours(3));
-    expect(lifeOf(typical).costUsd).toBe(0.245);
-    expect(lifeOf(typical, SHIPPED_SCHEDULE, { savedAt: at(-days(60)) }).costUsd).toBe(0.265);
-    expect(lifeOf(typical, SHIPPED_SCHEDULE, { savedAt: at(-days(300)) }).costUsd).toBe(0.265);
-    expect(lifeOf(typical, SHIPPED_SCHEDULE, { savedAt: at(-hours(3)) }).costUsd).toBe(0.17);
+    expect(lifeOf(typical, CONDITIONS_ON).costUsd).toBe(0.245);
+    expect(lifeOf(typical, CONDITIONS_ON, { savedAt: at(-days(60)) }).costUsd).toBe(0.265);
+    expect(lifeOf(typical, CONDITIONS_ON, { savedAt: at(-days(300)) }).costUsd).toBe(0.265);
+    expect(lifeOf(typical, CONDITIONS_ON, { savedAt: at(-hours(3)) }).costUsd).toBe(0.17);
   });
 
   it('a 12 h flight: one halfway look, $0.25', () => {
-    const life = lifeOf(scheduled(hours(12)));
+    const life = lifeOf(scheduled(hours(12)), CONDITIONS_ON);
     expect(life.polls.filter((poll) => poll.band === 'mid-flight')).toHaveLength(1);
     expect(life).toMatchObject({ calls: 42, costUsd: 0.25 });
   });
@@ -95,7 +133,7 @@ describe('a flight’s whole life', () => {
   it('stays under $0.30 however far out it was saved', () => {
     for (const before of [hours(1), hours(30), days(3), days(20), days(90), days(300)]) {
       expect(
-        lifeOf(scheduled(hours(3)), SHIPPED_SCHEDULE, { savedAt: at(-before) }).costUsd,
+        lifeOf(scheduled(hours(3)), CONDITIONS_ON, { savedAt: at(-before) }).costUsd,
       ).toBeLessThan(0.3);
     }
   });
@@ -104,6 +142,7 @@ describe('a flight’s whole life', () => {
     const sparser = scheduleFrom(
       JSON.stringify({
         version: 'test',
+        conditions: { enabled: true },
         departure: {
           bands: [
             { name: 'first-live-look', from: 47 * 60, until: 6 * 60 },
@@ -114,7 +153,7 @@ describe('a flight’s whole life', () => {
       }),
     );
     expect(lifeOf(scheduled(hours(3)), sparser).costUsd).toBeLessThan(
-      lifeOf(scheduled(hours(3))).costUsd,
+      lifeOf(scheduled(hours(3)), CONDITIONS_ON).costUsd,
     );
   });
 });

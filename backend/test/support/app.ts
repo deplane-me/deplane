@@ -1,14 +1,16 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { Test } from '@nestjs/testing';
 import { sql } from 'drizzle-orm';
 import request from 'supertest';
 
-import { AppModule } from '../../src/app.module.js';
 import { setUp } from '../../src/app.setup.js';
 import { Clock } from '../../src/clock.js';
 import { ApiKeysService } from '../../src/core/api-keys/index.js';
 import { Database } from '../../src/core/database/index.js';
 import { JobWorker } from '../../src/jobs/worker.service.js';
+import { appModule, type StartOptions } from './app-module.js';
+
+export { CONDITIONS_ON } from './app-module.js';
+
 /** A clock that only moves when told. */
 class FixedClock extends Clock {
   constructor(private instant: Date) {
@@ -115,12 +117,9 @@ async function ownerOf(database: Database): Promise<string> {
   return result.rows[0]?.id ?? '';
 }
 
-export async function startApp(at = NOON_SFO): Promise<TestApp> {
+export async function startApp(at = NOON_SFO, options: StartOptions = {}): Promise<TestApp> {
   const clock = new FixedClock(new Date(at));
-  const moduleFixture = await Test.createTestingModule({ imports: [AppModule] })
-    .overrideProvider(Clock)
-    .useValue(clock)
-    .compile();
+  const moduleFixture = await appModule(clock, options);
   const app = setUp(moduleFixture.createNestApplication<NestExpressApplication>());
   await app.init();
   const database = app.get(Database);

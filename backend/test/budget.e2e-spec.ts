@@ -1,4 +1,4 @@
-import { startApp, type TestApp } from './support/app.js';
+import { CONDITIONS_ON, startApp, type TestApp } from './support/app.js';
 
 // The spend budget and the provider's rate limit, on the fake provider
 // (which "spends" at AeroAPI's prices). A cap of 2 cents: searches may use
@@ -89,6 +89,9 @@ describe('the budget and rate limit (e2e)', () => {
     // plane (tracking: a cent), then wants both airports' conditions, which
     // spend the search share. Saving it and a search (a cent) and that
     // tracking make 2 cents, past the share's 1.6: the conditions are refused.
+    // (They ship switched off, AIRPORT_CONDITIONS_ENABLED: on here.)
+    await t.close();
+    t = await startApp(undefined, CONDITIONS_ON);
     await t.gql('mutation { addFlight(id: "UAL2113-KSFO-2026-11-27") { id } }');
     t.clock.advance(61_000);
     await search('60');

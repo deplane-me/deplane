@@ -225,7 +225,7 @@ type MyFlights {
   notices: [Notice!]!
 
   """
-  Added: how the airports of `flights` are running, as airportConditions answers for them: so a copy the app keeps has them too.
+  Added: how the airports of `flights` are running, as airportConditions answers for them: so a copy the app keeps has them too. Empty while the server has airports’ conditions switched off, as it ships.
   """
   conditions: [AirportConditions!]!
 
@@ -1395,7 +1395,7 @@ type Query {
   flightsByRoute(origin: String!, destination: String, on: LocalDate!): [Flight!]!
 
   """
-  How airports are running (their delays), as the saved flights’ polls last stored them (within 3 hours). An airport with nothing recent is left out. Asks the provider nothing.
+  How airports are running (their delays), as the saved flights’ polls last stored them (within 3 hours). An airport with nothing recent is left out. Asks the provider nothing. Empty while the server has airports’ conditions switched off, as it ships.
   """
   airportConditions(codes: [String!]!): [AirportConditions!]!
 

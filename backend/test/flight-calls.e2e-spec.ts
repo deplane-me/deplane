@@ -71,10 +71,10 @@ describe('a flight’s provider calls (e2e)', () => {
       status: 'ok',
       costUsd: 0.01,
     });
-    // Then the poll at 19:30: the flight, and its airports' delays (the
-    // add's lookup was a search, on no leg yet).
+    // Then the poll at 19:30: the flight, and no airports' delays (switched
+    // off: AIRPORT_CONDITIONS_ENABLED). The add's lookup was a search, on no leg yet.
     expect(new Set(calls.slice(1).map((call) => `${call.at} ${call.purpose}`))).toEqual(
-      new Set(['2026-11-27T19:30:00Z track', '2026-11-27T19:30:00Z conditions']),
+      new Set(['2026-11-27T19:30:00Z track']),
     );
     // Each is its own, named as Usage.recentCalls names them.
     const named = await t.gql<{ flight: { calls: { flightId: string; flightName: string }[] } }>(

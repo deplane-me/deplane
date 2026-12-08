@@ -88,7 +88,7 @@ web UI private with Tailscale: [docs/private-server.md](docs/private-server.md).
   flight; their flights stay theirs.
 - **Costs you control**: only saved flights are polled, more often as
   departure and landing get close, inside monthly, daily and hourly caps. A
-  typical flight costs about $0.25 to follow, and AeroAPI's Personal plan
+  typical flight costs about $0.20 to follow, and AeroAPI's Personal plan
   includes $5 of free use a month (docs/server.md, "What it costs").
 
 ## Status
