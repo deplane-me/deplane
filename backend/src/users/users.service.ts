@@ -23,21 +23,13 @@ const roleOf = (role: string): Role => (role === 'member' ? 'member' : 'owner');
  */
 @Injectable()
 export class Users {
-  // The owner never changes: the migration made it (0019_users.sql).
-  private owner: Promise<UserRef> | undefined;
-
   constructor(private readonly database: Database) {}
 
-  /** The server's owner. */
-  ownerOf(): Promise<UserRef> {
-    this.owner ??= this.findOwner().catch((error: unknown) => {
-      this.owner = undefined;
-      throw error;
-    });
-    return this.owner;
-  }
-
-  private async findOwner(): Promise<UserRef> {
+  /**
+   * The server's owner, read each time: `cli users make-owner` can change it
+   * while the server runs (users/admin.service.ts).
+   */
+  async ownerOf(): Promise<UserRef> {
     const [row] = await this.database.db
       .select({ id: users.id, role: users.role, disabledAt: users.disabledAt })
       .from(users)
