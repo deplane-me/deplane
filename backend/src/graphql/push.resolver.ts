@@ -4,6 +4,7 @@ import { type GraphQLResolveInfo, responsePathAsArray } from 'graphql';
 import { ActivitiesService } from '../push/activities.service.js';
 import { ApnsService } from '../push/apns.service.js';
 import { type DeviceRow, DevicesService } from '../push/devices.service.js';
+import { topicOf } from '../push/input.js';
 import { isOurRelay } from '../push/mode.js';
 import { TestNotificationService } from '../push/test-notification.service.js';
 import type { GraphqlContext } from './loaders.js';
@@ -77,6 +78,7 @@ export class PushResolver {
     return {
       mode: MODES[this.apns.mode],
       topic: this.apns.topic,
+      topics: this.apns.topics,
       relayUrl,
       ours: relayUrl !== null && isOurRelay(relayUrl),
       relay: await this.apns.relayHealth(),
@@ -94,6 +96,7 @@ export class PushResolver {
     return {
       tokens,
       topic: this.apns.topic,
+      topics: this.apns.topics,
       relayUrl: handles ? (this.apns.handleUrl ?? null) : null,
       serverKey: handles ? await this.apns.serverKey() : null,
     };
@@ -118,6 +121,7 @@ export class PushResolver {
         notifications: input.notifications,
         liveActivities: input.liveActivities,
         notify: input.notify ?? null,
+        topic: topicOf(input.topic ?? null, this.apns.topics),
       },
       context.apiKeyId,
     );

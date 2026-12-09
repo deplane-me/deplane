@@ -48,6 +48,7 @@ docs/server.md, "What it costs", has what a flight costs to follow.
 | `IROH`                       | `on` so the phone reaches the server over Iroh, with no open port or domain (the published setups set it)                |
 | `OPEN_ACCESS`                | `on` lets anyone who can reach the server in with no sign-in: only on a network you trust                                |
 | `PUSH`                       | Where notifications go: Deplane's relay by default, `apns` with your own APNs key, or `off` (docs/server.md, "Pushes")   |
+| `APNS_TOPICS`                | More of your team's apps to push to with `apns`, as bundle ids (docs/server.md, "More than one app")                     |
 | `FLIGHTAWARE_RETENTION_DAYS` | Days FlightAware's raw data is kept from when it came: 25 unless set, at most 30 (docs/flightaware-data.md)              |
 | `UPDATE_CHECK`               | `off` stops the server asking GitHub every hour whether a newer release is out (below)                                   |
 

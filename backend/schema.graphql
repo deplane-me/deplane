@@ -1205,6 +1205,11 @@ type PushSettings {
   """The bundle id pushes go to (APNS_TOPIC)."""
   topic: String!
 
+  """
+  Added: every bundle id this server pushes to: `topic` first, then APNS_TOPICS.
+  """
+  topics: [String!]!
+
   """PUSH_RELAY_URL in RELAY mode, else null."""
   relayUrl: String
 
@@ -1241,6 +1246,11 @@ type PushRegistration {
 
   """The bundle id pushes go to (APNS_TOPIC): the app checks it’s its own."""
   topic: String!
+
+  """
+  Added: every bundle id this server pushes to, `topic` first (APNS_TOPIC, then APNS_TOPICS). An app whose bundle id is here but isn’t `topic` registers it as RegisterDeviceInput.topic.
+  """
+  topics: [String!]!
 
   """
   HANDLE: the push relay to ask for handles (POST <relayUrl>/v1/handles), without a trailing slash; else null.
@@ -1778,6 +1788,11 @@ input RegisterDeviceInput {
   Added: false and this server sends the device nothing (no alerts, no push-to-start, no Live Activity updates): the app notifies from one server at a time. Null or left out keeps what it was (true for a new device).
   """
   notify: Boolean
+
+  """
+  Added: the bundle id of the app these tokens are for, one of PushRegistration.topics; anything else is BAD_INPUT. Null or left out keeps what it was (PushRegistration.topic for a new device).
+  """
+  topic: String
 }
 
 """One thing the phone saw (AUDIT-CONTRACT.md)."""

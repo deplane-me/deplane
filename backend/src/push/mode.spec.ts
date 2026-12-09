@@ -1,4 +1,13 @@
-import { isOurRelay, OUR_PUSH_RELAY_URL, pushModeOf, pushRelayUrlOf, relayBase } from './mode.js';
+import {
+  activityTopicOf,
+  appOf,
+  isOurRelay,
+  OUR_PUSH_RELAY_URL,
+  pushModeOf,
+  pushRelayUrlOf,
+  relayBase,
+  topicsOf,
+} from './mode.js';
 
 describe('PUSH', () => {
   it('is what it says, or, unset, a key, else a relay', () => {
@@ -40,5 +49,25 @@ describe('PUSH', () => {
   it('posts to the relay’s own path, without doubling a slash', () => {
     expect(relayBase('https://relay.example.com/')).toBe('https://relay.example.com');
     expect(relayBase('https://example.com/flights//')).toBe('https://example.com/flights');
+  });
+});
+
+describe('APNS_TOPICS', () => {
+  it('is APNS_TOPIC alone when unset or empty', () => {
+    expect(topicsOf('me.deplane.app')).toEqual(['me.deplane.app']);
+    expect(topicsOf('me.deplane.app', '')).toEqual(['me.deplane.app']);
+    expect(topicsOf('me.deplane.app', ' , ,')).toEqual(['me.deplane.app']);
+  });
+
+  it('puts APNS_TOPIC first, then each of APNS_TOPICS trimmed, each once', () => {
+    expect(
+      topicsOf('me.deplane.app', ' me.deplane.app.dev ,me.deplane.app,, me.deplane.app.dev'),
+    ).toEqual(['me.deplane.app', 'me.deplane.app.dev']);
+  });
+
+  it('gives an app’s Live Activity topic, and the app a topic is for', () => {
+    expect(activityTopicOf('me.deplane.app.dev')).toBe('me.deplane.app.dev.push-type.liveactivity');
+    expect(appOf('me.deplane.app.dev.push-type.liveactivity')).toBe('me.deplane.app.dev');
+    expect(appOf('me.deplane.app')).toBe('me.deplane.app');
   });
 });

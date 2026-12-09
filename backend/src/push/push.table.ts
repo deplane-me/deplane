@@ -38,6 +38,12 @@ export const devices = pgTable(
     /** development (the sandbox) or production: which APNs host its tokens are for. */
     environment: text().notNull(),
     /**
+     * The app's bundle id its tokens are for, one of APNS_TOPIC and
+     * APNS_TOPICS (push/mode.ts), as the app registered it; null for
+     * APNS_TOPIC, which an app that sends none means.
+     */
+    topic: text(),
+    /**
      * Null until notifications are allowed. A relay handle (dh1.…) from an
      * app that knows handles, else the raw hex token (docs/PUSH-CONTRACT.md).
      * Never logged whole.

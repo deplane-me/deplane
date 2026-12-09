@@ -78,7 +78,7 @@ export class RefreshPlanner {
         tokenKind: 'device',
         token: device.apnsToken ?? '',
         pushType: 'background',
-        topic: this.apns.topic,
+        topic: this.apns.topicFor(device),
         priority: 5,
         payload: refreshPayload(flightId),
       };

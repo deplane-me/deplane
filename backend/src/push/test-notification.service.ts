@@ -91,7 +91,7 @@ export class TestNotificationService {
       token,
       environment: device.environment === 'production' ? 'production' : 'development',
       pushType: 'alert',
-      topic: this.apns.topic,
+      topic: this.apns.topicFor(device),
       priority: 10,
       payload: testAlert(),
     });

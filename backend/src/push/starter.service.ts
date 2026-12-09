@@ -195,7 +195,7 @@ export class LiveActivityStarter {
       tokenKind: 'start' as const,
       token,
       pushType: 'liveactivity' as const,
-      topic: this.apns.activityTopic,
+      topic: this.apns.activityTopicFor(device),
       priority: 10,
       // Between polls: stale 15 minutes after the next one as stored.
       // Its timestamp and stale-date on the real clock; `now` is the data source's.

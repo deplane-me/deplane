@@ -393,6 +393,18 @@ on, a token, this server not silenced), the way every push goes, and answers
 each phone's name with sent or APNs' reason: Settings' Send a Test, on the web
 and in the Mac app. A Preview Server refuses it.
 
+### More than one app
+
+One key pushes to every app of its Apple team. `APNS_TOPICS` lists the bundle
+ids to push to besides `APNS_TOPIC`, such as a development build's
+(`APNS_TOPICS=me.deplane.app.dev`). Each phone registers the one its tokens
+are for, and gets all its pushes there; a phone that names none gets
+`APNS_TOPIC`'s (docs/PUSH-CONTRACT.md, "More than one app"). Take one off the
+list and its phones get nothing until they register with one still on it.
+Deplane's own relay serves only the App Store app, so a server that pushes
+through it sends a second app nothing: that needs `PUSH=apns` with the
+team's key, or a relay of your own.
+
 ## The audit trail
 
 Everything the backend knew, decided and sent about each flight, in order,
@@ -521,6 +533,7 @@ per day) and `latestAuditEvents` sum it up for a status page.
 | `APNS_KEY`                             |                                           | The APNs auth key's text (the .p8), for `apns`. Never in git                                               |
 | `APNS_KEY_ID`, `APNS_TEAM_ID`          |                                           | The key's id and its Apple team: needed with `APNS_KEY` (all three, or none)                               |
 | `APNS_TOPIC`                           | `me.deplane.app`                          | The app's bundle id                                                                                        |
+| `APNS_TOPICS`                          |                                           | More of the team's apps to push to, comma-separated bundle ids ("More than one app", above)                |
 | `APNS_HOST`                            |                                           | Instead of Apple's hosts; the tests point it at a local stub                                               |
 
 Development tokens go to `api.sandbox.push.apple.com`, production ones to

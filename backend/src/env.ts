@@ -199,6 +199,12 @@ export const EnvSchema = CoreEnvSchema.extend({
     .min(1)
     .default('me.deplane.app')
     .describe("The app's bundle id, the topic alerts go to"),
+  APNS_TOPICS: z
+    .string()
+    .optional()
+    .describe(
+      'More bundle ids of the same Apple team’s apps to push to besides APNS_TOPIC, comma-separated (me.deplane.app.dev): each phone registers the one its tokens are for. Through Deplane’s own relay only the App Store app gets pushes. Unset: only APNS_TOPIC',
+    ),
   APNS_HOST: z
     .url()
     .optional()
