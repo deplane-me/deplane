@@ -8,7 +8,21 @@ import { badInput, forbidden } from '../errors.js';
 import { PairingAddress } from '../pairing/address.service.js';
 import * as codes from '../pairing/code.js';
 import { users } from '../users/users.table.js';
-import { inviteRedemptions, invites } from './invites.table.js';
+import { inviteFlights, inviteRedemptions, invites } from './invites.table.js';
+
+/** A flight an owner's invite shares too: where it is, its id, and its number as people say it ("UA 60"). */
+export interface InviteFlight {
+  dataSource: string;
+  legId: string;
+  flightId: string;
+  number: string;
+}
+
+/** The owner's name until they give one (0019_users.sql): an invite doesn't say it. */
+const DEFAULT_OWNER_NAME = 'Owner';
+
+/** "Dale" of "Dale Salter": what a link says of who sent it. */
+export const firstName = (name: string): string => name.trim().split(/\s+/u)[0] ?? name;
 
 const DAY_MS = 24 * 60 * 60_000;
 /** An invite lasts 7 days unless the owner says otherwise (1 to 30). */
@@ -66,22 +80,38 @@ export class Invites {
   ) {}
 
   /** An invite for one friend, by the owner. */
-  create(input: {
+  async create(input: {
     createdBy: string;
     name: string | null;
     expiresInDays?: number | null;
+    /** Flights it shares too (friends.service.ts's invite checked them), and their numbers for the link. */
+    flights?: InviteFlight[];
   }): Promise<CreatedInvite> {
     const days = input.expiresInDays ?? INVITE_DAYS;
     if (!Number.isInteger(days) || days < 1 || days > MAX_DAYS) {
       throw badInput(`An invite lasts 1 to ${String(MAX_DAYS)} days.`);
     }
-    return this.make({
-      kind: 'invite',
-      name: input.name,
-      createdBy: input.createdBy,
-      expiresAt: new Date(this.clock.now().getTime() + days * DAY_MS),
-      maxUses: 1,
-    });
+    const owner = await this.nameOf(input.createdBy);
+    const flights = input.flights ?? [];
+    return this.make(
+      {
+        kind: 'invite',
+        name: input.name,
+        createdBy: input.createdBy,
+        expiresAt: new Date(this.clock.now().getTime() + days * DAY_MS),
+        maxUses: 1,
+      },
+      {
+        // What the app (and deplane.me/join) may say before the code is
+        // redeemed: who invites them, unless they're still "Owner", and
+        // the server's name.
+        by: owner === DEFAULT_OWNER_NAME ? null : firstName(owner),
+        server: this.address.serverName(),
+        // The flights it shares too, by number: "UA 60,BA 286".
+        fns: flights.length === 0 ? null : flights.map((each) => each.number).join(','),
+      },
+      flights,
+    );
   }
 
   /**
@@ -119,19 +149,24 @@ export class Invites {
   async make(
     row: Omit<typeof invites.$inferInsert, 'codeHash' | 'createdAt'>,
     display: Record<string, string | null> = {},
+    flights: readonly InviteFlight[] = [],
   ): Promise<CreatedInvite> {
     const code = codes.newCode();
-    const [made] = await this.database.db
-      .insert(invites)
-      .values({ ...row, codeHash: codes.hashCode(code), createdAt: this.clock.now() })
-      .returning();
+    const made = await this.stored(row, code, flights);
     if (made === undefined) {
       throw new Error('The invite was not stored');
     }
+    const flightIds = flights.map((each) => each.flightId);
     await this.trail.record({
       kind: 'invite.created',
-      summary: `${summaryOf(made)}, expires ${made.expiresAt.toISOString()}`,
-      detail: { inviteId: made.id, kind: made.kind, name: made.name, createdBy: made.createdBy },
+      summary: `${summaryOf(made)}${flightIds.length === 0 ? '' : `, sharing ${flightIds.join(', ')} too`}, expires ${made.expiresAt.toISOString()}`,
+      detail: {
+        inviteId: made.id,
+        kind: made.kind,
+        name: made.name,
+        createdBy: made.createdBy,
+        ...(flightIds.length === 0 ? {} : { flightIds }),
+      },
     });
     const parts = {
       code: codes.groupCode(code),
@@ -150,6 +185,32 @@ export class Invites {
       url: parts.url,
       expiresAt: made.expiresAt,
     };
+  }
+
+  /** The invite's row, and the flights it shares too, in one transaction. */
+  private stored(
+    row: Omit<typeof invites.$inferInsert, 'codeHash' | 'createdAt'>,
+    code: string,
+    flights: readonly InviteFlight[],
+  ): Promise<InviteRow | undefined> {
+    return this.database.db.transaction(async (tx) => {
+      const [made] = await tx
+        .insert(invites)
+        .values({ ...row, codeHash: codes.hashCode(code), createdAt: this.clock.now() })
+        .returning();
+      if (made !== undefined && flights.length > 0) {
+        await tx.insert(inviteFlights).values(
+          flights.map((each, position) => ({
+            inviteId: made.id,
+            shareSource: each.dataSource,
+            shareLegId: each.legId,
+            shareFlightId: each.flightId,
+            position,
+          })),
+        );
+      }
+      return made;
+    });
   }
 
   /** Every invite and share, newest first, with who redeemed each (a member's own device codes left out). */

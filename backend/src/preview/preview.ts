@@ -57,6 +57,7 @@ const PREVIEW_SERVER_FIELDS: ReadonlySet<string> = new Set([
   'Query.setupStatus',
   'Mutation.addFlight',
   'Mutation.removeFlight',
+  'Mutation.setFlightForFriend',
   'Mutation.registerDevice',
   'Mutation.setDeviceNotify',
   'Mutation.removeDevice',

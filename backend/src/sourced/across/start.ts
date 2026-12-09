@@ -136,6 +136,8 @@ export function startCandidates(
     .where(
       and(
         inArray(flightState.dataSource, dataSources),
+        // One tracked for a friend has no Live Activity of its own (the app starts one on asking).
+        eq(savedFlights.forFriend, false),
         inArray(flightState.phase, notGone),
         ...(legIds === undefined ? [] : [inArray(flightState.legId, legIds)]),
       ),

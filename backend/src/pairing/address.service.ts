@@ -4,6 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import type { Env } from '../env.js';
 import { IrohIdentity } from '../iroh/identity.service.js';
 import { endpointIdOf, ticketFor } from '../iroh/native.js';
+import { nameOf } from '../server/routes.js';
 
 /**
  * Where a paired phone reaches the backend: the Iroh ticket with IROH=on
@@ -34,6 +35,11 @@ export class PairingAddress {
         throw error;
       });
     return this.ticketOnce;
+  }
+
+  /** The server's name, as serverInfo says it: SERVER_NAME, else the platform's (an invite's link says it). */
+  serverName(): string {
+    return nameOf(this.config.get('SERVER_NAME'), this.config.get('PLATFORM'));
   }
 
   /** PUBLIC_URL, without a trailing slash; null when unset. */

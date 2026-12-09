@@ -99,10 +99,11 @@ export interface TestApp {
 /** Each test starts with no flights, calls, caches, keys or jobs (the seed stays). */
 async function emptied(database: Database): Promise<void> {
   await database.db.execute(
-    sql`truncate flight_legs, provider_calls, search_cache, airport_conditions, flight_positions, aircraft, preview_seeds, preview_sandboxes, api_keys, api_key_users, invites, invite_redemptions, devices, audit_events, pairing_codes, server_settings cascade`,
+    sql`truncate flight_legs, provider_calls, search_cache, airport_conditions, flight_positions, aircraft, preview_seeds, preview_sandboxes, api_keys, api_key_users, invites, invite_redemptions, invite_flights, devices, audit_events, pairing_codes, server_settings cascade`,
   );
-  // The owner stays (the migration made it); members a test made go.
+  // The owner stays (the migration made it), as it named them; members a test made go.
   await database.db.execute(sql`delete from users where role <> 'owner'`);
+  await database.db.execute(sql`update users set name = 'Owner'`);
   // The queue is Graphile's (worker.service.ts): its jobs, and its queues' locks.
   await database.db.execute(
     sql`truncate graphile_worker._private_jobs, graphile_worker._private_job_queues`,

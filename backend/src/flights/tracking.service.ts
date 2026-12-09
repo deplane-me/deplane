@@ -8,6 +8,8 @@ import { schedulePoll, unschedulePoll } from '../jobs/jobs.js';
 import { PushPlanner } from '../push/planner.service.js';
 import {
   followedFlights,
+  type ForFriend,
+  markForFriend,
   owned,
   savedFlights,
   sourced,
@@ -41,6 +43,11 @@ export class TrackingService {
    * even if their preview seed saved it first; by a preview seed, the seed's
    * day, unless the user already has it.
    */
+  /** Marks a user's saved flight as theirs or a friend's (for-friend.ts); false when they haven't saved it. */
+  markForFriend(dataSource: DataSource, userId: string, legId: string, mark: ForFriend) {
+    return markForFriend(this.database.db, dataSource, userId, legId, mark);
+  }
+
   async track(
     dataSource: DataSource,
     userId: string,

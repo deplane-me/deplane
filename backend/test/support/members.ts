@@ -40,6 +40,11 @@ const Paired = z.object({
     .object({ flightId: z.string(), sharedBy: z.object({ id: z.string(), name: z.string() }) })
     .nullable()
     .optional(),
+  follows: z
+    .array(
+      z.object({ flightId: z.string(), sharedBy: z.object({ id: z.string(), name: z.string() }) }),
+    )
+    .optional(),
 });
 
 /** Redeems a code at POST /api/pair as a phone would: the response, and its body read as Paired when it's a 200. */

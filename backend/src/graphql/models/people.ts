@@ -126,6 +126,11 @@ export class Person {
 
   @Field(() => Int, { description: 'Devices their keys registered.' })
   devices: number;
+
+  @Field(() => Int, {
+    description: 'Added: how many Live flights they have saved: a count, never which.',
+  })
+  flights: number;
 }
 
 @ObjectType({ description: 'Added: a friend’s flight the caller follows (friendsFlights).' })

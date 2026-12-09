@@ -7,6 +7,7 @@ import { Invites } from './invites.service.js';
 import { People } from './people.service.js';
 import { RedeemLimit } from './redeem-limit.js';
 import { InviteRedeemer } from './redeem.service.js';
+import { Sharing } from './sharing.service.js';
 
 /** What InvitesModule exports: the API's people and friends fields', and POST /api/pair's. */
 export const INVITES_EXPORTS = [
@@ -14,6 +15,7 @@ export const INVITES_EXPORTS = [
   FriendSettingsService,
   Friends,
   People,
+  Sharing,
   InviteRedeemer,
   RedeemLimit,
 ];

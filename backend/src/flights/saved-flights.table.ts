@@ -1,4 +1,13 @@
-import { date, index, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  date,
+  index,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core';
 
 import { users } from '../users/users.table.js';
 import { sameSourceLeg } from './flights.table.js';
@@ -26,6 +35,15 @@ export const savedFlights = pgTable(
      * The next day's seed takes the old seeded ones off, never the user's.
      */
     seededOn: date({ mode: 'string' }),
+    /**
+     * Tracked for a friend, not the user's own travel (setFlightForFriend):
+     * the app lists it with friends'
+     * flights, and its pushes are a friend's flight's (no Live Activity of
+     * its own, alerts only for taking off, landing and the big changes).
+     */
+    forFriend: boolean().notNull().default(false),
+    /** Whose flight it is, as the user calls them ("Mum"); only for one tracked for a friend. */
+    friendName: text(),
   },
   (table) => [
     primaryKey({ columns: [table.userId, table.legId] }),

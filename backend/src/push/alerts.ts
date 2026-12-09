@@ -125,6 +125,73 @@ export function alertOf(view: PushView, changes: readonly Change[]): AlertPayloa
   };
 }
 
+// A flight tracked for a friend (saved_flights.for_friend) isn't the user's
+// own travel: what someone meeting or seeing off a friend needs is when it
+// takes off and lands (or doesn't: cancelled, diverted), and a big delay,
+// not every gate and estimate.
+const FOR_FRIEND = new Set([
+  'phase',
+  'divertedTo',
+  'departure.actualOff',
+  'arrival.actualOn',
+  'arrival.actualIn',
+]);
+/** Each estimate, and the schedule it's late against. */
+const ESTIMATES: Record<string, keyof Times> = {
+  'departure.estimatedOut': 'scheduledOut',
+  'arrival.estimatedIn': 'scheduledIn',
+  'departure.estimatedOff': 'scheduledOff',
+  'arrival.estimatedOn': 'scheduledOn',
+};
+/** How late an estimate must be for a friend's flight to hear of it, and move again by to hear again. */
+const BIG_DELAY_MS = 30 * 60_000;
+
+const timeOf = (value: string | null): number => (value === null ? Number.NaN : Date.parse(value));
+
+/** A big delay: an estimate 30 minutes or more past its schedule, newly so or moved 30 minutes since. */
+function bigDelay(change: Change, times: Times): boolean {
+  const against = ESTIMATES[change.field];
+  const scheduled = against === undefined ? null : times[against];
+  const to = timeOf(change.new);
+  if (scheduled === null || Number.isNaN(to) || to - scheduled.getTime() < BIG_DELAY_MS) {
+    return false;
+  }
+  const from = timeOf(change.old);
+  return (
+    Number.isNaN(from) ||
+    from - scheduled.getTime() < BIG_DELAY_MS ||
+    Math.abs(to - from) >= BIG_DELAY_MS
+  );
+}
+
+/** The changes that are news for a flight tracked for a friend: taking off, landing, the end of it, a big delay. */
+export function forFriendNewsOf(changes: readonly Change[], times: Times): Change[] {
+  return newsOf(changes, times).filter(
+    (change) => FOR_FRIEND.has(change.field) || bigDelay(change, times),
+  );
+}
+
+/** "Dale shared UA 60 with you": the alert a flight shared straight with a user sends them. */
+export const sharedAlert = (
+  sharedBy: SharedBy,
+  flight: string,
+  route: string,
+  flightId: string,
+): AlertPayload & { followed: true; sharedBy: SharedBy } => ({
+  aps: {
+    alert: {
+      title: `${sharedBy.name} shared ${flight} with you`,
+      body: route === '' ? 'It’s in your Friends tab.' : `${route}. It’s in your Friends tab.`,
+    },
+    sound: 'default',
+    'thread-id': flightId,
+    'interruption-level': 'active',
+  },
+  flightId,
+  followed: true,
+  sharedBy,
+});
+
 /** The one alert sendTestNotification sends. */
 export const testAlert = (): AlertPayload => ({
   aps: {

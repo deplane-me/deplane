@@ -19,12 +19,16 @@ export function saversOf(
   db: Reader,
   dataSource: DataSource,
   legIds: readonly string[],
-): Promise<{ legId: string; userId: string }[]> {
+): Promise<{ legId: string; userId: string; forFriend: boolean }[]> {
   if (legIds.length === 0) {
     return Promise.resolve([]);
   }
   return db
-    .select({ legId: savedFlights.legId, userId: savedFlights.userId })
+    .select({
+      legId: savedFlights.legId,
+      userId: savedFlights.userId,
+      forFriend: savedFlights.forFriend,
+    })
     .from(savedFlights)
     .where(and(eq(savedFlights.dataSource, dataSource), inArray(savedFlights.legId, [...legIds])));
 }
@@ -35,6 +39,8 @@ export interface Watcher {
   userId: string;
   /** For a follower: who shared it with them (id and name); null for their own save. */
   sharedBy: { id: string; name: string } | null;
+  /** A save they track for a friend (saved_flights.for_friend): a friend's flight's pushes, not their own travel's. */
+  forFriend: boolean;
 }
 
 /**
@@ -71,6 +77,7 @@ export async function watchersOf(
         legId: row.legId,
         userId: row.userId,
         sharedBy: { id: row.sharedById, name: row.sharedByName },
+        forFriend: false,
       })),
   ];
 }

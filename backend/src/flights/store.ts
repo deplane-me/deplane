@@ -4,6 +4,7 @@ import { and, desc, eq, gte, inArray, lt, ne, sql } from 'drizzle-orm';
 import { Database } from '../core/database/index.js';
 import type { DataSource } from '../data-source.js';
 import {
+  forFriendLegs,
   type Executor,
   owned,
   savedLegs,
@@ -115,6 +116,11 @@ export class FlightStore {
       .from(savedFlights)
       .where(among === undefined ? undefined : inArray(savedFlights.legId, [...among]));
     return rows.map((row) => row.legId);
+  }
+
+  /** Which of these legs the user tracks for a friend, and whose each is (for-friend.ts). */
+  forFriendLegs(dataSource: DataSource, userId: string, among: readonly string[]) {
+    return forFriendLegs(this.database.db, dataSource, userId, among);
   }
 
   /** The data source's stored legs a number is sold under (operating or codeshare) on a local date. */

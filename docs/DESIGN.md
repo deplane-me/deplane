@@ -979,6 +979,29 @@ own flights, and gets its alerts and Live Activities, marked as a friend's.
 - **Ending.** `unfollowFlight`, the share revoked (its follows go), or the
   follower removed. Tracking stops when the last save or follow of a leg
   goes. A followed flight drops off `friendsFlights` a day after it's done.
+- **Three ways in, one follow.** A flight share's link (`shareFlight`); an
+  owner's invite that shares flights too (`createInvite`'s `flightIds`:
+  `invite_flights` holds them, and the redeem follows each in its
+  transaction, as a share's follow is); and a share straight with someone
+  already on the server (`shareFlightWith`: no link and nothing to accept,
+  the follow made at once, with `invite_id` null, and an alert saying so,
+  `sharedAlert`). Every follow is one the sharer made for that person:
+  nothing a user saves, for themselves or for a friend, is ever in anyone
+  else's `friendsFlights` (`backend/test/friends-direct.e2e-spec.ts`).
+- **Who's here.** To pick who to share with, `people` answers anyone on the
+  server, members too, with the other users' names, and nothing else of
+  them: no flights, keys, devices or settings. It's the one thing a member
+  learns of the others.
+- **Tracked for a friend.** A user may save a flight that isn't their own
+  travel (meeting someone, seeing them off): `saved_flights.for_friend`,
+  with an optional `friend_name`, set by `setFlightForFriend` after
+  `addFlight`. It's still the user's own save, seen by nobody
+  else; the app lists it with friends' flights rather than the user's trip.
+  Its pushes are a friend's flight's: no Live Activity starts by itself (the
+  start window leaves it out, `startCandidates`), and its alerts are only
+  for taking off, landing, a cancellation or diversion, arriving at the
+  gate and a delay of 30 minutes or more (`forFriendNewsOf`), not every
+  gate and estimate.
 - **Across servers, later.** A follow lives on the sharer's server; the app
   shows Friends for the server it's on. Flight ids are natural keys and
   `sharedBy.id` is stable, so the app can merge Friends from several servers

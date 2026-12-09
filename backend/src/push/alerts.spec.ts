@@ -1,7 +1,7 @@
 import { at, DCA, PHL, view } from '../../test/support/push-view.js';
 import type { Change } from '../flights/changes.js';
 import type { Times } from '../providers/observation.js';
-import { alertOf, newsOf } from './alerts.js';
+import { alertOf, forFriendNewsOf, newsOf, sharedAlert } from './alerts.js';
 
 const change = (field: string, old: string | null, value: string | null, text: string): Change => ({
   field,
@@ -145,5 +145,41 @@ describe('alerts', () => {
       'time-sensitive',
     );
     expect(levelOf({}, [change('arrival.baggage', null, '4', 'Baggage belt 4')])).toBe('active');
+  });
+
+  it('tells a flight tracked for a friend only taking off, landing, the end of it and a big delay', () => {
+    const times = view().times;
+    const gate = change('departure.gate', 'B15', 'B17', 'Gate changed from B15 to B17');
+    const tookOff = change('departure.actualOff', null, at('14:52').toISOString(), 'Took off');
+    const landed = change('arrival.actualOn', null, at('15:38').toISOString(), 'Landed');
+    const cancelled = change('phase', 'SCHEDULED', 'CANCELLED', 'Cancelled');
+    const late = (from: string, to: string) =>
+      change(
+        'arrival.estimatedIn',
+        at(from).toISOString(),
+        at(to).toISOString(),
+        'Arrival now expected',
+      );
+    const first = change('arrival.estimatedIn', null, at('16:00').toISOString(), 'Expected');
+    expect(forFriendNewsOf([gate, tookOff, landed, cancelled], times)).toEqual([
+      tookOff,
+      landed,
+      cancelled,
+    ]);
+    // Scheduled in at 15:50: 10 minutes late isn't news, 30 is; 40 then 45 isn't again, 40 then 80 is.
+    expect(forFriendNewsOf([first], times)).toEqual([]);
+    expect(forFriendNewsOf([late('16:00', '16:20')], times)).toHaveLength(1);
+    expect(forFriendNewsOf([late('16:30', '16:40')], times)).toEqual([]);
+    expect(forFriendNewsOf([late('16:30', '17:10')], times)).toHaveLength(1);
+  });
+
+  it('tells someone a flight was shared with them, and where to find it', () => {
+    expect(
+      sharedAlert({ id: 'u1', name: 'Dale' }, 'UA 60', 'SFO to MEL', 'UAL60-KSFO-2026-11-27').aps
+        .alert,
+    ).toEqual({
+      title: 'Dale shared UA 60 with you',
+      body: 'SFO to MEL. It’s in your Friends tab.',
+    });
   });
 });

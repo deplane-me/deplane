@@ -5,6 +5,7 @@ import {
   index,
   integer,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uuid,
@@ -55,6 +56,27 @@ export const invites = pgTable(
     index().on(table.createdBy),
     check('invites_kind', sql`${table.kind} in ('invite', 'share', 'device')`),
   ],
+);
+
+/**
+ * The flights an owner's invite shares too (createInvite's `flightIds`):
+ * whoever redeems it follows each, as a share's follower does, kept apart
+ * from their own flights. Not flight data either (no `data_source`): each
+ * names its flight's data source as `share_source`, as an invite does.
+ */
+export const inviteFlights = pgTable(
+  'invite_flights',
+  {
+    inviteId: uuid()
+      .notNull()
+      .references(() => invites.id, { onDelete: 'cascade' }),
+    shareSource: text().notNull(),
+    shareLegId: uuid().notNull(),
+    shareFlightId: text().notNull(),
+    /** Its place in the invite: the order the owner picked them in. */
+    position: integer().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.inviteId, table.shareLegId] })],
 );
 
 /** Who redeemed an invite, and when: the owner's People page shows them. */

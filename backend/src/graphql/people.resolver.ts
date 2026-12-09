@@ -3,8 +3,9 @@ import { Args, Context, ID, Int, Mutation, Query, Resolver } from '@nestjs/graph
 import { FriendSettingsService } from '../invites/friend-settings.js';
 import { Friends } from '../invites/friends.service.js';
 import { Invites } from '../invites/invites.service.js';
-import { People } from '../invites/people.service.js';
+import { People, type Person as PersonRow } from '../invites/people.service.js';
 import { InviteRedeemer } from '../invites/redeem.service.js';
+import { Sharing } from '../invites/sharing.service.js';
 import type { GraphqlContext } from './loaders.js';
 import {
   CreatedInvite,
@@ -15,6 +16,7 @@ import {
   InviteKind,
   MyUsage,
   Person,
+  PersonRef,
 } from './models/people.js';
 import { UserRole } from './models/viewer.js';
 
@@ -22,6 +24,17 @@ import { UserRole } from './models/viewer.js';
 export const askerOf = (context: GraphqlContext) => ({
   userId: context.userId,
   owner: context.role === 'owner',
+});
+
+/** A user as the API answers them. */
+const personOf = (person: PersonRow): Person => ({
+  id: person.id,
+  name: person.name,
+  role: person.role === 'owner' ? UserRole.OWNER : UserRole.MEMBER,
+  createdAt: person.createdAt,
+  removedAt: person.disabledAt,
+  devices: person.devices,
+  flights: person.flights,
 });
 
 /**
@@ -41,6 +54,7 @@ export class PeopleResolver {
     private readonly friends: Friends,
     private readonly settings: FriendSettingsService,
     private readonly redeemer: InviteRedeemer,
+    private readonly sharing: Sharing,
   ) {}
 
   @Query(() => [Person], {
@@ -48,14 +62,7 @@ export class PeopleResolver {
       'Added: the server’s users, the owner first, then members as they joined; removed ones too.',
   })
   async users(): Promise<Person[]> {
-    return (await this.people.list()).map((person) => ({
-      id: person.id,
-      name: person.name,
-      role: person.role === 'owner' ? UserRole.OWNER : UserRole.MEMBER,
-      createdAt: person.createdAt,
-      removedAt: person.disabledAt,
-      devices: person.devices,
-    }));
+    return (await this.people.list()).map((person) => personOf(person));
   }
 
   @Query(() => [InviteInfo], {
@@ -88,19 +95,34 @@ export class PeopleResolver {
 
   @Mutation(() => CreatedInvite, {
     description:
-      'Added: an invite for a friend: a one-time code (7 days by default, 1 to 30) whose redeem makes them a member with a phone of their own. Send `shareUrl`.',
+      'Added: an invite for a friend: a one-time code (7 days by default, 1 to 30) whose redeem makes them a member with a phone of their own. Send `shareUrl`. `flightIds` (added): flights of the owner’s, saved and not done, that the friend follows too once they join (at most 10); BAD_INPUT naming one that isn’t.',
   })
   createInvite(
     @Context() context: GraphqlContext,
     @Args('name', { type: () => String, nullable: true }) name: string | null | undefined,
     @Args('expiresInDays', { type: () => Int, nullable: true }) days: number | null | undefined,
+    @Args('flightIds', { type: () => [ID], nullable: true }) flightIds: string[] | null | undefined,
   ): Promise<CreatedInvite> {
     const trimmed = name?.trim().slice(0, 60) ?? '';
-    return this.invited.create({
-      createdBy: context.userId,
+    return this.sharing.invite(context.dataSource, askerOf(context), {
       name: trimmed === '' ? null : trimmed,
       expiresInDays: days ?? null,
+      flightIds: flightIds ?? [],
     });
+  }
+
+  @Mutation(() => Person, {
+    nullable: true,
+    description:
+      'Added: renames a user, the owner too: what People, a friend’s flight and an invite’s link call them (trimmed, at most 60 characters). Null for no such user; BAD_INPUT for an empty name.',
+  })
+  async renameUser(
+    @Args('id', { type: () => ID }) id: string,
+    @Args('name') name: string,
+    @Context() context: GraphqlContext,
+  ): Promise<Person | null> {
+    const person = await this.people.rename(id, name, context.userId);
+    return person === null ? null : personOf(person);
   }
 
   @Mutation(() => Boolean, {
@@ -158,6 +180,39 @@ export class PeopleResolver {
     @Context() context: GraphqlContext,
   ): Promise<CreatedInvite> {
     return this.friends.share(context.dataSource, askerOf(context), flightId);
+  }
+
+  @Query(() => [PersonRef], {
+    name: 'people',
+    description:
+      'Added: the others on this server, to share a flight with straight (shareFlightWith): names only, the owner first, the caller and removed people left out. A member may ask too.',
+  })
+  othersHere(@Context() context: GraphqlContext): Promise<PersonRef[]> {
+    return this.people.others(context.userId);
+  }
+
+  @Mutation(() => [PersonRef], {
+    description:
+      'Added: shares a flight the caller has saved straight with people on this server (`people`): each follows it at once, in their friendsFlights, with nothing to accept, and gets an alert saying so (as their notification settings allow). As shareFlight: BAD_INPUT for a flight the caller hasn’t saved, FORBIDDEN for a member while the owner doesn’t let friends share; BAD_INPUT for someone not on the server, or the caller. Answers who follows it from the caller now (as Flight.followers).',
+  })
+  shareFlightWith(
+    @Args('flightId', { type: () => ID }) flightId: string,
+    @Args('userIds', { type: () => [ID] }) userIds: string[],
+    @Context() context: GraphqlContext,
+  ): Promise<PersonRef[]> {
+    return this.sharing.shareWith(context.dataSource, askerOf(context), flightId, userIds);
+  }
+
+  @Mutation(() => [PersonRef], {
+    description:
+      'Added: stops sharing a flight with people the caller shared it with straight (shareFlightWith): it leaves their friendsFlights. Anyone else’s share stays. Answers who follows it from the caller now.',
+  })
+  unshareFlightWith(
+    @Args('flightId', { type: () => ID }) flightId: string,
+    @Args('userIds', { type: () => [ID] }) userIds: string[],
+    @Context() context: GraphqlContext,
+  ): Promise<PersonRef[]> {
+    return this.sharing.unshareWith(context.dataSource, askerOf(context), flightId, userIds);
   }
 
   @Mutation(() => FriendFlight, {
