@@ -26,6 +26,6 @@ import { RefreshPlanner } from './refresh-planner.service.js';
     LiveActivityStarter,
     LiveActivityRedrawer,
   ],
-  exports: [ApnsService, PushPlanner, LiveActivityStarter, LiveActivityRedrawer],
+  exports: [ApnsService, AlertPlanner, PushPlanner, LiveActivityStarter, LiveActivityRedrawer],
 })
 export class PushCoreModule {}

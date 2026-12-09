@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, eq, gt, isNull, lt, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, isNull, lt, sql } from 'drizzle-orm';
 
 import { AuditTrail } from '../audit/trail.service.js';
 import { Clock } from '../clock.js';
@@ -8,7 +8,7 @@ import * as codes from '../pairing/code.js';
 import { UserKeys } from '../users/user-keys.js';
 import { users } from '../users/users.table.js';
 import { FriendFlights } from './friend-flights.js';
-import { inviteRedemptions, invites } from './invites.table.js';
+import { inviteFlights, inviteRedemptions, invites } from './invites.table.js';
 
 type InviteRow = typeof invites.$inferSelect;
 type Tx = Parameters<FriendFlights['followIn']>[0];
@@ -21,6 +21,8 @@ export interface InviteRedeemed {
   user: { id: string; name: string; role: 'MEMBER' };
   /** A flight share's: the flight the new member follows, and who shared it. */
   follow: { flightId: string; sharedBy: Shared } | null;
+  /** Every flight the new member follows from it: a share's one, or those an invite shares too. */
+  follows: { flightId: string; sharedBy: Shared }[];
 }
 
 /** Still good at `now`: not revoked, not expired, not used up. */
@@ -60,26 +62,32 @@ export class InviteRedeemer {
     if (made === null) {
       return undefined;
     }
-    const { invite, maker, userId, name, key, follow } = made;
+    const { invite, maker, userId, name, key, follow, alsoFollows } = made;
     await this.trail.record({
       kind: 'invite.redeemed',
-      summary: `${invite.kind === 'share' ? 'Flight share' : 'Invite'} redeemed: ${name} (key ${key.keyId})`,
+      summary: `${invite.kind === 'share' ? 'Flight share' : 'Invite'} redeemed: ${name} (key ${key.keyId})${alsoFollows.length === 0 ? '' : `, following ${String(alsoFollows.length)} flight(s)`}`,
       detail: { inviteId: invite.id, userId, keyId: key.keyId },
     });
     if (follow !== undefined) {
       await this.flights.afterFollow(follow.dataSource, follow.legId);
     }
+    for (const each of alsoFollows) {
+      await this.flights.afterFollow(each.shareSource, each.shareLegId);
+    }
+    const sharedBy = { id: invite.createdBy, name: maker.name };
+    const shared =
+      invite.shareFlightId === null || follow === undefined
+        ? null
+        : { flightId: invite.shareFlightId, sharedBy };
     return {
       apiKey: key.key,
       keyId: key.keyId,
       user: { id: userId, name, role: 'MEMBER' },
-      follow:
-        invite.shareFlightId === null || follow === undefined
-          ? null
-          : {
-              flightId: invite.shareFlightId,
-              sharedBy: { id: invite.createdBy, name: maker.name },
-            },
+      follow: shared,
+      follows: [
+        ...(shared === null ? [] : [shared]),
+        ...alsoFollows.map((each) => ({ flightId: each.shareFlightId, sharedBy })),
+      ],
     };
   }
 
@@ -178,7 +186,25 @@ export class InviteRedeemer {
         inviteId: invite.id,
       });
     }
-    return { invite, maker, userId, name, key, follow };
+    // The flights an owner's invite shares too: followed as a share's is.
+    const alsoFollows =
+      invite.kind === 'invite'
+        ? await tx
+            .select()
+            .from(inviteFlights)
+            .where(eq(inviteFlights.inviteId, invite.id))
+            .orderBy(asc(inviteFlights.position))
+        : [];
+    for (const each of alsoFollows) {
+      await this.flights.followIn(tx, {
+        dataSource: each.shareSource,
+        legId: each.shareLegId,
+        userId,
+        sharedBy: invite.createdBy,
+        inviteId: invite.id,
+      });
+    }
+    return { invite, maker, userId, name, key, follow, alsoFollows };
   }
 
   /** The invite's maker, if they're still on the server. */

@@ -199,6 +199,28 @@ its alerts and Live Activities as for their own, marked as a friend's:
   Updates and ends are unchanged.
 - A Live Activity the app starts itself for a followed flight is kept up as
   for its own (`registerLiveActivity`); unfollowing ends it.
+- **Shared with you:** a flight shared straight with a user on the server
+  (`shareFlightWith`) sends their devices one alert as it's shared, as
+  their notification settings allow: `Dale shared UA 60 with you`, body
+  `SFO to MEL. It’s in your Friends tab.`, with `flightId`,
+  `"followed": true` and `sharedBy`. Its other pushes are a followed
+  flight's, above.
+
+## A flight tracked for a friend
+
+A flight a user saved for a friend (`Flight.forFriend`: docs/api.md,
+"Tracked for a friend") is still theirs alone, but it isn't their own
+travel, so it pushes less:
+
+- **No Live Activity of its own:** the start window never pushes it to
+  start. One the app starts itself (`registerLiveActivity`) is kept up as
+  any is.
+- **Alerts** only for taking off, landing, arriving at the gate, a
+  cancellation or diversion (`phase`, `divertedTo`) and a delay: an
+  estimate 30 minutes or more past its schedule, when it first gets there
+  or moves 30 minutes more. Not gates, terminals, belts or small moves. The
+  payload is a user's own flight's (no `followed`).
+- Its silent refreshes are as for any saved flight.
 
 ## Stopping a server pushing
 

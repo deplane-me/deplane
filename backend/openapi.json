@@ -697,6 +697,41 @@
               "sharedBy"
             ],
             "additionalProperties": false
+          },
+          "follows": {
+            "description": "Added: every flight the new member now follows from the code (in friendsFlights): a flight share’s one (as `follow`), or those an owner’s invite shares too; empty for none. Absent for a pairing code",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "flightId": {
+                  "type": "string"
+                },
+                "sharedBy": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "flightId",
+                "sharedBy"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [

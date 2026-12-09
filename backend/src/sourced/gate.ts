@@ -10,10 +10,12 @@ export {
   legsOfUser,
   savedLegs,
   saversOf,
+  type Watcher,
   watchedByAnyone,
   watchersOf,
 } from './across/saved.js';
 export { deviceUser } from './device-user.js';
+export { type ForFriend, forFriendLegs, liveSavedCounts, markForFriend } from './for-friend.js';
 export { activeUsers, memberOver, userSpend } from './across/spend.js';
 export { emptyDataSource } from './empty.js';
 // What may span data sources: each function says why (across/).

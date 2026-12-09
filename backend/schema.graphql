@@ -27,6 +27,16 @@ type Flight {
   progress: Float
   saved: Boolean!
 
+  """
+  Added: whether the caller saved it for a friend (setFlightForFriend), not as their own travel: the app lists it with friends’ flights. False when not saved.
+  """
+  forFriend: Boolean!
+
+  """
+  Added: whose flight it is, as the caller named them when they saved it for a friend (“Mum”); null otherwise.
+  """
+  friendName: String
+
   """When the provider was last asked about this flight."""
   observedAt: DateTime
 
@@ -799,6 +809,9 @@ type Person {
 
   """Devices their keys registered."""
   devices: Int!
+
+  """Added: how many Live flights they have saved: a count, never which."""
+  flights: Int!
 }
 
 """Added: a friend’s flight the caller follows (friendsFlights)."""
@@ -1595,6 +1608,11 @@ type Query {
   myUsage: MyUsage!
 
   """
+  Added: the others on this server, to share a flight with straight (shareFlightWith): names only, the owner first, the caller and removed people left out. A member may ask too.
+  """
+  people: [PersonRef!]!
+
+  """
   Added: the flights friends shared with the caller and they follow, apart from their own (never in myFlights): those still to finish, or finished in the last day, soonest first.
   """
   friendsFlights: [FriendFlight!]!
@@ -1645,6 +1663,11 @@ type Mutation {
   Saves a flight (from a search result’s id) and starts tracking it. Saving twice is fine.
   """
   addFlight(id: ID!): Flight!
+
+  """
+  Added: moves a flight you saved between your own and those you track for a friend (with whose it is, `friendName`, optional). A friend’s flight starts no Live Activity by itself and alerts only for taking off, landing, a cancellation or diversion and a delay of 30 minutes or more. BAD_INPUT for one you haven’t saved.
+  """
+  setFlightForFriend(id: ID!, forFriend: Boolean!, friendName: String): Flight!
 
   """
   Takes a flight off yours; tracking stops when nobody has it. True if it was saved.
@@ -1698,9 +1721,14 @@ type Mutation {
   revokePairedDevice(keyId: ID!): Boolean!
 
   """
-  Added: an invite for a friend: a one-time code (7 days by default, 1 to 30) whose redeem makes them a member with a phone of their own. Send `shareUrl`.
+  Added: an invite for a friend: a one-time code (7 days by default, 1 to 30) whose redeem makes them a member with a phone of their own. Send `shareUrl`. `flightIds` (added): flights of the owner’s, saved and not done, that the friend follows too once they join (at most 10); BAD_INPUT naming one that isn’t.
   """
-  createInvite(name: String, expiresInDays: Int): CreatedInvite!
+  createInvite(name: String, expiresInDays: Int, flightIds: [ID!]): CreatedInvite!
+
+  """
+  Added: renames a user, the owner too: what People, a friend’s flight and an invite’s link call them (trimmed, at most 60 characters). Null for no such user; BAD_INPUT for an empty name.
+  """
+  renameUser(id: ID!, name: String!): Person
 
   """
   Added: ends an invite or flight share now; a share’s followers stop following. The owner may revoke any; a user, their own shares (else FORBIDDEN). False for no such invite.
@@ -1719,6 +1747,16 @@ type Mutation {
   Added: shares a flight the caller has saved: a code several phones may use (the owner’s limit, 10 by default), until a day after the flight or 7 days. A new phone that redeems it gets an account here and follows the flight; a user with a key here follows it with followSharedFlight. BAD_INPUT for a flight the caller hasn’t saved; FORBIDDEN for a member while the owner doesn’t let friends share.
   """
   shareFlight(flightId: ID!): CreatedInvite!
+
+  """
+  Added: shares a flight the caller has saved straight with people on this server (`people`): each follows it at once, in their friendsFlights, with nothing to accept, and gets an alert saying so (as their notification settings allow). As shareFlight: BAD_INPUT for a flight the caller hasn’t saved, FORBIDDEN for a member while the owner doesn’t let friends share; BAD_INPUT for someone not on the server, or the caller. Answers who follows it from the caller now (as Flight.followers).
+  """
+  shareFlightWith(flightId: ID!, userIds: [ID!]!): [PersonRef!]!
+
+  """
+  Added: stops sharing a flight with people the caller shared it with straight (shareFlightWith): it leaves their friendsFlights. Anyone else’s share stays. Answers who follows it from the caller now.
+  """
+  unshareFlightWith(flightId: ID!, userIds: [ID!]!): [PersonRef!]!
 
   """
   Added: follows a shared flight with its code, for a user who has a key here already (the app, given a share link for a server it’s paired with). No new account. BAD_INPUT for a code that isn’t a good share, or the caller’s own.

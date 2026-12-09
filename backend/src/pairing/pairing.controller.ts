@@ -72,6 +72,17 @@ const PairedSchema = z
       .describe(
         'A flight share’s: the flight the new member now follows (in friendsFlights), and who shared it',
       ),
+    follows: z
+      .array(
+        z.object({
+          flightId: z.string(),
+          sharedBy: z.object({ id: z.uuid(), name: z.string() }),
+        }),
+      )
+      .optional()
+      .describe(
+        'Added: every flight the new member now follows from the code (in friendsFlights): a flight share’s one (as `follow`), or those an owner’s invite shares too; empty for none. Absent for a pairing code',
+      ),
   })
   .meta({ id: 'Paired' });
 
@@ -133,6 +144,7 @@ export class PairingController {
           server: await this.server.describe(),
           user: invited.user,
           follow: invited.follow,
+          follows: invited.follows,
         };
       }
     }

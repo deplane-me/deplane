@@ -209,7 +209,8 @@ and requests with no key (`OPEN_ACCESS`), are the owner's.
   `registerLiveActivity`, `endLiveActivity`, `sendTestNotification`,
   `reportClientEvents`; `createPairing` and `pairing` (another device of
   their own, below); and friends' flights: `friendsFlights`, `shareFlight`,
-  `followSharedFlight`, `unfollowFlight`, `revokeInvite` (their own shares).
+  `followSharedFlight`, `unfollowFlight`, `revokeInvite` (their own shares),
+  `people`, `shareFlightWith`, `unshareFlightWith` and `setFlightForFriend`.
   Every other field (settings, spend and caps, usage, the audit trail, keys,
   paired devices, the people and invites, the server, Iroh, the mock's
   controls, setup status) answers a member `FORBIDDEN`, "Only this server’s
@@ -225,7 +226,7 @@ The owner invites a friend; the friend's phone redeems the invite for a
 member account and a key of its own (`backend/src/invites/`).
 
 ```graphql
-createInvite(name: String, expiresInDays: Int): CreatedInvite! # owner only
+createInvite(name: String, expiresInDays: Int, flightIds: [ID!]): CreatedInvite! # owner only
 type CreatedInvite { id: ID! code: String! link: String! shareUrl: String! expiresAt: DateTime! }
 ```
 
@@ -239,14 +240,28 @@ type CreatedInvite { id: ID! code: String! link: String! shareUrl: String! expir
   the `deplane://` link for its "Open in Deplane" button. The server needn't
   be on the internet: the app reaches it over Iroh with the ticket
   (docs/server.md, "Iroh").
+- An invite's `shareUrl` also says, after the `#`, what the app (and the
+  join page) may show before the code is redeemed: `server` (the server's
+  name), `by` (the owner's first name, once the owner has one:
+  `renameUser`; not the default "Owner") and `fns` (the numbers of the
+  flights it shares too, comma-separated: `UA 60,BA 286`). Shown only,
+  never trusted: the redeem's answer is what's so.
+- **Sharing flights too** (added): `flightIds` are flights of the owner's
+  (saved, in the request's data source, not done; at most 10) that whoever
+  redeems the invite follows as soon as they join, as a flight share's new
+  member follows its flight ("Sharing a flight", below). `BAD_INPUT`, naming
+  the flight, for one the owner hasn't saved or that's done. The redeem's
+  `follows` lists them.
 - A code works once, for `expiresInDays` (7 by default, 1 to 30), and is
   kept only as its SHA-256. `invites` (owner) lists every invite and share,
   open or not, with who redeemed each; `revokeInvite(id)` ends one now.
 - **Redeeming** is `POST /api/pair` with the code, as pairing is
   (`{ code, deviceName }`, no key): the answer is pairing's, plus
   `user: { id, name, role: "MEMBER" }` (the member the phone now is; null
-  for a pairing code, the owner's phone) and `follow` (a flight share's,
-  below; null otherwise). The member's name is the invite's (else the
+  for a pairing code, the owner's phone), `follow` (a flight share's,
+  below; null otherwise) and `follows` (added: every flight the new member
+  now follows from the code, a share's one or those an invite shares too;
+  empty for none). The member's name is the invite's (else the
   phone's). Redeems are limited to 20 an hour per client address (over Iroh,
   every phone is one address), besides pairing's own limit; past it,
   `RATE_LIMITED` (a 429).
@@ -255,7 +270,10 @@ type CreatedInvite { id: ID! code: String! link: String! shareUrl: String! expir
   for the same member, not a new one; its link has no `invite` marker.
   `pairing(id)` answers a member for their own codes only.
 - **The people:** `users` (owner): everyone, the owner first, with how many
-  devices each has. `removeUser(id)` (owner) removes a member for good: they
+  devices each has, and how many Live flights each has saved (`flights`: a
+  count, never which). `renameUser(id, name)` (owner) renames anyone, the
+  owner too: what People, a friend's flight, and an invite's `by` call
+  them (trimmed, at most 60 characters; `BAD_INPUT` for an empty name). `removeUser(id)` (owner) removes a member for good: they
   can't sign in again (their keys are revoked and refused at once), their
   devices are taken off with their Live Activities, their saved and followed
   flights are deleted (each polled on only if someone else has it), and
@@ -315,6 +333,63 @@ type PersonRef { id: ID! name: String! }
   flights"), and `GET /api/events` tells a follower of it as `flights`.
 - `sharedBy.id` is the sharer's user id on this server, stable for their
   life there.
+
+## Sharing a flight straight with someone
+
+A user can share a flight they saved with people already on the server,
+with no link: they follow it at once, with nothing to accept.
+
+```graphql
+people: [PersonRef!]! # anyone: the others on the server, names only
+shareFlightWith(flightId: ID!, userIds: [ID!]!): [PersonRef!]!
+unshareFlightWith(flightId: ID!, userIds: [ID!]!): [PersonRef!]!
+```
+
+- `people` lists the server's other users who can be shared with, the
+  owner first, the caller and removed users left out: each one's `id` and
+  `name`, nothing else. A member may ask too, so **a member sees the names
+  of the others on the server** (the owner and the other members), and
+  nothing more of them: not their flights, keys, devices or settings.
+- `shareFlightWith` makes each person follow the flight (in their
+  `friendsFlights`, `sharedBy` the caller), and sends their devices one
+  alert saying so (docs/PUSH-CONTRACT.md, "Friends' flights"). Sharing
+  again with someone who follows it already does nothing. The rules are
+  `shareFlight`'s: a flight the caller has saved (`BAD_INPUT` otherwise; a
+  member can't share someone else's flight), a member only while the owner
+  lets friends share (`FORBIDDEN`). `BAD_INPUT` for anyone who isn't on the
+  server (or was removed), or the caller. Both answer the flight's
+  followers from the caller now, as `Flight.followers` does.
+- `unshareFlightWith` takes the flight out of those people's Friends, for
+  the caller's own straight shares only; a follow someone else shared stays.
+  The follower can also `unfollowFlight` it themselves.
+- **Only what's shared is seen.** A user's Friends holds only flights
+  someone shared with them: a share link, an invite's flights, or
+  `shareFlightWith`. Nothing a user saves, for themselves or for a friend,
+  is ever in anyone else's (`backend/test/friends-direct.e2e-spec.ts`).
+
+## Tracked for a friend
+
+A user can save a flight that isn't their own travel, one they're meeting
+or seeing someone off on, and say whose it is:
+
+```graphql
+setFlightForFriend(id: ID!, forFriend: Boolean!, friendName: String): Flight!
+# Flight.forFriend: Boolean!  — the caller saved it for a friend
+# Flight.friendName: String   — whose, as they named them ("Mum"); null otherwise
+```
+
+- It's still the caller's own save: in their `myFlights` (with `forFriend`
+  true, for the app to list apart), seen by nobody else, polled as any
+  saved flight. `addFlight` saves a flight as the user's own;
+  `setFlightForFriend` moves it either way
+  (`BAD_INPUT` for a flight the caller hasn't saved); `friendName` is kept
+  only with `forFriend`, trimmed to 60 characters.
+- Its pushes are a friend's flight's (docs/PUSH-CONTRACT.md, "A flight
+  tracked for a friend"): no Live Activity starts by itself, and alerts
+  only for taking off, landing, a cancellation or diversion and a delay of
+  30 minutes or more. Moved back to the user's own, its Live Activity
+  starts if it's due.
+- Any user may, members too, and on a Preview Server.
 
 ## A member's budget
 

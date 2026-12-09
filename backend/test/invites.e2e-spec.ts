@@ -51,8 +51,10 @@ describe('invites (e2e)', () => {
     expect(made.link).toMatch(
       /^deplane:\/\/pair\?code=[A-Z0-9-]+&invite=1(&ticket=[^&]+)?(&url=.+)?$/u,
     );
+    // The link's query, and what the app and deplane.me/join may say before
+    // the redeem: the server's name (and who invites, once the owner has a name).
     expect(made.shareUrl).toBe(
-      `https://deplane.me/join#${made.link.slice('deplane://pair?'.length)}`,
+      `https://deplane.me/join#${made.link.slice('deplane://pair?'.length)}&server=Deplane`,
     );
     const first = await redeem(t, made.code);
     expect(first.status).toBe(200);

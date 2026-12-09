@@ -176,6 +176,13 @@
       "when": 1796779637254,
       "tag": "0024_device_topic",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796790051239,
+      "tag": "0025_friends_flights",
+      "breakpoints": true
     }
   ]
 }

@@ -61,6 +61,12 @@ const KINDS = [
   'invite.revoked',
   /** A member removed by the owner: their keys revoked, devices and saved flights gone. */
   'user.removed',
+  /** A flight shared straight with people on the server (shareFlightWith): by whom, with whom. */
+  'flight.shared',
+  /** A flight's straight shares stopped (unshareFlightWith). */
+  'flight.unshared',
+  /** A user renamed by the owner (the owner too): the name before and after. */
+  'user.renamed',
   /** Settings changed the FlightAware key (its last 4 only) or the caps (before and after). */
   'settings.changed',
   /** Settings' Test Key: which key (the one in use, or one typed), and what FlightAware said. */

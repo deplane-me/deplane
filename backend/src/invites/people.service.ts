@@ -5,7 +5,12 @@ import { AuditTrail } from '../audit/trail.service.js';
 import { ApiKeysService } from '../core/api-keys/index.js';
 import { Database } from '../core/database/index.js';
 import { badInput } from '../errors.js';
-import { deviceCountsOfKeys, legsOfUser, removeDevicesOfKeys } from '../sourced/gate.js';
+import {
+  deviceCountsOfKeys,
+  legsOfUser,
+  liveSavedCounts,
+  removeDevicesOfKeys,
+} from '../sourced/gate.js';
 import { apiKeyUsers, users } from '../users/users.table.js';
 import { Friends } from './friends.service.js';
 import { Invites } from './invites.service.js';
@@ -19,7 +24,12 @@ export interface Person {
   disabledAt: Date | null;
   /** Devices their keys registered. */
   devices: number;
+  /** How many Live flights they have saved: a count, never which. */
+  flights: number;
 }
+
+/** The longest name a person may be given, as an invite's is cut. */
+const MAX_NAME = 60;
 
 /**
  * The people on a server (docs/api.md, "Members"), for its owner: who they
@@ -49,14 +59,59 @@ export class People {
       db,
       keys.map((key) => key.apiKeyId),
     );
+    const saved = await liveSavedCounts(db);
     return rows
       .map((row) => ({
         ...row,
         devices: keys
           .filter((key) => key.userId === row.id)
           .reduce((sum, key) => sum + (counts.get(key.apiKeyId) ?? 0), 0),
+        flights: saved.get(row.id) ?? 0,
       }))
       .toSorted((a, b) => Number(b.role === 'owner') - Number(a.role === 'owner'));
+  }
+
+  /**
+   * The others on the server a flight can be shared with straight
+   * (`people`, which a member may ask too): names only, not removed, the
+   * caller left out, the owner first.
+   */
+  async others(userId: string): Promise<{ id: string; name: string }[]> {
+    const rows = await this.database.db
+      .select({ id: users.id, name: users.name, role: users.role })
+      .from(users)
+      .where(isNull(users.disabledAt))
+      .orderBy(asc(users.createdAt));
+    return rows
+      .filter((row) => row.id !== userId)
+      .toSorted((a, b) => Number(b.role === 'owner') - Number(a.role === 'owner'))
+      .map((row) => ({ id: row.id, name: row.name }));
+  }
+
+  /**
+   * Renames a user, the owner too: what the People page, a friend's flight
+   * and an invite's link call them. Trimmed and cut to 60 characters;
+   * BAD_INPUT for an empty name. Null for no such user (or a removed one).
+   */
+  async rename(userId: string, name: string, byUserId: string): Promise<Person | null> {
+    const given = name.trim().slice(0, MAX_NAME).trim();
+    if (given === '') {
+      throw badInput('A name can’t be empty.');
+    }
+    const [user] = await this.database.db
+      .select()
+      .from(users)
+      .where(and(eq(users.id, userId), isNull(users.disabledAt)));
+    if (user === undefined) {
+      return null;
+    }
+    await this.database.db.update(users).set({ name: given }).where(eq(users.id, userId));
+    await this.trail.record({
+      kind: 'user.renamed',
+      summary: `${user.name} renamed ${given}`,
+      detail: { userId, by: byUserId, from: user.name, to: given },
+    });
+    return (await this.list()).find((person) => person.id === userId) ?? null;
   }
 
   /** Removes a member (above); false for no such user, BAD_INPUT for the owner. */

@@ -45,6 +45,12 @@ const MEMBER_FIELDS: ReadonlySet<string> = new Set([
   'Mutation.followSharedFlight',
   'Mutation.unfollowFlight',
   'Mutation.revokeInvite',
+  // Sharing a flight straight with someone on the server, and who's on it (names only).
+  'Query.people',
+  'Mutation.shareFlightWith',
+  'Mutation.unshareFlightWith',
+  // Their own saves, as their own or a friend's.
+  'Mutation.setFlightForFriend',
   // What their own calls cost this month, against their cap.
   'Query.myUsage',
 ]);

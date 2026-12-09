@@ -14,9 +14,9 @@ import {
 import { users } from '../users/users.table.js';
 import { FriendFlights } from './friend-flights.js';
 import { FriendSettingsService } from './friend-settings.js';
-import { type CreatedInvite, Invites } from './invites.service.js';
+import { type CreatedInvite, firstName, Invites } from './invites.service.js';
 
-type DataSource = Parameters<FriendFlights['legOf']>[0];
+export type DataSource = Parameters<FriendFlights['legOf']>[0];
 type FlightRecord = NonNullable<Awaited<ReturnType<FriendFlights['record']>>>;
 
 /** A followed flight, as friendsFlights lists it. */
@@ -27,13 +27,10 @@ export interface Followed {
 }
 
 /** Who's asking, as far as sharing goes. */
-interface Asker {
+export interface Asker {
   userId: string;
   owner: boolean;
 }
-
-/** A user's first name: what a share shows of them. */
-const firstName = (name: string): string => name.trim().split(/\s+/u)[0] ?? name;
 
 /**
  * Friends' flights (docs/DESIGN.md, "Friends' flights"): a user shares a
@@ -51,7 +48,7 @@ export class Friends {
     private readonly database: Database,
     private readonly invites: Invites,
     private readonly settings: FriendSettingsService,
-    private readonly flights: FriendFlights,
+    readonly flights: FriendFlights,
     private readonly reference: ReferenceService,
   ) {}
 
@@ -62,26 +59,8 @@ export class Friends {
    * friends share (FORBIDDEN otherwise).
    */
   async share(dataSource: DataSource, caller: Asker, flightId: string): Promise<CreatedInvite> {
-    const settings = await this.settings.get();
-    if (!caller.owner && !settings.friendsCanShare) {
-      throw forbidden('This server’s admin has turned off sharing flights by friends.');
-    }
-    const legId = await this.flights.legOf(dataSource, flightId);
-    const mine =
-      legId === undefined
-        ? []
-        : await owned(this.database.db, dataSource, caller.userId)
-            .select({ legId: savedFlights.legId })
-            .from(savedFlights)
-            .where(eq(savedFlights.legId, legId));
-    const record = legId === undefined ? undefined : await this.flights.record(dataSource, legId);
-    if (legId === undefined || mine.length === 0 || record === undefined) {
-      throw badInput('Save the flight before you share it.');
-    }
-    const until = this.flights.shareUntil(record);
-    if (until === null) {
-      throw badInput('This flight is done: there’s nothing to share.');
-    }
+    const settings = await this.mayShare(caller);
+    const { legId, record, until } = await this.sharable(dataSource, caller.userId, flightId);
     return this.invites.make(
       {
         kind: 'share',
@@ -97,11 +76,43 @@ export class Friends {
     );
   }
 
+  /** The friends' settings, if the caller may share now (a member only while the owner lets friends share); FORBIDDEN otherwise. */
+  async mayShare(caller: Asker) {
+    const settings = await this.settings.get();
+    if (!caller.owner && !settings.friendsCanShare) {
+      throw forbidden('This server’s admin has turned off sharing flights by friends.');
+    }
+    return settings;
+  }
+
+  /** A flight the user has saved and may share: its leg, record and when a share of it ends. */
+  async sharable(dataSource: DataSource, userId: string, flightId: string, named = false) {
+    const which = named ? flightId : 'the flight';
+    const legId = await this.flights.legOf(dataSource, flightId);
+    const mine =
+      legId === undefined
+        ? []
+        : await owned(this.database.db, dataSource, userId)
+            .select({ legId: savedFlights.legId })
+            .from(savedFlights)
+            .where(eq(savedFlights.legId, legId));
+    const record = legId === undefined ? undefined : await this.flights.record(dataSource, legId);
+    if (legId === undefined || mine.length === 0 || record === undefined) {
+      throw badInput(`Save ${which} before you share it.`);
+    }
+    const until = this.flights.shareUntil(record);
+    if (until === null) {
+      throw badInput(
+        named
+          ? `${flightId} is done: there’s nothing to share.`
+          : 'This flight is done: there’s nothing to share.',
+      );
+    }
+    return { legId, record, until };
+  }
+
   /** What deplane.me/join shows of a shared flight: number, route, cities, date, the sharer's first name. */
-  private async display(
-    record: FlightRecord,
-    userId: string,
-  ): Promise<Record<string, string | null>> {
+  async display(record: FlightRecord, userId: string): Promise<Record<string, string | null>> {
     const [airline] = await this.reference.airlinesByIcao([record.airlineIcao]);
     const airports = await this.reference.airportsByIcao([
       record.originIcao,

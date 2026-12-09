@@ -25,6 +25,15 @@ export function createLoaders(
       const mine = new Set(await store.savedLegIds(dataSource, userId, legIds));
       return legIds.map((id) => mine.has(id));
     }),
+    /** Whether the caller tracks each leg for a friend: whose it is (null: they didn't say), or undefined when not. */
+    forFriendByMe: new DataLoader<string, { friendName: string | null } | undefined>(
+      async (legIds) => {
+        const marked = await store.forFriendLegs(dataSource, userId, legIds);
+        return legIds.map((id) =>
+          marked.has(id) ? { friendName: marked.get(id) ?? null } : undefined,
+        );
+      },
+    ),
     airline: new DataLoader<string, AirlineRow | null>(async (icaos) => {
       const rows = await reference.airlinesByIcao(icaos);
       return icaos.map((icao) => rows.find((row) => row.icao === icao) ?? null);

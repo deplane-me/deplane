@@ -71,7 +71,8 @@ export class FriendFlights {
     return (departureOf(a.times)?.getTime() ?? 0) - (departureOf(b.times)?.getTime() ?? 0);
   }
 
-  followIn(tx: Tx, follow: Follow): Promise<void> {
+  /** True when it's a new follow (not one they had). */
+  followIn(tx: Tx, follow: Follow): Promise<boolean> {
     return this.follows.followIn(tx, follow);
   }
 

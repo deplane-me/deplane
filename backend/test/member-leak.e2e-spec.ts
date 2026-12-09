@@ -46,6 +46,10 @@ const ALLOWED: ReadonlySet<string> = new Set([
   'Mutation.followSharedFlight',
   'Mutation.unfollowFlight',
   'Mutation.revokeInvite',
+  'Query.people',
+  'Mutation.shareFlightWith',
+  'Mutation.unshareFlightWith',
+  'Mutation.setFlightForFriend',
   'Query.myUsage',
 ]);
 

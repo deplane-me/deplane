@@ -168,6 +168,29 @@ export class FlightResolver {
     return flight.legId !== null && (await context.loaders.savedByMe.load(flight.legId));
   }
 
+  @ResolveField(() => Boolean, {
+    description:
+      'Added: whether the caller saved it for a friend (setFlightForFriend), not as their own travel: the app lists it with friends’ flights. False when not saved.',
+  })
+  async forFriend(@Parent() flight: FlightRecord, @Context() context: GraphqlContext) {
+    return (
+      flight.legId !== null &&
+      (await context.loaders.forFriendByMe.load(flight.legId)) !== undefined
+    );
+  }
+
+  @ResolveField(() => String, {
+    nullable: true,
+    description:
+      'Added: whose flight it is, as the caller named them when they saved it for a friend (“Mum”); null otherwise.',
+  })
+  async friendName(@Parent() flight: FlightRecord, @Context() context: GraphqlContext) {
+    if (flight.legId === null) {
+      return null;
+    }
+    return (await context.loaders.forFriendByMe.load(flight.legId))?.friendName ?? null;
+  }
+
   @ResolveField(() => Date, {
     nullable: true,
     description: 'When the provider was last asked about this flight.',

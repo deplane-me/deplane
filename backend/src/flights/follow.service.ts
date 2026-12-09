@@ -18,7 +18,8 @@ export interface Follow {
   userId: string;
   legId: string;
   sharedBy: string;
-  inviteId: string;
+  /** The share or invite it came from (its revoke takes the follow off); null for one shared straight with them (shareFlightWith). */
+  inviteId: string | null;
 }
 
 /**
@@ -44,7 +45,7 @@ export class FollowService {
    * Its next poll is planned, and its Live Activity started, once the
    * transaction is done (afterFollow).
    */
-  async followIn(tx: Tx, follow: Follow): Promise<void> {
+  async followIn(tx: Tx, follow: Follow): Promise<boolean> {
     const { dataSource, userId, legId } = follow;
     const now = this.clock.at(dataSource);
     const added = await owned(tx, dataSource, userId)
@@ -67,6 +68,7 @@ export class FollowService {
     if (inserted.length > 0) {
       await schedulePoll(tx, dataSource, legId, this.clock.realAt(dataSource, now));
     }
+    return added.length > 0;
   }
 
   /** Once a follow's transaction is done: its next poll planned, and its Live Activity started if it's due. */

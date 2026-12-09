@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
 import type { DataSource } from '../data-source.js';
-import { notFound } from '../errors.js';
+import { badInput, notFound } from '../errors.js';
 import { LiveActivityStarter } from '../push/starter.service.js';
 import { keyOf } from './flight-id.js';
 import { IngestService } from './ingest.service.js';
@@ -88,6 +88,34 @@ export class FlightsService {
       await this.tracking.plan(stored.dataSource, legId);
     }
     return (await this.store.record(stored.dataSource, legId)) ?? stored;
+  }
+
+  /**
+   * Moves a saved flight between the user's own and those they track for a
+   * friend (setFlightForFriend); BAD_INPUT when they haven't saved it.
+   */
+  async markForFriend(
+    dataSource: DataSource,
+    userId: string,
+    id: string,
+    mark: { forFriend: boolean; friendName: string | null },
+  ): Promise<FlightRecord> {
+    const legId = await this.placement.legFor(dataSource, keyOf(id));
+    if (
+      legId === undefined ||
+      !(await this.tracking.markForFriend(dataSource, userId, legId, mark))
+    ) {
+      throw badInput('Save the flight first.');
+    }
+    if (!mark.forFriend) {
+      // One's own again: in the start window, its Live Activity starts now.
+      await this.starter.startDue({ dataSource, legIds: [legId] });
+    }
+    const record = await this.flight(dataSource, id);
+    if (record === null) {
+      throw notFound(`There’s no flight ${id}.`);
+    }
+    return record;
   }
 
   /** Takes a user's flight off; true if they had it saved. */

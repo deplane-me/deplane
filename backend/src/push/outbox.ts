@@ -16,6 +16,7 @@ import {
   savedNotGone as notGoneIn,
   sourced,
   startCandidates as candidatesIn,
+  type Watcher,
   watchedByAnyone,
   watchersOf,
 } from '../sourced/gate.js';
@@ -26,11 +27,9 @@ import { UNDERWAY } from './in-the-air.js';
 // in one data source (through the gate, src/sourced/): the planner and the
 // starter decide, these record. A push is a push_outbox row, and a
 // `send-push` job (jobs/jobs.ts) written with it; the worker
-// (sender.service.ts) sends it.
-
-// The start window's reads, and a device by its id, span data sources: the
-// gate's own (src/sourced/across/), as do the legs the redraw looks at. Who
-// has a leg spans users.
+// (sender.service.ts) sends it. The start window's reads, and a device by its
+// id, span data sources: the gate's own (src/sourced/across/), as do the legs
+// the redraw looks at. Who has a leg spans users.
 export {
   deviceById as deviceOf,
   devicesOf,
@@ -162,27 +161,26 @@ export async function devicesIn(tx: Tx, dataSource: DataSource): Promise<UserDev
   return rows.map((row) => ({ ...row.device, userId: row.userId }));
 }
 
-/** A recipient of a leg's pushes: its device, and, for a follower's, whose flight it is. */
-export type Recipient = UserDevice & { sharedBy: { id: string; name: string } | null };
+/** A recipient of a leg's pushes: its device, a follower's whose flight it is, and whether it's tracked for a friend. */
+export type Recipient = UserDevice & Pick<Watcher, 'sharedBy' | 'forFriend'>;
 
-/**
- * Who a leg's pushes go to (docs/DESIGN.md, "Users"): the data source's
- * devices of the users who saved or follow it (`to`; a follower's with who
- * shared it), and the others (`not`), which are told nothing of it.
- */
+/** Who a leg's pushes go to (docs/DESIGN.md, "Users"): its savers' and followers' devices (`to`), and the others (`not`). */
 export async function recipientsOf(
   tx: Tx,
   dataSource: DataSource,
   legId: string,
 ): Promise<{ to: Recipient[]; not: UserDevice[] }> {
   const watchers = new Map(
-    (await watchersOf(tx, dataSource, [legId])).map((row) => [row.userId, row.sharedBy]),
+    (await watchersOf(tx, dataSource, [legId])).map(({ userId, sharedBy, forFriend }) => [
+      userId,
+      { sharedBy, forFriend },
+    ]),
   );
   const all = await devicesIn(tx, dataSource);
   return {
     to: all.flatMap((device) => {
-      const sharedBy = watchers.get(device.userId);
-      return sharedBy === undefined ? [] : [{ ...device, sharedBy }];
+      const of = watchers.get(device.userId);
+      return of === undefined ? [] : [{ ...device, ...of }];
     }),
     not: all.filter((device) => !watchers.has(device.userId)),
   };
