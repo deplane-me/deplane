@@ -47,6 +47,13 @@ export class RegisterDeviceInput {
       'Added: false and this server sends the device nothing (no alerts, no push-to-start, no Live Activity updates): the app notifies from one server at a time. Null or left out keeps what it was (true for a new device).',
   })
   notify?: boolean | null;
+
+  @Field(() => String, {
+    nullable: true,
+    description:
+      'Added: the bundle id of the app these tokens are for, one of PushRegistration.topics; anything else is BAD_INPUT. Null or left out keeps what it was (PushRegistration.topic for a new device).',
+  })
+  topic?: string | null;
 }
 
 @ObjectType()
@@ -130,6 +137,11 @@ export class PushSettings {
   @Field({ description: 'The bundle id pushes go to (APNS_TOPIC).' })
   topic: string;
 
+  @Field(() => [String], {
+    description: 'Added: every bundle id this server pushes to: `topic` first, then APNS_TOPICS.',
+  })
+  topics: string[];
+
   @Field(() => String, { nullable: true, description: 'PUSH_RELAY_URL in RELAY mode, else null.' })
   relayUrl: string | null;
 
@@ -173,6 +185,12 @@ export class PushRegistration {
 
   @Field({ description: 'The bundle id pushes go to (APNS_TOPIC): the app checks it’s its own.' })
   topic: string;
+
+  @Field(() => [String], {
+    description:
+      'Added: every bundle id this server pushes to, `topic` first (APNS_TOPIC, then APNS_TOPICS). An app whose bundle id is here but isn’t `topic` registers it as RegisterDeviceInput.topic.',
+  })
+  topics: string[];
 
   @Field(() => String, {
     nullable: true,

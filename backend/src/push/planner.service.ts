@@ -289,7 +289,7 @@ export class PushPlanner {
       tokenKind: 'activity' as const,
       token: activity.token,
       pushType: 'liveactivity' as const,
-      topic: this.apns.activityTopic,
+      topic: this.apns.activityTopicFor(device),
       priority: push.priority,
       payload: push.payload,
     };

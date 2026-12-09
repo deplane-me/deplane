@@ -21,6 +21,7 @@ import {
   claim,
   deviceIdOf,
   keptInSandbox,
+  keptUnlessGiven,
   mayTouch,
   nameOf,
   ownerAfter,
@@ -42,6 +43,8 @@ export interface DeviceRegistration {
   liveActivities: boolean;
   /** Whether this server sends the device anything; null keeps what it was (true for a new device). */
   notify: boolean | null;
+  /** The app its tokens are for (input.ts, topicOf); null or left out keeps what it was (APNS_TOPIC for a new device). */
+  topic?: string | null;
 }
 
 /** Where a device is: its id, and the data source it's registered in. */
@@ -143,7 +146,7 @@ export class DevicesService {
       startToken: tokenOf(input.startToken, 'start token'),
       notifications: input.notifications,
       liveActivities: input.liveActivities,
-      ...(input.notify === null ? {} : { notify: input.notify }),
+      ...keptUnlessGiven(input),
       updatedAt: now,
     };
     const { row, before, cancelled, took } = await this.database.db.transaction(async (tx) => {

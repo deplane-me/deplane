@@ -84,7 +84,7 @@ export class AlertPlanner {
         tokenKind: 'device',
         token: device.apnsToken ?? '',
         pushType: 'alert',
-        topic: this.apns.topic,
+        topic: this.apns.topicFor(device),
         priority: 10,
         collapseId: view.flightId,
         // A follower's says whose flight it is.

@@ -33,6 +33,10 @@ type PushRegistration {
   """
   topic: String!
   """
+  Every bundle id this server pushes to, `topic` first (APNS_TOPIC, then APNS_TOPICS).
+  """
+  topics: [String!]!
+  """
   HANDLE: the push relay to ask for handles, without a trailing slash; else null.
   """
   relayUrl: String
@@ -63,8 +67,44 @@ it as `RAW`, as before. Any other error: try again later, and register
 nothing new meanwhile.
 
 If `topic` isn't the app's own bundle id (`me.deplane.app` for the App Store
-app), the server pushes to another build: register no tokens with it (`null`),
+app), look for it in `topics`. There, the server pushes to this app too:
+register with `topic` in `registerDevice`'s input (below), and ask the relay
+for handles with it. Not there either (or a server from before `topics`),
+the server pushes to another build: register no tokens with it (`null`),
 and say so on the server's page if there's room.
+
+## More than one app
+
+A server can push to more than one app of the same Apple team: `APNS_TOPIC`
+(`me.deplane.app` by default) and the bundle ids in `APNS_TOPICS`
+(docs/configuration.md), such as Deplane Dev's `me.deplane.app.dev`.
+`topics` lists them all, `topic` first.
+
+```graphql
+input RegisterDeviceInput {
+  # … as before, and:
+  """
+  The bundle id of the app these tokens are for, one of PushRegistration.topics;
+  anything else is BAD_INPUT. Null or left out keeps what it was (`topic` for a new device).
+  """
+  topic: String
+}
+```
+
+The App Store app sends no `topic`. Any other app sends its own bundle id,
+and only once it has seen it in `topics`. Every push to the device then goes
+to its app: alerts, silent refreshes and test notifications to `<topic>`,
+Live Activities to `<topic>.push-type.liveactivity`. A device registered for
+an app the server stops listing in `APNS_TOPICS` is kept but sent nothing
+(each push fails, saying why) until it's listed again or the app registers
+with a topic the server has.
+
+Through a relay, `topics` is the server's list too, but the relay decides
+what it serves (its `/health`'s `topics`). Deplane's own relay,
+relay.deplane.me, serves only the App Store app: it refuses handles for any
+other, so a second app (Deplane Dev) gets no pushes from a server that pushes
+through it. Push to it from a server with the team's own key (`PUSH=apns`),
+or a relay of your own that serves it.
 
 ## Getting a handle
 
@@ -85,7 +125,8 @@ Content-Type: application/json
   `development` for a debug build (the same rule as `registerDevice`'s
   `environment`).
 - `topic`: `pushRegistration.topic`, the bundle id, for every kind of token
-  (never the `.push-type.liveactivity` topic).
+  (never the `.push-type.liveactivity` topic); an app other than `topic`'s,
+  its own bundle id from `topics` ("More than one app").
 - `server`: `pushRegistration.serverKey`, as it is.
 
 `200 {"ok":true,"status":200,"handle":"dh1.…","expiresAt":"<ISO 8601>"}`.

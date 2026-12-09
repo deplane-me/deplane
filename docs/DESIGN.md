@@ -455,6 +455,11 @@ serves `APNS_TOPIC`); the web UI's Settings shows it. In both `apns` and
 (`withServer`) before the push leaves: the relay never adds to or changes a
 payload.
 
+Each device is for one app: `APNS_TOPIC`, or another of the team's in
+`APNS_TOPICS` that it registered (`devices.topic`). Every push planned for
+it carries that app's topic (`ApnsService.topicFor`); the seam refuses one
+for an app no longer listed, so its rows fail with why.
+
 **The push relay** (relay/README.md): its own deployable in `relay/`, on
 Node's `http`, `http2` and `crypto` and nothing else, importing nothing from
 the backend or the frontend. Public, with no accounts, so its API is four

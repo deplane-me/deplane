@@ -18,7 +18,16 @@ import type { Env } from '../env.js';
 import { underTest } from '../providers/aeroapi/guard.js';
 import { ServerId } from '../server/server-id.service.js';
 import { PushIdentity } from './identity.service.js';
-import { isOurRelay, type PushMode, pushModeOf, pushRelayUrlOf, relayBase } from './mode.js';
+import {
+  activityTopicOf,
+  appOf,
+  isOurRelay,
+  type PushMode,
+  pushModeOf,
+  pushRelayUrlOf,
+  relayBase,
+  topicsOf,
+} from './mode.js';
 import { type RelayHealth, RelayClient } from './relay-client.js';
 
 /** A handle given to a server that now sends with its own key: gone, so it's dropped until the app registers again. */
@@ -29,6 +38,15 @@ const HANDLE_WITHOUT_RELAY: ApnsOutcome = {
   gone: true,
   retry: false,
 };
+
+/** A push for an app this server doesn't push to (APNS_TOPIC, APNS_TOPICS): failed, its token kept. */
+const notOurTopic = (app: string): ApnsOutcome => ({
+  ok: false,
+  status: null,
+  reason: `${app} isn't one of this server's apps (APNS_TOPIC, APNS_TOPICS)`,
+  gone: false,
+  retry: false,
+});
 
 /**
  * Where every push goes, by PUSH (push/mode.ts): `apns`, straight to Apple
@@ -43,7 +61,10 @@ export class ApnsService implements OnApplicationBootstrap, OnApplicationShutdow
   private readonly logger = new Logger('Pushes');
   private readonly client: ApnsClient | undefined;
   private readonly relay: RelayClient | undefined;
+  /** APNS_TOPIC: the app a device that registered no topic is for. */
   readonly topic: string;
+  /** Every app this server pushes to: APNS_TOPIC, then APNS_TOPICS (mode.ts, topicsOf). */
+  readonly topics: string[];
   readonly mode: PushMode;
   /** With PUSH=relay: PUSH_RELAY_URL, else Deplane's own relay; else undefined. */
   readonly relayUrl: string | undefined;
@@ -57,6 +78,7 @@ export class ApnsService implements OnApplicationBootstrap, OnApplicationShutdow
     private readonly identity: PushIdentity,
   ) {
     this.topic = config.get('APNS_TOPIC', { infer: true });
+    this.topics = topicsOf(this.topic, config.get('APNS_TOPICS', { infer: true }));
     const key = config.get('APNS_KEY', { infer: true });
     const keyId = config.get('APNS_KEY_ID', { infer: true });
     const teamId = config.get('APNS_TEAM_ID', { infer: true });
@@ -123,9 +145,14 @@ export class ApnsService implements OnApplicationBootstrap, OnApplicationShutdow
     return this.client !== undefined || this.relay !== undefined;
   }
 
-  /** The topic Live Activity pushes go to. */
-  get activityTopic(): string {
-    return `${this.topic}.push-type.liveactivity`;
+  /** The app a device's pushes go to: the one it registered, else APNS_TOPIC. */
+  topicFor(device: { topic: string | null }): string {
+    return device.topic ?? this.topic;
+  }
+
+  /** The topic a device's Live Activity pushes go to. */
+  activityTopicFor(device: { topic: string | null }): string {
+    return activityTopicOf(this.topicFor(device));
   }
 
   /**
@@ -136,6 +163,11 @@ export class ApnsService implements OnApplicationBootstrap, OnApplicationShutdow
    */
   async send(push: ApnsRequest): Promise<ApnsOutcome & { apnsId: string }> {
     const apnsId = push.apnsId ?? globalThis.crypto.randomUUID();
+    if (!this.topics.includes(appOf(push.topic))) {
+      // A device registered for an app APNS_TOPICS no longer lists: kept,
+      // but sent nothing until it's listed again or the app registers anew.
+      return { ...notOurTopic(appOf(push.topic)), apnsId };
+    }
     // The relay never adds to or changes a payload, so `server` is added
     // here in both modes.
     if (this.client !== undefined && isHandle(push.token)) {
@@ -167,7 +199,9 @@ export class ApnsService implements OnApplicationBootstrap, OnApplicationShutdow
 
   onApplicationBootstrap(): void {
     if (this.client !== undefined) {
-      this.logger.log(`Pushes go to APNs with this server's key (PUSH=apns), to ${this.topic}.`);
+      this.logger.log(
+        `Pushes go to APNs with this server's key (PUSH=apns), to ${this.topics.join(', ')}.`,
+      );
     } else if (this.relayUrl === undefined) {
       this.logger.log(
         'Pushes are off (PUSH=off, or a Preview Server with no PUSH): no pushes will be sent.',
@@ -175,7 +209,7 @@ export class ApnsService implements OnApplicationBootstrap, OnApplicationShutdow
     } else {
       const whose = isOurRelay(this.relayUrl) ? "Deplane's own" : 'your own';
       this.logger.log(
-        `Pushes go through ${whose} push relay at ${this.relayUrl} (PUSH=relay), to ${this.topic}.`,
+        `Pushes go through ${whose} push relay at ${this.relayUrl} (PUSH=relay), to ${this.topics.join(', ')}.`,
       );
     }
   }

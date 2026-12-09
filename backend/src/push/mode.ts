@@ -77,3 +77,27 @@ export function pushIssues(
   }
   return issues;
 }
+
+// The apps this server pushes to, by bundle id (the APNs topic): APNS_TOPIC,
+// the default, and any more of the same team's in APNS_TOPICS (Deplane Dev
+// beside the App Store app). Each phone registers the one its tokens are
+// for (RegisterDeviceInput.topic, docs/PUSH-CONTRACT.md); its pushes go to
+// that one.
+
+const LIVE_ACTIVITY = '.push-type.liveactivity';
+
+/** APNS_TOPIC, then each of APNS_TOPICS (comma-separated, trimmed, empty ones left out), each once. */
+export function topicsOf(topic: string, more?: string): string[] {
+  const listed = (more ?? '')
+    .split(',')
+    .map((each) => each.trim())
+    .filter((each) => each !== '');
+  return [...new Set([topic, ...listed])];
+}
+
+/** The topic an app's Live Activity pushes go to. */
+export const activityTopicOf = (topic: string): string => `${topic}${LIVE_ACTIVITY}`;
+
+/** The app a push's topic is for: its bundle id, without a Live Activity's suffix. */
+export const appOf = (pushTopic: string): string =>
+  pushTopic.endsWith(LIVE_ACTIVITY) ? pushTopic.slice(0, -LIVE_ACTIVITY.length) : pushTopic;

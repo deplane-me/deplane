@@ -169,6 +169,13 @@
       "when": 1796769504190,
       "tag": "0023_uptime",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796779637254,
+      "tag": "0024_device_topic",
+      "breakpoints": true
     }
   ]
 }

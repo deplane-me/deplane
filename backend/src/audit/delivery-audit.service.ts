@@ -28,6 +28,8 @@ const shown = (device: DeviceRow): Record<string, string | boolean | null> => ({
   dataSource: device.dataSource,
   name: device.name,
   environment: device.environment,
+  // The app its tokens are for; null for APNS_TOPIC's.
+  topic: device.topic,
   apnsToken: prefixOf(device.apnsToken),
   startToken: prefixOf(device.startToken),
   notifications: device.notifications,

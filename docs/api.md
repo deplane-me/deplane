@@ -52,8 +52,10 @@ Preview Server's callers can all read it, like the rest of `serverInfo`.
 Pushes: the app registers its device and Live Activities with
 `registerDevice` and `registerLiveActivity`, giving a server that pushes
 through a relay the relay's handles rather than its device tokens.
-`pushRegistration` says which a server wants; docs/PUSH-CONTRACT.md is the
-whole of it, and relay/README.md the relay's own API.
+`pushRegistration` says which a server wants, and its `topics` every app it
+pushes to (a second app registers its own bundle id as `registerDevice`'s
+`topic`); docs/PUSH-CONTRACT.md is the whole of it, and relay/README.md the
+relay's own API.
 
 `GET /api/events` (the same key, `flights` scope; `X-Flights-Mode` as on
 GraphQL) is Server-Sent Events saying when something changed, so a client

@@ -39,6 +39,26 @@ export function tokenOf(token: string | null, what: string): string | null {
   return token.toLowerCase();
 }
 
+/**
+ * The app a device's tokens are for, as it registered it: one of `topics`
+ * (APNS_TOPIC and APNS_TOPICS, push/mode.ts), else BAD_INPUT; null stays
+ * null (APNS_TOPIC, or what it was).
+ */
+export function topicOf(topic: string | null, topics: readonly string[]): string | null {
+  if (topic === null || topics.includes(topic)) {
+    return topic;
+  }
+  throw badInput(
+    `This server doesn’t push to ${topic.slice(0, 200)}: it pushes to ${topics.join(', ')}.`,
+  );
+}
+
+/** A registration's notify and topic, each only when given: null or left out keeps what was stored. */
+export const keptUnlessGiven = (input: { notify: boolean | null; topic?: string | null }) => ({
+  ...(input.notify === null ? {} : { notify: input.notify }),
+  ...(input.topic === null || input.topic === undefined ? {} : { topic: input.topic }),
+});
+
 /** A device's name as shown: trimmed, at most 100 characters, null when empty. */
 export const nameOf = (name: string | null): string | null =>
   name === null ? null : name.trim().slice(0, 100) || null;
