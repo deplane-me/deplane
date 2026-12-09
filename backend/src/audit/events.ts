@@ -65,8 +65,16 @@ const KINDS = [
   'flight.shared',
   /** A flight's straight shares stopped (unshareFlightWith). */
   'flight.unshared',
-  /** A user renamed by the owner (the owner too): the name before and after. */
+  /** A user renamed by the owner (the owner too), or with `cli users rename`: the name before and after. */
   'user.renamed',
+  /** `cli users make-owner`: a member made the owner, and the owner a member. */
+  'user.owner_changed',
+  /** `cli users make-owner --merge`: a member folded into the owner (keys, flights, follows), then disabled. */
+  'user.merged',
+  /** `cli users disable`: a member's keys refused, nothing deleted. */
+  'user.disabled',
+  /** `cli users enable`: a disabled member's live keys work again. */
+  'user.enabled',
   /** Settings changed the FlightAware key (its last 4 only) or the caps (before and after). */
   'settings.changed',
   /** Settings' Test Key: which key (the one in use, or one typed), and what FlightAware said. */

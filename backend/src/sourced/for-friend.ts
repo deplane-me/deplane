@@ -50,7 +50,7 @@ export async function forFriendLegs(
 }
 
 /** How many Live flights each user has saved (across users: the owner's People counts, never which). */
-export async function liveSavedCounts(db: Db): Promise<Map<string, number>> {
+export async function liveSavedCounts(db: Pick<Db, 'select'>): Promise<Map<string, number>> {
   const rows = await db
     .select({ userId: savedFlights.userId, n: count() })
     .from(savedFlights)

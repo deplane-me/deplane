@@ -25,6 +25,10 @@ import { environment, startCliDatabase } from './pglite/start.js';
 // paired devices. With --json, each prints one JSON line for a program (the
 // Mac app that runs the backend and shows the QR code itself).
 //
+// And who owns the server (users/cli.ts): `users list`, and `users
+// make-owner <user> [--merge] [--yes]` for a phone that joined its owner's own
+// server as a member; `users rename`, `users disable|enable`.
+//
 // With DATABASE=pglite (pglite/start.ts), each command uses the running
 // server's database (PGLITE_DIR/server.json), or opens PGLITE_DIR itself
 // when no server has it. `pglite restore <backup>` puts a backup back, with
@@ -63,6 +67,18 @@ if (command === 'schedule') {
   try {
     const { runFlightAwareCommand } = await import('./retention/cli.js');
     process.exitCode = await runFlightAwareCommand(rest);
+  } finally {
+    await closeServed();
+  }
+} else if (command === 'users') {
+  // Who owns the server, and the users' names and whether they're disabled:
+  // `users list`, `users make-owner <user> [--merge]`, `users rename`,
+  // `users disable|enable`; a change is a dry run without --yes (users/cli.ts;
+  // docs/server.md, "Who owns this server").
+  await startCliDatabase();
+  try {
+    const { runUsersCommand } = await import('./users/cli.js');
+    process.exitCode = await runUsersCommand(rest);
   } finally {
     await closeServed();
   }

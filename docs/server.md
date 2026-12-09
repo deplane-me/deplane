@@ -333,6 +333,60 @@ and a used code get the same `400 INVALID_CODE`. Codes are kept only as their
 SHA-256; each one made, redeemed or refused is in the audit trail
 (`pairing.*`), without the code or the key.
 
+## Who owns this server
+
+A server has one owner, who sees People, Invite a friend, Settings and the
+rest, and members, who see their own flights (docs/api.md, "Users"). Your
+phone can end up a member of your own server: redeem one of your own invite
+links on it (one meant for a friend, say, or one you opened to try it), and
+the server makes a new member for that phone, with a key of its own. The app
+then hides what's the owner's, and the flights you save on the phone are the
+member's, not yours.
+
+`cli users` fixes it from the command line, against the server's database,
+with no key (`backend/src/users/cli.ts`):
+
+```sh
+cli users list                            # who's who: role, name, saved flights, live keys
+cli users make-owner <user> --merge       # fold the member into the owner (the usual fix)
+cli users make-owner <user>               # or swap: the member becomes the owner, the owner a member
+cli users rename <user> <name>            # "Owner" to your name, say
+cli users disable <user>                  # refuse a stale member's keys (nothing deleted)
+cli users enable <user>                   # and let them work again
+```
+
+`<user>` is an id, its first 8 characters as `list` shows them, or a name (a
+name that's more than one user is refused: use the id). **A change is a dry
+run until you add `--yes`**: it prints the users before and after and what it
+would move, and writes nothing. Each change is one transaction, with an
+audit event (`user.owner_changed`, `user.merged`, `user.renamed`,
+`user.disabled`, `user.enabled`); the running server sees it at once, with
+no restart.
+
+- `make-owner <user> --merge` moves the member's live keys to the owner (so
+  the phone, and its devices and pushes, are the owner's), merges their saved
+  flights, followed flights (who shared each kept) and Preview seeds into the
+  owner's, skipping what the owner has already, makes others' follows of
+  their shares and their open invites the owner's, then disables them. Their
+  invite history stays as it was.
+- `make-owner <user>` swaps the roles in one transaction, keeping one owner.
+  Saved flights stay whose they were. Keys with no user (the CLI's, the Mac
+  app's, the web UI's and phones paired as the owner) are the owner's,
+  whoever that is, so they go with the role.
+- A disabled user can't be made the owner; `enable` them first. The owner
+  can't be disabled. Removing a member from the People page is different:
+  it revokes their keys and deletes their flights.
+
+Where the server runs:
+
+```sh
+npm run cli --workspace backend -- users list
+npm run compose -- exec app /nodejs/bin/node dist/cli.js users list
+docker compose exec deplane /nodejs/bin/node dist/cli.js users list   # the release compose file
+kubectl -n deplane exec deploy/deplane -- /nodejs/bin/node dist/cli.js users make-owner Dale --merge
+kubectl -n deplane exec deploy/deplane -- /nodejs/bin/node dist/cli.js users make-owner Dale --merge --yes
+```
+
 ## Pushes
 
 Notifications and Live Activity updates, through Apple's push service

@@ -552,6 +552,10 @@ The kinds (`backend/src/audit/events.ts`):
 - `pairing.created`, `pairing.redeemed` (the key's id), `pairing.refused`
   (why: unknown, expired, used, malformed, rate limited; the phone hears
   only INVALID_CODE) and `pairing.revoked`: never the code or a key;
+- `user.removed` and `user.renamed` (the People page, or `cli users`), and
+  `cli users`' own: `user.owner_changed` (a member made the owner),
+  `user.merged` (a member folded into the owner: the keys and counts moved),
+  `user.disabled` and `user.enabled` (docs/server.md, "Who owns this server");
 - `settings.changed`: Settings changed the FlightAware key (its last 4
   only) or the caps (before and after), `backend/src/providers/settings/`;
   `settings.key_tested`: Test Key's outcome (the call itself is its
