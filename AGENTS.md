@@ -216,32 +216,33 @@ what isn't verified yet and the known gaps.
 
 ## Where things are
 
-|                              |                                                                                                     |
-| ---------------------------- | --------------------------------------------------------------------------------------------------- |
-| `backend/src/flights/`       | The flight data: tables, the ingest pipeline, search, saving, polling, a leg's poll job, history.   |
-| `backend/src/jobs/`          | The background work as Graphile Worker jobs: polls, pushes, the start window, check-ins, the tidy.  |
-| `backend/src/providers/`     | The provider interface, the AeroAPI and fake adapters, the ledger and prices.                       |
-| `backend/src/reference/`     | Airports and airlines: tables, the seed and its data, lookups, aircraft type names.                 |
-| `backend/src/push/`          | Pushes: devices, Live Activities, the outbox and its worker, where they go (`PUSH`).                |
-| `packages/apns/`             | `@deplane/apns`: the APNs client and its test stub, the backend's and the relay's.                  |
-| `relay/`                     | The push relay: the App Store app's pushes, signed with Dale's key (relay/README.md).               |
-| `backend/src/iroh/`          | The app over Iroh: the identity, the endpoint, the stream-to-HTTP proxy.                            |
-| `backend/src/pairing/`       | Pairing codes: making and redeeming them, paired devices, the first start's code, `cli pair`.       |
-| `backend/src/pglite/`        | `DATABASE=pglite`: PGlite served on a socket, the data dir's lock, backups and restore.             |
-| `backend/src/audit/`         | The audit trail: its table, recorders, reader, checks, spans and metrics.                           |
-| `scripts/audit.ts`           | Reads the audit trail from a running backend as text (`npm run audit`).                             |
-| `backend/src/graphql/`       | The API: types, resolvers, loaders, scalars, auth, errors, limits.                                  |
-| `backend/schema.graphql`     | The schema as served (printed by `test/schema.spec.ts`).                                            |
-| `backend/drizzle/`           | The migrations, applied at startup.                                                                 |
-| `backend/src/env.ts`         | Every environment variable, as a zod schema; `.env.example` is generated from it.                   |
-| `frontend/src/`              | The web UI: routes, shell, live updates, and the Board's parts (frontend/DESIGN.md).                |
-| `design/tokens/`             | The design tokens, the web's and the Mac app's: `npm run tokens` writes their CSS and Swift.        |
-| `scripts/build-reference.ts` | Builds the airports and airlines seed files.                                                        |
-| `backend/src/core/`          | The general plumbing: env, setUp, logging, problem details, the frontend, the database, API keys.   |
-| `scripts/commit-message.ts`  | The commit-message check (lefthook's commit-msg, pr-title.yml); `block-hook-bypass.ts` beside it.   |
-| `platforms/kubernetes/`      | Plain manifests for running it on any cluster, no operator or CRD (platforms/kubernetes/README.md). |
-| `platforms/macos/`           | Deplane Server, the Mac menu-bar app that runs the backend (Swift; its own README and checks).      |
-| `platforms/docker/`          | The image's Dockerfile (context: the repo root), and compose.yaml: local Postgres, and the app.     |
+|                                |                                                                                                      |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `backend/src/flights/`         | The flight data: tables, the ingest pipeline, search, saving, polling, a leg's poll job, history.    |
+| `backend/src/jobs/`            | The background work as Graphile Worker jobs: polls, pushes, the start window, check-ins, the tidy.   |
+| `backend/src/providers/`       | The provider interface, the AeroAPI and fake adapters, the ledger and prices.                        |
+| `backend/src/reference/`       | Airports and airlines: tables, the seed and its data, lookups, aircraft type names.                  |
+| `backend/src/airport-layouts/` | Airports' terminals and gates from OpenStreetMap: the Overpass fetch, the normalizer, gate matching. |
+| `backend/src/push/`            | Pushes: devices, Live Activities, the outbox and its worker, where they go (`PUSH`).                 |
+| `packages/apns/`               | `@deplane/apns`: the APNs client and its test stub, the backend's and the relay's.                   |
+| `relay/`                       | The push relay: the App Store app's pushes, signed with Dale's key (relay/README.md).                |
+| `backend/src/iroh/`            | The app over Iroh: the identity, the endpoint, the stream-to-HTTP proxy.                             |
+| `backend/src/pairing/`         | Pairing codes: making and redeeming them, paired devices, the first start's code, `cli pair`.        |
+| `backend/src/pglite/`          | `DATABASE=pglite`: PGlite served on a socket, the data dir's lock, backups and restore.              |
+| `backend/src/audit/`           | The audit trail: its table, recorders, reader, checks, spans and metrics.                            |
+| `scripts/audit.ts`             | Reads the audit trail from a running backend as text (`npm run audit`).                              |
+| `backend/src/graphql/`         | The API: types, resolvers, loaders, scalars, auth, errors, limits.                                   |
+| `backend/schema.graphql`       | The schema as served (printed by `test/schema.spec.ts`).                                             |
+| `backend/drizzle/`             | The migrations, applied at startup.                                                                  |
+| `backend/src/env.ts`           | Every environment variable, as a zod schema; `.env.example` is generated from it.                    |
+| `frontend/src/`                | The web UI: routes, shell, live updates, and the Board's parts (frontend/DESIGN.md).                 |
+| `design/tokens/`               | The design tokens, the web's and the Mac app's: `npm run tokens` writes their CSS and Swift.         |
+| `scripts/build-reference.ts`   | Builds the airports and airlines seed files.                                                         |
+| `backend/src/core/`            | The general plumbing: env, setUp, logging, problem details, the frontend, the database, API keys.    |
+| `scripts/commit-message.ts`    | The commit-message check (lefthook's commit-msg, pr-title.yml); `block-hook-bypass.ts` beside it.    |
+| `platforms/kubernetes/`        | Plain manifests for running it on any cluster, no operator or CRD (platforms/kubernetes/README.md).  |
+| `platforms/macos/`             | Deplane Server, the Mac menu-bar app that runs the backend (Swift; its own README and checks).       |
+| `platforms/docker/`            | The image's Dockerfile (context: the repo root), and compose.yaml: local Postgres, and the app.      |
 
 ## Platforms
 

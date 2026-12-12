@@ -1,3 +1,111 @@
+type Airline {
+  """ICAO, the key: UAL."""
+  icao: String!
+
+  """IATA, as printed on tickets; not unique across airlines: UA."""
+  iata: String
+  name: String!
+  callsign: String @deprecated(reason: "Not kept: always null")
+  alliance: String @deprecated(reason: "Not kept: always null")
+  phone: String @deprecated(reason: "Not kept: always null")
+  website: String @deprecated(reason: "Not kept: always null")
+}
+
+"""Added: a place, in degrees (WGS 84)."""
+type Coordinates {
+  latitude: Float!
+  longitude: Float!
+}
+
+type Airport {
+  """ICAO, the key: KSFO."""
+  icao: String!
+
+  """IATA: SFO. Null for the few airports without one."""
+  iata: String
+  name: String!
+  city: String
+
+  """ISO 3166-1 alpha-2."""
+  countryCode: String
+
+  """IANA zone: America/Los_Angeles."""
+  timeZone: String!
+  latitude: Float! @deprecated(reason: "Use coordinates: this is 0 where it isn’t known.")
+  longitude: Float! @deprecated(reason: "Use coordinates: this is 0 where it isn’t known.")
+
+  """
+  Added: where it is. Null when not known: an airport filled in from FlightAware whose data has since been cleared, which is only its codes.
+  """
+  coordinates: Coordinates
+
+  """
+  Added: the terminals and gates, where the server has them (JFK for now). Null otherwise.
+  """
+  layout: AirportLayout
+}
+
+"""
+Rings of [longitude, latitude]: the first is the outline, any others holes.
+"""
+type LayoutArea {
+  id: String!
+  name: String
+  rings: [[[Float!]!]!]!
+}
+
+type LayoutLine {
+  id: String!
+  points: [[Float!]!]!
+  widthMeters: Float
+}
+
+type LayoutGate {
+  id: String!
+  ref: String!
+  terminal: String
+  coordinates: Coordinates!
+}
+
+type AirportLayout {
+  """Show this wherever the layout is drawn: © OpenStreetMap contributors."""
+  attribution: String!
+
+  """Where the attribution links: https://www.openstreetmap.org/copyright."""
+  attributionUrl: String!
+
+  """ODbL-1.0."""
+  license: String!
+
+  """The newest edit in OpenStreetMap among these features."""
+  dataAsOf: DateTime
+  fetchedAt: DateTime!
+  terminals: [LayoutArea!]!
+  gates: [LayoutGate!]!
+  jetBridges: [LayoutLine!]!
+  aprons: [LayoutArea!]!
+  runways: [LayoutLine!]!
+  taxiways: [LayoutLine!]!
+}
+
+"""Where a flight's gate is on its airport's layout."""
+type GatePlace {
+  ref: String!
+  terminal: String
+  coordinates: Coordinates!
+
+  """
+  EXACT, SPLIT (a lettered gate: 31 → 31A) or STAND (a parking stand's ref).
+  """
+  match: GateMatch!
+}
+
+enum GateMatch {
+  EXACT
+  SPLIT
+  STAND
+}
+
 type Flight {
   id: ID!
 
@@ -125,6 +233,11 @@ type Departure {
   Added: the IANA zone to show these times in, the origin’s: America/Los_Angeles.
   """
   timeZone: String!
+
+  """
+  Added: where the gate is on the airport's layout. Null when either is unknown.
+  """
+  gatePlace: GatePlace
 }
 
 """On is wheels down, in is at the gate."""
@@ -143,6 +256,11 @@ type Arrival {
   Added: the IANA zone to show these times in, where it lands: the diversion airport’s when diverted.
   """
   timeZone: String!
+
+  """
+  Added: where the gate is on the airport's layout. Null when either is unknown.
+  """
+  gatePlace: GatePlace
 }
 
 type Position {
@@ -417,48 +535,6 @@ type Usage {
     """
     since: DateTime
   ): [UsageRefusal!]!
-}
-
-type Airline {
-  """ICAO, the key: UAL."""
-  icao: String!
-
-  """IATA, as printed on tickets; not unique across airlines: UA."""
-  iata: String
-  name: String!
-  callsign: String @deprecated(reason: "Not kept: always null")
-  alliance: String @deprecated(reason: "Not kept: always null")
-  phone: String @deprecated(reason: "Not kept: always null")
-  website: String @deprecated(reason: "Not kept: always null")
-}
-
-"""Added: a place, in degrees (WGS 84)."""
-type Coordinates {
-  latitude: Float!
-  longitude: Float!
-}
-
-type Airport {
-  """ICAO, the key: KSFO."""
-  icao: String!
-
-  """IATA: SFO. Null for the few airports without one."""
-  iata: String
-  name: String!
-  city: String
-
-  """ISO 3166-1 alpha-2."""
-  countryCode: String
-
-  """IANA zone: America/Los_Angeles."""
-  timeZone: String!
-  latitude: Float! @deprecated(reason: "Use coordinates: this is 0 where it isn’t known.")
-  longitude: Float! @deprecated(reason: "Use coordinates: this is 0 where it isn’t known.")
-
-  """
-  Added: where it is. Null when not known: an airport filled in from FlightAware whose data has since been cleared, which is only its codes.
-  """
-  coordinates: Coordinates
 }
 
 """

@@ -26,6 +26,8 @@ import type { Env } from '../env.js';
 import {
   CHECKIN_TASK,
   inJobSpan,
+  LAYOUT_CHECK_TASK,
+  LAYOUT_TASK,
   POLL_TASK,
   PUSH_TASK,
   reconcile,
@@ -53,7 +55,8 @@ const CONCURRENCY = 2;
  * (push/redraw.service.ts), the check-in reminders (push/checkin.service.ts) and a tidy (jobs gone missing or stuck, the search
  * cache, the outbox's done rows, the audit trail past its retention), and,
  * daily and once at start, FlightAware's raw data past its time cleared
- * (`flightaware-retention`, retention/). Only
+ * (`flightaware-retention`, retention/), and the airports' layouts missing
+ * or old fetched from OpenStreetMap (airport-layouts/). Only
  * one worker takes a job, so two pods running at once (a rollout) never poll
  * or push twice. The worker stops with the app (SIGTERM): the jobs running
  * finish, and the rest are the next pod's.
@@ -105,6 +108,8 @@ export class JobWorker implements OnModuleInit, OnApplicationBootstrap, BeforeAp
     }
     // FlightAware's data past its time cleared now, not at the day's run: a server that was off catches up.
     await scheduleRetention(this.database.db, this.clock.now());
+    // An airport with no layout, or an old one, gets its fetch now (airport-layouts/).
+    await this.tasks.checkLayouts();
     this.tasks.workerStarted();
     this.runner = await this.start();
   }
@@ -129,6 +134,8 @@ export class JobWorker implements OnModuleInit, OnApplicationBootstrap, BeforeAp
         { task: TIDY_TASK, match: '* * * * *', identifier: TIDY_TASK },
         // FlightAware's raw data past FLIGHTAWARE_RETENTION_DAYS, daily (retention/); and at start, above.
         { task: RETENTION_TASK, match: '43 4 * * *', identifier: RETENTION_TASK },
+        // The airports' layouts missing or 30 days old, daily (airport-layouts/); and at start, above.
+        { task: LAYOUT_CHECK_TASK, match: '27 5 * * *', identifier: LAYOUT_CHECK_TASK },
         // A Preview Server's idle sandboxes, hourly (preview/cleanup.service.ts); none elsewhere.
         ...(this.config.get('PREVIEW_ONLY', { infer: true }) === 'on'
           ? [{ task: SANDBOX_SWEEP_TASK, match: '17 * * * *', identifier: SANDBOX_SWEEP_TASK }]
@@ -150,7 +157,9 @@ export class JobWorker implements OnModuleInit, OnApplicationBootstrap, BeforeAp
    * another (two at once) finds the queue locked by the other's job. So it
    * goes again while a job is due and free, a few times at most.
    */
-  async runDue(task: typeof POLL_TASK | typeof PUSH_TASK | typeof RETENTION_TASK): Promise<number> {
+  async runDue(
+    task: typeof POLL_TASK | typeof PUSH_TASK | typeof RETENTION_TASK | typeof LAYOUT_TASK,
+  ): Promise<number> {
     const handler = this.tasks.handlers()[task];
     // Jobs run (each pass's), and those that did their work.
     const count = { ran: 0, done: 0 };

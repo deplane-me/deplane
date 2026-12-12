@@ -12,6 +12,17 @@ packages from others, under their own licenses:
   up from its coordinates with
   [@photostructure/tz-lookup](https://github.com/photostructure/tz-lookup)
   (CC0-1.0).
+- **Airport layouts** (terminals, gates and the rest of an airport's
+  airside, on the flight's map): from [OpenStreetMap](https://www.openstreetmap.org),
+  © OpenStreetMap contributors, under the
+  [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/)
+  (ODbL). None of it is in this repo: each server fetches it at run time
+  from the Overpass API, and the test layouts are made up. The code in
+  `backend/src/airport-layouts/` is the method of the changes made to it
+  (which features are kept, outlines joined, gate refs normalized, duplicates
+  dropped), with no corrections by hand. The API sends the attribution with
+  every layout, and the apps show it wherever one is drawn:
+  docs/airport-layouts.md.
 - **Airlines** (`backend/src/reference/data/airlines.json`): each airline's
   IATA and ICAO codes, name and country, written for Deplane, from no outside
   source.

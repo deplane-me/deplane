@@ -1,0 +1,113 @@
+import { Field, Float, ObjectType, registerEnumType } from '@nestjs/graphql';
+
+import { Coordinates } from './reference.js';
+
+// An airport's terminals and gates from OpenStreetMap
+// (src/airport-layouts/), and where a flight's gate is on them
+// (layout.resolver.ts). Points are [longitude, latitude].
+
+export enum GateMatch {
+  EXACT = 'EXACT',
+  SPLIT = 'SPLIT',
+  STAND = 'STAND',
+}
+registerEnumType(GateMatch, { name: 'GateMatch' });
+
+@ObjectType({
+  description: 'Rings of [longitude, latitude]: the first is the outline, any others holes.',
+})
+export class LayoutArea {
+  @Field()
+  id: string;
+
+  @Field(() => String, { nullable: true })
+  name: string | null;
+
+  @Field(() => [[[Float]]])
+  rings: number[][][];
+}
+
+@ObjectType()
+export class LayoutLine {
+  @Field()
+  id: string;
+
+  @Field(() => [[Float]])
+  points: number[][];
+
+  @Field(() => Float, { nullable: true })
+  widthMeters: number | null;
+}
+
+@ObjectType()
+export class LayoutGate {
+  @Field()
+  id: string;
+
+  @Field()
+  ref: string;
+
+  @Field(() => String, { nullable: true })
+  terminal: string | null;
+
+  @Field(() => Coordinates)
+  coordinates: Coordinates;
+}
+
+@ObjectType()
+export class AirportLayout {
+  @Field({ description: 'Show this wherever the layout is drawn: © OpenStreetMap contributors.' })
+  attribution: string;
+
+  @Field({
+    description: 'Where the attribution links: https://www.openstreetmap.org/copyright.',
+  })
+  attributionUrl: string;
+
+  @Field({ description: 'ODbL-1.0.' })
+  license: string;
+
+  @Field(() => Date, {
+    nullable: true,
+    description: 'The newest edit in OpenStreetMap among these features.',
+  })
+  dataAsOf: Date | null;
+
+  @Field(() => Date)
+  fetchedAt: Date;
+
+  @Field(() => [LayoutArea])
+  terminals: LayoutArea[];
+
+  @Field(() => [LayoutGate])
+  gates: LayoutGate[];
+
+  @Field(() => [LayoutLine])
+  jetBridges: LayoutLine[];
+
+  @Field(() => [LayoutArea])
+  aprons: LayoutArea[];
+
+  @Field(() => [LayoutLine])
+  runways: LayoutLine[];
+
+  @Field(() => [LayoutLine])
+  taxiways: LayoutLine[];
+}
+
+@ObjectType({ description: "Where a flight's gate is on its airport's layout." })
+export class GatePlace {
+  @Field()
+  ref: string;
+
+  @Field(() => String, { nullable: true })
+  terminal: string | null;
+
+  @Field(() => Coordinates)
+  coordinates: Coordinates;
+
+  @Field(() => GateMatch, {
+    description: "EXACT, SPLIT (a lettered gate: 31 → 31A) or STAND (a parking stand's ref).",
+  })
+  match: GateMatch;
+}

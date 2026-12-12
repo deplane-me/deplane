@@ -579,6 +579,8 @@ per day) and `latestAuditEvents` sum it up for a status page.
 | `PUBLIC_URL`                           |                                           | The https address put in pairing links ("Pair your phone", above)                                          |
 | `PAIRING_BOOTSTRAP`                    | `on`                                      | `off`: no pairing code in the logs on first start (off under tests and CI)                                 |
 | `UPDATE_CHECK`                         | `on`                                      | `off`: never ask GitHub whether a newer release is out ("Upgrading"; off under tests and CI)               |
+| `AIRPORT_LAYOUTS`                      | `on`                                      | Airports' terminals and gates from OpenStreetMap (docs/airport-layouts.md); `off`: none fetched or served  |
+| `OVERPASS_URL`                         | `https://overpass-api.de/api/interpreter` | The Overpass API the layouts come from (refused under tests and CI unless on this machine)                 |
 | `POLL_EVERY_SECONDS`                   | `5`                                       | How often the job worker looks for jobs come due (polls, retries)                                          |
 | `POLL_SCHEDULE_JSON`                   |                                           | A partial poll schedule over the shipped one ("Changing the schedule", below)                              |
 | `PUSH`                                 | `apns` with a key, else `relay`           | Where pushes go: `apns`, `relay` or `off` ("Pushes", above)                                                |

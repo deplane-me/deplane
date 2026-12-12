@@ -51,6 +51,16 @@ docs/server.md, "What it costs", has what a flight costs to follow.
 | `APNS_TOPICS`                | More of your team's apps to push to with `apns`, as bundle ids (docs/server.md, "More than one app")                     |
 | `FLIGHTAWARE_RETENTION_DAYS` | Days FlightAware's raw data is kept from when it came: 25 unless set, at most 30 (docs/flightaware-data.md)              |
 | `UPDATE_CHECK`               | `off` stops the server asking GitHub every hour whether a newer release is out (below)                                   |
+| `AIRPORT_LAYOUTS`            | `off` stops the server fetching airports' terminals and gates from OpenStreetMap (below)                                 |
+
+## Airport layouts
+
+The server fetches JFK's terminals and gates from OpenStreetMap, through the
+public Overpass API, when it first starts and every 30 days after, so the app
+can show the flight's gate on the map. The request asks for the airport's
+map features only; nothing about you, your flights or the server goes with
+it. `AIRPORT_LAYOUTS=off` turns it off, and `OVERPASS_URL` names another
+Overpass instance: docs/airport-layouts.md.
 
 ## Update check
 

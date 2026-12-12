@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import { Clock } from '../clock.js';
 import { Database } from '../core/database/index.js';
@@ -11,6 +11,11 @@ import { RetentionService } from '../retention/retention.service.js';
 import {
   CHECKIN_TASK,
   freeStuck,
+  LAYOUT_CHECK_TASK,
+  LAYOUT_JOBS,
+  LAYOUT_TASK,
+  type LayoutJobs,
+  LayoutPayload,
   POLL_TASK,
   PollPayload,
   PUSH_TASK,
@@ -36,7 +41,9 @@ export type Handler = (payload: unknown) => Promise<boolean>;
  * leg's poll, an outbox row's send, and the minute's four, the Live Activity
  * start window, their redraw in the air, the check-in reminders and the tidy, the day's FlightAware retention sweep
  * (retention/), and, on a Preview Server, the hour's sweep of idle
- * sandboxes. The timed ones never throw: they run again.
+ * sandboxes, and the airports' layouts from OpenStreetMap: the day's check
+ * and each airport's fetch (airport-layouts/). The timed ones never throw:
+ * they run again. A layout's fetch does, so Graphile tries it again.
  */
 @Injectable()
 export class JobTasks {
@@ -53,6 +60,7 @@ export class JobTasks {
     private readonly cache: SearchCache,
     private readonly sandboxes: SandboxCleanup,
     private readonly retention: RetentionService,
+    @Inject(LAYOUT_JOBS) private readonly layouts: LayoutJobs,
   ) {}
 
   /** Where a worker runs: the outbox's gauges, if pushes are configured. */
@@ -81,12 +89,19 @@ export class JobTasks {
       },
       [SANDBOX_SWEEP_TASK]: () =>
         this.quietly(async () => (await this.sandboxes.sweep()).length > 0),
+      [LAYOUT_TASK]: (payload) => this.layouts.refresh(LayoutPayload.parse(payload).icao),
+      [LAYOUT_CHECK_TASK]: () => this.checkLayouts(),
       // Graphile's cron gives its jobs a `_cron`; the one queued at start-up has none (jobs.ts).
       [RETENTION_TASK]: (payload) =>
         this.retention.sweepQuietly(
           typeof payload === 'object' && payload !== null && '_cron' in payload ? 'daily' : 'start',
         ),
     };
+  }
+
+  /** A fetch queued for each airport whose layout is missing or old (at start, and daily). Never throws. */
+  checkLayouts(): Promise<boolean> {
+    return this.quietly(async () => (await this.layouts.scheduleDue()).length > 0);
   }
 
   /** A timed task's work, never thrown: logged, and false (it runs again). */

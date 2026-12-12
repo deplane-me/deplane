@@ -263,7 +263,9 @@ job keys fit a poll re-planned at every poll.
   whether there's work. Four cron jobs, once a minute across all pods:
   `start-window` (Live Activities due to start), `redraw-activities` (those
   on flights in the air with nothing sent for 10 minutes: "Pushes"),
-  `checkin-reminders` (the day-before alerts: "Pushes") and `tidy`.
+  `checkin-reminders` (the day-before alerts: "Pushes") and `tidy`. Daily,
+  `flightaware-retention` and `check-airport-layouts`, which queues an
+  airport's `refresh-airport-layout` ("Airport layouts", below).
 - **The worker** (`backend/src/jobs/worker.service.ts`). Every pod migrates
   Graphile's schema (`graphile_worker`, its own, made at startup by the
   database's owner) before serving, because every pod writes jobs. Where
@@ -318,6 +320,32 @@ job keys fit a poll re-planned at every poll.
   for puts midnight, a quarter-hour zone included. Tests beat by hand on
   their clock (`UptimeService.beat`), and `backend/test/uptime.e2e-spec.ts`
   restarts the app over a gap.
+
+## Airport layouts
+
+An airport's terminals and gates come from OpenStreetMap, not FlightAware
+(docs/airport-layouts.md is the whole of it; `backend/src/airport-layouts/`).
+They change rarely and are the same for everyone, so they're server-wide
+reference data like `airports`: one `airport_layouts` row per airport, no
+data source. Each server fetches its own from Overpass in a job
+(`refresh-airport-layout`, keyed `layout:<icao>` and replaced, so pods
+starting together queue one), queued at a worker's start and by a daily
+cron (`check-airport-layouts`) for an airport with none or one 30 days old;
+a failure keeps the old one. A read never fetches.
+
+The normalizer is a pure function from Overpass's JSON to the stored
+layout, and the gate matcher a pure function from a layout and a gate's
+name to a place, both unit tested on made-up layouts. Keeping the whole
+reshaping in code, with no hand corrections, is how a server meets the
+ODbL's share-alike: the code is the method of making the layout. The flight's
+gate (FlightAware's) is joined when answering
+(`backend/src/graphql/layout-views.ts`), never stored, so the table needs no
+retention step. A layout is large (a few hundred KB of JSON) and changes
+monthly, so each pod keeps the row it read for 5 minutes rather than reading
+it per flight; a pod that didn't fetch it sees a new one within that. The layout is
+served on `Airport.layout` and the match on `Departure.gatePlace` and
+`Arrival.gatePlace`, both nested under fields a Preview Server answers, so a
+phone gets them there too.
 
 ## Pushes
 

@@ -91,6 +91,70 @@ again within 6 hours is answered from the cache (docs/server.md).
   and the Mac app have no route search; the iPhone app asks for both
   airports from the build after 1.0.0.
 
+## Airport layouts and the gate on them
+
+An airport's terminals, gates, jet bridges, aprons, runways and taxiways
+from OpenStreetMap, where the server has them (JFK for now; null elsewhere,
+and with `AIRPORT_LAYOUTS=off`), and where a flight's gate is on them
+(docs/airport-layouts.md says where they come from and how gates are
+matched). Added fields: no API version change.
+
+```graphql
+# Airport.layout: AirportLayout
+#   attribution attributionUrl license — show "© OpenStreetMap contributors",
+#     linked to attributionUrl, wherever the layout is drawn
+#   dataAsOf (the newest OpenStreetMap edit in it) fetchedAt
+#   terminals aprons: [LayoutArea!]!   { id name rings }
+#   gates: [LayoutGate!]!              { id ref terminal coordinates }
+#   jetBridges runways taxiways: [LayoutLine!]!  { id points widthMeters }
+# Departure.gatePlace, Arrival.gatePlace: GatePlace
+#   { ref terminal coordinates match }  match: EXACT | SPLIT | STAND
+{
+  flight(id: "DAL671-KJFK-2026-11-27") {
+    origin {
+      layout {
+        attribution
+        attributionUrl
+        terminals {
+          id
+          name
+          rings
+        }
+        gates {
+          ref
+          terminal
+          coordinates {
+            latitude
+            longitude
+          }
+        }
+      }
+    }
+    departure {
+      gate
+      gatePlace {
+        ref
+        terminal
+        match
+        coordinates {
+          latitude
+          longitude
+        }
+      }
+    }
+  }
+}
+```
+
+Points are `[longitude, latitude]`. A `LayoutArea`'s first ring is its
+outline, any others holes; a multipolygon of several outlines comes as one
+area per outline, each with the same `id` (the OpenStreetMap element:
+`way/284907685`, `relation/9`, `node/123`). `gatePlace` is null when the end
+has no gate or its airport no layout, or the gate isn't on it; the arrival's
+is on the airport it lands at (the diversion airport when diverted). An app
+asking a server older than these fields gets a validation error: ask again
+without them.
+
 ## Data sources: Live and Preview
 
 The app picks a data source for its flights: Live (real flights, billed) or

@@ -1,0 +1,120 @@
+# Airport layouts
+
+The app can draw an airport's terminals and gates on the flight's map and
+mark the flight's gate. The layouts come from
+[OpenStreetMap](https://www.openstreetmap.org), fetched by each server
+itself from the [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API).
+For now it's one airport: New York JFK (`KJFK`).
+
+## Where it comes from
+
+For each airport in the list (`LAYOUT_AIRPORTS` in
+`backend/src/airport-layouts/airports.ts`), one Overpass request asks for
+every feature tagged `aeroway` = `terminal`, `gate`, `parking_position`,
+`jet_bridge`, `apron`, `runway` or `taxiway` inside the aerodrome tagged with
+the airport's ICAO code (`icao=KJFK`), with each one's geometry and metadata
+(`out geom meta`; `backend/src/airport-layouts/overpass.ts`). The request
+names the server, `Deplane/<version> (+https://deplane.me)`, and may take 180
+seconds.
+
+The answer is reshaped by code, the same on every server
+(`backend/src/airport-layouts/normalize.ts`, a pure function with its tests
+beside it):
+
+- **Terminals**: ways and multipolygon relations, a relation's member ways
+  stitched into outlines and holes; named as tagged. A terminal whose every
+  outline lies inside another terminal's is dropped: the same building mapped
+  twice (at JFK, Terminal 8 is a multipolygon and its two buildings are also
+  mapped as ways of their own). A multipolygon of several separate outlines
+  is served as one area per outline, each with the relation's `id`.
+- **Gates**: nodes with a `ref`, the ref trimmed, a leading "Gate " taken
+  off, upper case, no spaces; of two with the same ref, the lower OpenStreetMap
+  id is kept. Each gate's terminal is the one it's inside, else the nearest
+  within 150 m, else none.
+- **Stands** (`parking_position` with a `ref`, a node or a way's first point):
+  kept only to place a gate no gate has (below), never drawn.
+- **Jet bridges, runways, taxiways** as lines, with `width` in metres when
+  it's tagged in metres; **aprons** as areas.
+- Every point is `[longitude, latitude]`, to 6 decimals.
+
+`dataAsOf` is the newest OpenStreetMap edit among the features kept.
+
+The layout is stored in `airport_layouts` (`backend/src/airport-layouts/airport-layouts.table.ts`),
+one row per airport: OpenStreetMap's data only. A flight's gate, which comes
+from FlightAware, is joined to the layout when the API answers, never stored
+with it, so the table holds nothing of FlightAware's and needs no retention
+step (docs/flightaware-data.md).
+
+## Where a flight's gate is
+
+`gatePlace` on a flight's `departure` and `arrival`
+(`backend/src/airport-layouts/gates.ts`) looks for the gate's name, normalized
+the same way, on the end's airport's layout (where it lands for the arrival:
+the diversion airport when diverted), in order:
+
+1. a gate of that ref (`EXACT`);
+2. a gate of that ref and one letter more, the lowest (`SPLIT`: JFK's gate 31
+   is 31A to 31D);
+3. a parking stand of that ref (`STAND`);
+4. else null.
+
+A gate mapped as several lettered positions in one ref (`31 A,B,C,D`, `3 A-B`)
+counts as each of them: 31 matches it as 31A (`SPLIT`), and 31C as `EXACT`.
+
+## Refreshing
+
+Each airport's fetch is a Graphile Worker job, `refresh-airport-layout`
+(docs/DESIGN.md, "Airport layouts"). When a worker starts, and daily, every
+airport in the list with no layout, or one 30 days old, gets one. A fetch
+that fails (Overpass busy, a timeout, an empty or partial answer) keeps the
+layout the server has, and the job tries again, further apart each time; the
+next day's check queues it afresh. A request never fetches: it reads the
+table.
+
+`AIRPORT_LAYOUTS=off` turns it off: nothing is fetched, and every `layout` and
+`gatePlace` is null. `OVERPASS_URL` names another Overpass instance
+(docs/server.md, "The environment"). Under tests and CI the app's fetch
+refuses anything but this machine (`backend/src/airport-layouts/guard.ts`):
+the tests' layouts are made up by hand in Overpass's shape
+(`backend/test/support/overpass-fixture.ts`).
+
+## The licence: what a server's operator owes
+
+OpenStreetMap's data is under the
+[Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/)
+(ODbL), © OpenStreetMap contributors. A server that serves layouts:
+
+- **Attributes.** The API sends `attribution` ("© OpenStreetMap
+  contributors"), `attributionUrl` (https://www.openstreetmap.org/copyright)
+  and `license` (`ODbL-1.0`) with every layout, and the app shows that text,
+  linked, wherever a layout is drawn. A client of your own that draws a
+  layout must too.
+- **Shares alike.** The stored layout is a derivative database: OpenStreetMap's
+  data, filtered and reshaped. Its method of making is the public code in
+  `backend/src/airport-layouts/`, with no hand corrections, so anyone can
+  make the same layout from OpenStreetMap. Don't add corrections of your own
+  to the table; if you change the code, the ODbL asks you to offer your
+  version of it, or the data it makes, to whoever you serve the layouts to.
+- **Uses Overpass fairly.** One request per airport a month is far inside the
+  public instance's [usage policy](https://dev.overpass-api.de/overpass-doc/en/preface/commons.html).
+  For many airports, run your own instance and set `OVERPASS_URL`.
+
+That's a good-faith reading, not legal advice: each server's operator is
+responsible for their own use.
+
+## A wrong gate
+
+Fix it in OpenStreetMap: edit the gate's node (its `ref`, or where it is) or
+the terminal's outline at https://www.openstreetmap.org, as any mapper
+would. Deplane never corrects a layout by hand. Every server picks the change
+up at its next fetch, within 30 days; an operator in a hurry can delete the
+airport's row in `airport_layouts` and restart, and the start's check fetches
+it again.
+
+## Adding an airport
+
+Add its ICAO code to `LAYOUT_AIRPORTS` in
+`backend/src/airport-layouts/airports.ts`: each server fetches its layout at
+its next start or daily check. The airport needs an aerodrome in
+OpenStreetMap tagged with that `icao`, and is worth adding when its gates are
+mapped with refs.

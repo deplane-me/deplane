@@ -64,6 +64,9 @@ export class Departure {
     description: 'Added: the IANA zone to show these times in, the origin’s: America/Los_Angeles.',
   })
   timeZone: string;
+
+  /** Not served: the origin, whose layout `gatePlace` looks on (layout.resolver.ts). */
+  airportIcao: string;
 }
 
 @ObjectType({ description: 'On is wheels down, in is at the gate.' })
@@ -100,6 +103,9 @@ export class Arrival {
       'Added: the IANA zone to show these times in, where it lands: the diversion airport’s when diverted.',
   })
   timeZone: string;
+
+  /** Not served: where it lands (the diversion airport when diverted), whose layout `gatePlace` looks on. */
+  airportIcao: string;
 }
 
 @ObjectType()

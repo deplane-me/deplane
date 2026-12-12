@@ -7,6 +7,10 @@ import type { DataSource } from '../data-source.js';
 import { pushOutbox, reconcileJobs, sourced, tracking } from '../sourced/gate.js';
 import {
   CHECKIN_TASK,
+  LAYOUT_CHECK_TASK,
+  LAYOUT_MAX_ATTEMPTS,
+  LAYOUT_TASK,
+  layoutKey,
   POLL_QUEUE,
   POLL_TASK,
   pollKey,
@@ -35,6 +39,8 @@ import {
 
 export {
   CHECKIN_TASK,
+  LAYOUT_CHECK_TASK,
+  LAYOUT_TASK,
   POLL_TASK,
   PUSH_TASK,
   REDRAW_TASK,
@@ -70,6 +76,40 @@ export async function scheduleRetention(db: Pick<Db, 'execute'>, at: Date): Prom
   await db.execute(sql`select graphile_worker.add_job(
     ${RETENTION_TASK}, '{}'::json,
     run_at := ${at}, job_key := ${RETENTION_TASK}, job_key_mode := 'replace')`);
+}
+
+/** A layout job's payload, read. */
+export const LayoutPayload = z.object({ icao: z.string() });
+
+/**
+ * What the layout jobs call: the airport layouts' service
+ * (airport-layouts/airport-layouts.service.ts), provided under this token by
+ * its module, so the jobs know it only by this shape.
+ */
+export const LAYOUT_JOBS = Symbol('LAYOUT_JOBS');
+
+export interface LayoutJobs {
+  /** A fetch queued for each airport whose layout is missing or old; the airports. */
+  scheduleDue: () => Promise<string[]>;
+  /** One airport's layout fetched and stored; throws when the fetch fails. */
+  refresh: (icao: string) => Promise<boolean>;
+}
+
+/**
+ * The airport's layout fetched from OpenStreetMap now (airport-layouts/),
+ * replacing a job it has: pods starting together queue one, and a fetch
+ * that ran out of tries gets its tries back with the day's check.
+ */
+export async function scheduleLayoutRefresh(
+  db: Pick<Db, 'execute'>,
+  icao: string,
+  at: Date,
+): Promise<void> {
+  const payload = JSON.stringify({ icao });
+  await db.execute(sql`select graphile_worker.add_job(
+    ${LAYOUT_TASK}, ${payload}::json,
+    run_at := ${at}, max_attempts := ${LAYOUT_MAX_ATTEMPTS}, job_key := ${layoutKey(icao)},
+    job_key_mode := 'replace')`);
 }
 
 interface PollJob {
