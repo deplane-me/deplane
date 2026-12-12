@@ -11,8 +11,18 @@ import {
 import type { PushLeg } from './view.js';
 
 // view()'s flight lands at LaGuardia, at the gate 15:50 as scheduled.
-const LGA = { icao: 'KLGA', iata: 'LGA', city: 'New York', timeZone: 'America/New_York' };
-const ORD = { icao: 'KORD', iata: 'ORD', city: 'Chicago', timeZone: 'America/Chicago' };
+const LGA = {
+  icao: 'KLGA',
+  iata: 'LGA',
+  city: 'New York',
+  timeZone: 'America/New_York',
+};
+const ORD = {
+  icao: 'KORD',
+  iata: 'ORD',
+  city: 'Chicago',
+  timeZone: 'America/Chicago',
+};
 
 /** A saved flight out of LaGuardia, leaving at `out` (gate, scheduled). */
 function leg(out: string, more: Partial<PushLeg> = {}, times: Partial<Times> = {}): PushLeg {
@@ -23,7 +33,12 @@ function leg(out: string, more: Partial<PushLeg> = {}, times: Partial<Times> = {
     origin: LGA,
     destination: ORD,
     phase: 'scheduled',
-    times: { ...emptyTimes(), scheduledOut: at(out), scheduledOff: at(out), ...times },
+    times: {
+      ...emptyTimes(),
+      scheduledOut: at(out),
+      scheduledOff: at(out),
+      ...times,
+    },
     depGate: 'G94',
     depTerminal: 'B',
     ...more,
@@ -133,6 +148,21 @@ describe('a Live Activity’s connection', () => {
     expect(verdict('16:46')).toBe('AT_RISK');
     expect(connectionOf(view({ actualIn: at('17:01') }, { onward }))).toBeNull();
     expect(connectionOf(view({ scheduledIn: null, scheduledOn: null }, { onward }))).toBeNull();
+  });
+
+  it('is a stop, whatever the time, when it is the same flight going on', () => {
+    // view()'s flight is YX 5772 (RPA).
+    const goingOn = leg('16:00', {
+      airlineIcao: 'RPA',
+      airlineIata: 'YX',
+      number: '5772',
+    });
+    expect(connectionOf(view({}, { onward: [goingOn] }))).toMatchObject({
+      name: 'YX 5772',
+      verdict: 'STOP',
+    });
+    const otherAirline = leg('16:00', { airlineIcao: 'UAL', number: '5772' });
+    expect(connectionOf(view({}, { onward: [otherAirline] }))?.verdict).toBe('AT_RISK');
   });
 
   it('is safe with 45 minutes to spare, tight with 15, at risk below', () => {

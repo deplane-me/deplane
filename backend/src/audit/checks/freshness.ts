@@ -127,15 +127,16 @@ function problemOf(state: ReturnType<typeof stateFrom>): string | null {
   if (gap <= 0 || gap >= DAY_S) {
     return `${connection.name} leaves ${String(Math.round(gap / 60))} min after it arrives: not a connection`;
   }
+  // The same flight stopping has nothing to catch, so no time verdict.
   const expected = verdictOf(Math.round(gap / 60));
-  return expected === connection.verdict
+  return expected === connection.verdict || connection.verdict === 'STOP'
     ? null
     : `${connection.name} ${String(Math.round(gap / 60))} min on is ${connection.verdict}, should be ${expected}`;
 }
 
 export const activityConnection: Check = {
   name: 'activity-connection',
-  rule: 'A Live Activity push’s connection, when it has one, leaves after the flight’s best arrival and less than 24 hours after, the flight not cancelled; its verdict is SAFE with 45 minutes or more from that arrival to its scheduled departure, TIGHT with 15, AT_RISK below.',
+  rule: 'A Live Activity push’s connection, when it has one, leaves after the flight’s best arrival and less than 24 hours after, the flight not cancelled; its verdict is SAFE with 45 minutes or more from that arrival to its scheduled departure, TIGHT with 15, AT_RISK below, or STOP when it is the same flight going on.',
   run(events) {
     return ofKind(events, 'push.queued').flatMap((event) => {
       const detail = parse(QueuedDetail, event);

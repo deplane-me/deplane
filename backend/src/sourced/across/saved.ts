@@ -19,7 +19,14 @@ export function saversOf(
   db: Reader,
   dataSource: DataSource,
   legIds: readonly string[],
-): Promise<{ legId: string; userId: string; forFriend: boolean }[]> {
+): Promise<
+  {
+    legId: string;
+    userId: string;
+    forFriend: boolean;
+    friendName: string | null;
+  }[]
+> {
   if (legIds.length === 0) {
     return Promise.resolve([]);
   }
@@ -28,6 +35,7 @@ export function saversOf(
       legId: savedFlights.legId,
       userId: savedFlights.userId,
       forFriend: savedFlights.forFriend,
+      friendName: savedFlights.friendName,
     })
     .from(savedFlights)
     .where(and(eq(savedFlights.dataSource, dataSource), inArray(savedFlights.legId, [...legIds])));
@@ -110,7 +118,10 @@ export async function legsOfUser(
     .from(savedFlights)
     .where(eq(savedFlights.userId, userId));
   const followed = await db
-    .select({ dataSource: followedFlights.dataSource, legId: followedFlights.legId })
+    .select({
+      dataSource: followedFlights.dataSource,
+      legId: followedFlights.legId,
+    })
     .from(followedFlights)
     .where(eq(followedFlights.userId, userId));
   return [

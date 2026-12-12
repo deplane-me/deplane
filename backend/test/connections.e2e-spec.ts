@@ -87,6 +87,16 @@ describe('a Live Activity’s connection (e2e, fake provider, APNs stub)', () =>
     expect(looked.rows.length).toBeGreaterThan(0);
   });
 
+  it('is never a flight saved for a friend, and goes when the next one becomes one', async () => {
+    await addFlight(t, ONWARD);
+    await send(t);
+    stub.reset();
+    await t.gql(`mutation { setFlightForFriend(id: "${ONWARD}", forFriend: true) { id } }`);
+    await send(t);
+    expect(stub.events(ACTIVITY)).toEqual(['update']);
+    expect(stateOf(stub.to(ACTIVITY)[0])).not.toHaveProperty('connection');
+  });
+
   it('is gone, at once, when the next flight is taken off', async () => {
     await addFlight(t, ONWARD);
     await send(t);

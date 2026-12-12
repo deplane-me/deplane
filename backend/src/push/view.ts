@@ -79,10 +79,37 @@ async function airportsOf(tx: Tx, icaos: string[]): Promise<(icao: string) => Pu
   };
 }
 
+type Saver = Awaited<ReturnType<typeof saversOf>>[number];
+
+/** Who a save is for: a user's own travel, or one friend's (by name). */
+const travellerOf = (saver: Saver): string =>
+  JSON.stringify([saver.userId, saver.forFriend, saver.forFriend ? saver.friendName : null]);
+
+/**
+ * Of these saves, the other legs saved for whoever `legId` is saved for: by
+ * `forUser` (whose pushes these are), else by anyone.
+ */
+function sameTraveller(savers: Saver[], legId: string, forUser: string | undefined): Set<string> {
+  const travellers = new Set(
+    savers
+      .filter((saver) => saver.legId === legId)
+      .filter((saver) => forUser === undefined || saver.userId === forUser)
+      .map((saver) => travellerOf(saver)),
+  );
+  return new Set(
+    savers
+      .filter((saver) => saver.legId !== legId && travellers.has(travellerOf(saver)))
+      .map((saver) => saver.legId),
+  );
+}
+
 /**
  * The saved legs in this data source leaving from where `legId` lands
  * (`arriving`: its diversion airport, if diverted), but `legId`: where it may
- * connect to. Stored state only, never a provider.
+ * connect to. Only ones saved for whoever `legId` is saved for: by the same
+ * user, both their own or both for the same friend, so your flight never
+ * connects to one you track for someone else. Stored state only, never a
+ * provider.
  */
 async function onwardFrom(
   tx: Tx,
@@ -102,16 +129,10 @@ async function onwardFrom(
     .innerJoin(flightState, eq(flightState.legId, flightLegs.id))
     .leftJoin(airlines, eq(airlines.icao, flightLegs.operatingAirlineIcao))
     .where(and(eq(flightLegs.originIcao, icao), ne(flightLegs.id, legId)));
-  // The saved ones: by `forUser` (whose pushes these are), else by anyone.
-  const savers = await saversOf(
-    tx,
-    dataSource,
-    leaving.map((row) => row.leg.id),
-  );
-  const saved = new Set(
-    savers
-      .filter((saver) => forUser === undefined || saver.userId === forUser)
-      .map((saver) => saver.legId),
+  const saved = sameTraveller(
+    await saversOf(tx, dataSource, [legId, ...leaving.map((row) => row.leg.id)]),
+    legId,
+    forUser,
   );
   const rows = leaving.filter((row) => saved.has(row.leg.id));
   if (rows.length === 0) {
