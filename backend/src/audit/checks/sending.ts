@@ -59,6 +59,12 @@ function against(
   if (push === 'alert' && (!device.notifications || device.apnsToken === null)) {
     return { severity: 'certain' as const, what: 'an alert with notifications off or no token' };
   }
+  if (push === 'checkin' && (!device.notifications || device.apnsToken === null)) {
+    return {
+      severity: 'certain' as const,
+      what: 'a check-in reminder with notifications off or no token',
+    };
+  }
   if (push === 'refresh' && device.apnsToken === null) {
     return { severity: 'certain' as const, what: 'a refresh to a device with no token' };
   }

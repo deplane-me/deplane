@@ -183,6 +183,32 @@ user hasn't saved is ended at once. Taking a flight off ends that user's
 Live Activities for it, whoever else still has it. Nothing changes in the
 payloads of a user's own flights.
 
+## Check-in reminders
+
+A day before a saved flight is booked to leave (its scheduled departure), each
+of its saver's devices that takes alerts gets one, once:
+
+```json
+{
+  "aps": {
+    "alert": {
+      "title": "UA 60 · SFO to MEL",
+      "body": "Departs 10:30 PM, in 24 hours. Check-in usually opens a day before."
+    },
+    "sound": "default",
+    "thread-id": "UAL60-KSFO-2026-12-01",
+    "interruption-level": "active"
+  },
+  "flightId": "UAL60-KSFO-2026-12-01"
+}
+```
+
+It's an alert like any other (`apns-push-type: alert`, priority 10, the device
+token), so the app needs nothing new to show it or open the flight. A flight
+saved less than 24 hours out gets it when it's saved; one saved within 3
+hours of leaving gets none (its Live Activity starts instead). A flight
+tracked for a friend or followed gets none.
+
 ## Friends' flights
 
 A user who follows a friend's flight (docs/api.md, "Sharing a flight") gets
@@ -213,7 +239,7 @@ A flight a user saved for a friend (`Flight.forFriend`: docs/api.md,
 travel, so it pushes less:
 
 - **No Live Activity of its own:** the start window never pushes it to
-  start. One the app starts itself (`registerLiveActivity`) is kept up as
+  start. **No check-in reminder.** One the app starts itself (`registerLiveActivity`) is kept up as
   any is.
 - **Alerts** only for taking off, landing, arriving at the gate, a
   cancellation or diversion (`phase`, `divertedTo`) and a delay: an

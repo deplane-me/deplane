@@ -6,6 +6,7 @@ import type { Db } from '../core/database/index.js';
 import type { DataSource } from '../data-source.js';
 import { pushOutbox, reconcileJobs, sourced, tracking } from '../sourced/gate.js';
 import {
+  CHECKIN_TASK,
   POLL_QUEUE,
   POLL_TASK,
   pollKey,
@@ -33,6 +34,7 @@ import {
 // pass that, and `reconcile` leaves such a data source to `rescheduleDataSource`.
 
 export {
+  CHECKIN_TASK,
   POLL_TASK,
   PUSH_TASK,
   REDRAW_TASK,

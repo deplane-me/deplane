@@ -219,7 +219,7 @@ what isn't verified yet and the known gaps.
 |                              |                                                                                                     |
 | ---------------------------- | --------------------------------------------------------------------------------------------------- |
 | `backend/src/flights/`       | The flight data: tables, the ingest pipeline, search, saving, polling, a leg's poll job, history.   |
-| `backend/src/jobs/`          | The background work as Graphile Worker jobs: polls, pushes, the start window, the tidy.             |
+| `backend/src/jobs/`          | The background work as Graphile Worker jobs: polls, pushes, the start window, check-ins, the tidy.  |
 | `backend/src/providers/`     | The provider interface, the AeroAPI and fake adapters, the ledger and prices.                       |
 | `backend/src/reference/`     | Airports and airlines: tables, the seed and its data, lookups, aircraft type names.                 |
 | `backend/src/push/`          | Pushes: devices, Live Activities, the outbox and its worker, where they go (`PUSH`).                |

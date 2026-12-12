@@ -117,3 +117,45 @@ describe('the alert checks', () => {
     ]);
   });
 });
+
+// The check-in reminder check.
+const reminder = (minute: number, minutesToDeparture: number | null, deviceId?: string) =>
+  queued(minute, 'checkin', { minutesToDeparture }, deviceId === undefined ? {} : { deviceId });
+
+describe('the check-in reminder check', () => {
+  it('is quiet for one reminder per device inside the window', () => {
+    const events = [registered(0), reminder(1, 24 * 60), reminder(2, 181, OTHER)];
+    expect(messages(events, 'checkin-reminder')).toEqual([]);
+  });
+
+  it('finds a second reminder for the same flight on the same device', () => {
+    const events = [reminder(0, 1400), reminder(5, 1395)];
+    expect(messages(events, 'checkin-reminder')).toEqual(['A second check-in reminder']);
+  });
+
+  it('finds one sent too early, too late, or with no departure', () => {
+    const events = [
+      reminder(0, 30 * 60),
+      reminder(1, 3 * 60, OTHER),
+      queued(2, 'checkin', {}, { deviceId: 'another' }),
+    ];
+    expect(messages(events, 'checkin-reminder')).toEqual([
+      'A check-in reminder 30 hours before departure',
+      'A check-in reminder 3 hours before departure',
+      'A check-in reminder with no departure',
+    ]);
+  });
+
+  it('finds a reminder to a device with notifications off', () => {
+    const events = [registered(0, { notifications: false }), reminder(1, 1400)];
+    expect(messages(events, 'switches')).toEqual([
+      'Sent a check-in reminder with notifications off or no token',
+    ]);
+  });
+
+  it('leaves other pushes alone', () => {
+    expect(messages([queued(0, 'alert', {}), queued(1, 'alert', {})], 'checkin-reminder')).toEqual(
+      [],
+    );
+  });
+});

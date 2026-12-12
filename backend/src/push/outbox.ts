@@ -45,7 +45,7 @@ const NOT_GONE: Phase[] = ['scheduled', ...UNDERWAY];
 export const savedNotGone = (
   db: Pick<Db, 'select'>,
   dataSource: DataSource | undefined,
-  legIds: string[] | undefined,
+  legIds?: string[],
 ) => notGoneIn(db, dataSource, legIds, NOT_GONE);
 
 /** Saved legs not gone yet in these data sources (the gate's startCandidates). */
@@ -68,7 +68,7 @@ export interface Push {
   dataSource: DataSource;
   device: DeviceRow;
   legId: string;
-  kind: 'alert' | 'start' | 'update' | 'redraw' | 'end' | 'refresh';
+  kind: 'alert' | 'checkin' | 'start' | 'update' | 'redraw' | 'end' | 'refresh';
   tokenKind: 'device' | 'start' | 'activity';
   token: string;
   pushType: ApnsPushType;
