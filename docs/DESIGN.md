@@ -380,10 +380,12 @@ phone would show current data as stale; that quiet one carries only the new
 so the outbox stays small. A token reported for an activity sends the state
 only if it differs from the last sent. The state carries the flight's
 connection (`backend/src/push/connection.ts`, the app's own rule): of the
-saved flights in its data source leaving from where it lands, the earliest
+saved flights in its data source leaving from where it lands, saved by the
+same user for the same traveller (their own, or the same friend), the earliest
 not cancelled and scheduled to leave after its best arrival and within 24
 hours, with a verdict from the minutes between (SAFE at 45, TIGHT at 15,
-AT_RISK below; the app's walk time is unknown here). The next flight is
+AT_RISK below; the app's walk time is unknown here), or STOP when it has the
+same airline and number, the same flight going on. The next flight is
 another leg, so its changes reach this activity from that leg's side: its
 ingest, its save and its removal each look at the open activities of the
 flights landing where it leaves (`activitiesConnectingTo`) and send any whose

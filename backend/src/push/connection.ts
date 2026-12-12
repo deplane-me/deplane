@@ -8,11 +8,13 @@ import { codeOf, type PushLeg, type PushView } from './view.js';
 // next saved flight out of where this one lands, and whether there's time to
 // make it. The app's own rule (deplane-ios, Derivations.swift
 // `Connection.after`), so the widget and the app's pages agree
-// (PUSH-CONTRACT.md).
+// (PUSH-CONTRACT.md). A next leg with the same airline and number (QF 3
+// Sydney, Auckland, New York) is the same flight stopping: STOP, nothing to
+// catch.
 
 const seconds = (at: Date): number => Math.floor(at.getTime() / 1000);
 
-const VerdictSchema = z.enum(['SAFE', 'TIGHT', 'AT_RISK']);
+const VerdictSchema = z.enum(['SAFE', 'TIGHT', 'AT_RISK', 'STOP']);
 export type Verdict = z.infer<typeof VerdictSchema>;
 
 /** What the widget shows of the connection; in the content state as `connection`. */
@@ -76,9 +78,18 @@ export function nextFlightOf(
   return first;
 }
 
+/** Whether `next` is the same flight going on: its airline and number. */
+const stopsFor = (
+  view: Pick<PushView, 'airlineIcao' | 'number'>,
+  next: Pick<PushLeg, 'airlineIcao' | 'number'>,
+): boolean => next.airlineIcao === view.airlineIcao && next.number === view.number;
+
 /** The connection the content state carries, or null when there's none. */
 export function connectionOf(
-  view: Pick<PushView, 'phase' | 'times' | 'destination' | 'divertedTo' | 'onward'>,
+  view: Pick<
+    PushView,
+    'airlineIcao' | 'number' | 'phase' | 'times' | 'destination' | 'divertedTo' | 'onward'
+  >,
 ): Connection | null {
   const next = nextFlightOf(view);
   const arrives = arrivalOf(view.times);
@@ -94,7 +105,7 @@ export function connectionOf(
     terminal: next.depTerminal,
     departs: seconds(departureOf(next.times) ?? scheduled),
     departsScheduled: seconds(scheduled),
-    verdict: verdictOf(spare),
+    verdict: stopsFor(view, next) ? 'STOP' : verdictOf(spare),
   };
 }
 

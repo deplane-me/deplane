@@ -43,9 +43,16 @@ export class TrackingService {
    * even if their preview seed saved it first; by a preview seed, the seed's
    * day, unless the user already has it.
    */
-  /** Marks a user's saved flight as theirs or a friend's (for-friend.ts); false when they haven't saved it. */
-  markForFriend(dataSource: DataSource, userId: string, legId: string, mark: ForFriend) {
-    return markForFriend(this.database.db, dataSource, userId, legId, mark);
+  /** Marks a user's saved flight as theirs or a friend's (for-friend.ts); false when they haven't saved it. Connections pair one traveller's flights (push/view.ts), so its pushes catch up. */
+  async markForFriend(dataSource: DataSource, userId: string, legId: string, mark: ForFriend) {
+    const marked = await markForFriend(this.database.db, dataSource, userId, legId, mark);
+    if (marked) {
+      await this.database.db.transaction(async (tx) => {
+        await this.pushes.syncActivity(tx, { dataSource, legId });
+        await this.pushes.connectionsTo(tx, dataSource, legId, null);
+      });
+    }
+    return marked;
   }
 
   async track(
@@ -64,7 +71,11 @@ export class TrackingService {
       saved.length === 0
         ? null
         : await this.audit.saved(
-            { dataSource, legId, flightId: await flightIdOf(this.database.db, dataSource, legId) },
+            {
+              dataSource,
+              legId,
+              flightId: await flightIdOf(this.database.db, dataSource, legId),
+            },
             seededOn,
           );
     await db
