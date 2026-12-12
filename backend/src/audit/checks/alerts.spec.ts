@@ -124,7 +124,7 @@ const reminder = (minute: number, minutesToDeparture: number | null, deviceId?: 
 
 describe('the check-in reminder check', () => {
   it('is quiet for one reminder per device inside the window', () => {
-    const events = [registered(0), reminder(1, 24 * 60), reminder(2, 181, OTHER)];
+    const events = [registered(0), reminder(1, 24 * 60 + 5), reminder(2, 181, OTHER)];
     expect(messages(events, 'checkin-reminder')).toEqual([]);
   });
 

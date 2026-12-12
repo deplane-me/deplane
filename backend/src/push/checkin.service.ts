@@ -37,7 +37,7 @@ function minutesTo(view: PushView, now: Date): number | null {
 
 /**
  * Check-in reminders: an alert for each saved flight when it's booked to
- * leave within 24 hours (checkin.ts, inCheckinWindow), on each of its saver's
+ * leave within 24 hours 5 minutes (checkin.ts, inCheckinWindow: 5 minutes before check-in opens), on each of its saver's
  * devices that takes alerts, once per flight per device. Only the user's own
  * travel: not a flight tracked for a friend or followed. Its outbox row is the
  * record that it went (checkin-outbox.ts), so it never goes twice, however
@@ -129,7 +129,7 @@ export class CheckinReminder {
     const { title, body } = alert.aps.alert;
     await this.audit.queued(tx, { ...about, deviceId: device.id }, push, outboxId ?? null, {
       summary: `Check-in reminder to ${push.token.slice(0, 8)}: “${title}: ${body}”`,
-      reason: 'booked to leave within 24 hours',
+      reason: 'check-in opens a day before departure',
       minutesToDeparture: minutesTo(view, now),
     });
     this.logger.log(`Check-in reminder for ${view.flightId} to ${push.token.slice(0, 8)}…`);

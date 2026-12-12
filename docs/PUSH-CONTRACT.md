@@ -185,15 +185,16 @@ payloads of a user's own flights.
 
 ## Check-in reminders
 
-A day before a saved flight is booked to leave (its scheduled departure), each
-of its saver's devices that takes alerts gets one, once:
+Check-in is taken to open a day before a saved flight is booked to leave (its
+scheduled departure). Five minutes before that, each of its saver's devices
+that takes alerts gets one, once:
 
 ```json
 {
   "aps": {
     "alert": {
       "title": "UA 60 · SFO to MEL",
-      "body": "Departs 10:30 PM, in 24 hours. Check-in usually opens a day before."
+      "body": "Check-in opens in 5 minutes. Departs 10:30 PM, in 24 hours."
     },
     "sound": "default",
     "thread-id": "UAL60-KSFO-2026-12-01",
@@ -205,7 +206,7 @@ of its saver's devices that takes alerts gets one, once:
 
 It's an alert like any other (`apns-push-type: alert`, priority 10, the device
 token), so the app needs nothing new to show it or open the flight. A flight
-saved less than 24 hours out gets it when it's saved; one saved within 3
+saved later gets it when it's saved, saying `Check-in is open.`; one saved within 3
 hours of leaving gets none (its Live Activity starts instead). A flight
 tracked for a friend or followed gets none.
 

@@ -7,9 +7,10 @@ import { ALERTS, hex, IPAD, outbox, PHONE, register, send } from './support/push
 import { addFlight } from './support/queries.js';
 
 // Check-in reminders end to end on the fake provider, to the local APNs stub
-// (support/apns-stub.ts): one alert per saved flight per device, a day before
-// it's booked to leave (PUSH-CONTRACT.md, "Check-in reminders"). The tests run
-// the minute's job and send the outbox themselves, as the worker's timers would.
+// (support/apns-stub.ts): one alert per saved flight per device, 5 minutes
+// before check-in opens a day before it's booked to leave (PUSH-CONTRACT.md,
+// "Check-in reminders"). The tests run the minute's job and send the outbox
+// themselves, as the worker's timers would.
 const stub = await vi.hoisted(async () => {
   process.env.RATE_LIMIT_PER_MINUTE = '1000';
   const { startApnsStub } = await import('./support/apns-stub.js');
@@ -46,13 +47,13 @@ describe('check-in reminders (e2e, fake provider, APNs stub)', () => {
         )
     ).rows.map((row) => row.summary);
 
-  it('sends one per device a day before departure, and never again', async () => {
+  it('sends one per device 5 minutes before check-in opens, and never again', async () => {
     await register(t.gql);
     await register(t.gql, { deviceId: IPAD, apnsToken: hex('f1') });
     await addFlight(t, TOMORROW);
     // 26 hours before: not yet.
     expect(await remindDue(t)).toBe(0);
-    t.clock.set('2026-11-27T22:06:00Z');
+    t.clock.set('2026-11-27T22:00:00Z');
     expect(await remindDue(t)).toBe(2);
     expect(await remindDue(t)).toBe(0);
     await send(t);
@@ -62,7 +63,7 @@ describe('check-in reminders (e2e, fake provider, APNs stub)', () => {
       aps: {
         alert: {
           title: 'UA 2012 · EWR to SFO',
-          body: 'Departs 5:05 PM, in 24 hours. Check-in usually opens a day before.',
+          body: 'Check-in opens in 5 minutes. Departs 5:05 PM, in 24 hours.',
         },
         'thread-id': TOMORROW,
         'interruption-level': 'active',
@@ -88,7 +89,9 @@ describe('check-in reminders (e2e, fake provider, APNs stub)', () => {
     await addFlight(t, TOMORROW);
     expect(await remindDue(t)).toBe(1);
     await send(t);
-    expect(JSON.stringify(stub.to(ALERTS)[0]?.body)).toMatch(/"Departs .+, in 1\d hours\./u);
+    expect(JSON.stringify(stub.to(ALERTS)[0]?.body)).toMatch(
+      /"Check-in is open. Departs .+, in 1\d hours\./u,
+    );
     await t.close();
     t = await startApp('2026-11-28T19:30:00Z');
     await register(t.gql);
@@ -100,14 +103,14 @@ describe('check-in reminders (e2e, fake provider, APNs stub)', () => {
     await register(t.gql);
     await addFlight(t, TOMORROW);
     await t.gql(`mutation { setFlightForFriend(id: "${TOMORROW}", forFriend: true) { id } }`);
-    t.clock.set('2026-11-27T22:06:00Z');
+    t.clock.set('2026-11-27T22:00:00Z');
     expect(await remindDue(t)).toBe(0);
   });
 
   it('respects the device’s switches, and says why once', async () => {
     await register(t.gql, { notifications: false });
     await addFlight(t, TOMORROW);
-    t.clock.set('2026-11-27T22:06:00Z');
+    t.clock.set('2026-11-27T22:00:00Z');
     expect(await remindDue(t)).toBe(0);
     expect(await remindDue(t)).toBe(0);
     expect(await trail('push.skipped')).toEqual([

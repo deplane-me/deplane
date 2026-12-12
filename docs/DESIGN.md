@@ -423,12 +423,13 @@ nothing. While a flight's on its way every update's `stale-date` is at most
 delayed redraw still gets it drawn once. A poll's update puts the next redraw
 off 10 minutes; nothing goes before it leaves the gate or once it's down.
 
-**Check-in reminders.** A day before a saved flight is booked to leave, its
-saver's devices get one alert: `UA 60 · SFO to MEL`, `Departs 10:30 PM, in
-24 hours. Check-in usually opens a day before.` (`backend/src/push/checkin.ts`).
-AeroAPI doesn't say when an airline opens check-in, so it goes by the
+**Check-in reminders.** Five minutes before check-in opens, a day before a
+saved flight is booked to leave, its saver's devices get one alert: `UA 60 ·
+SFO to MEL`, `Check-in opens in 5 minutes. Departs 10:30 PM, in 24 hours.`
+(`backend/src/push/checkin.ts`), or `Check-in is open.` for one saved after
+that. AeroAPI doesn't say when an airline opens check-in, so it goes by the
 schedule (the gate's, else the runway's), whatever the airline: due from 24
-hours before it until 3 hours before, when the Live Activity starts and says
+hours 5 minutes before it until 3 hours before, when the Live Activity starts and says
 the rest. A delay doesn't move it: the airline's check-in goes by the
 schedule too. The `checkin-reminders` cron job
 (`backend/src/push/checkin.service.ts`, every minute, like the start window)

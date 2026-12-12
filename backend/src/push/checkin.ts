@@ -1,16 +1,20 @@
 import { departureOf, type Times } from '../providers/observation.js';
-import { clockOf, hours } from '../time.js';
+import { clockOf, hours, minutes } from '../time.js';
 import type { AlertPayload } from './alerts.js';
 import { type PushView, titleOf } from './view.js';
 
 // The check-in reminder, as plain functions (checkin.spec.ts): one alert per
-// saved flight per device, a day before it's booked to leave, when most
-// airlines open check-in (docs/PUSH-CONTRACT.md, "Check-in reminders").
-// AeroAPI doesn't say when an airline's check-in opens, so it's a day
-// before the schedule, whatever the airline.
+// saved flight per device, 5 minutes before check-in opens a day before it's
+// booked to leave, as most airlines open it (docs/PUSH-CONTRACT.md,
+// "Check-in reminders"). AeroAPI doesn't say when an airline's check-in
+// opens, so it's a day before the schedule, whatever the airline.
 
+/** When check-in opens, before its scheduled departure. */
+const CHECKIN_OPENS_MS = hours(24);
+/** How long before check-in opens a flight's reminder is due. */
+const CHECKIN_LEAD_MS = minutes(5);
 /** How long before its scheduled departure a flight's reminder is due. */
-export const CHECKIN_BEFORE_MS = hours(24);
+export const CHECKIN_BEFORE_MS = CHECKIN_OPENS_MS + CHECKIN_LEAD_MS;
 /** Too close to departure for one: the Live Activity starts at 3 hours (activity.ts) and says it instead. */
 export const CHECKIN_LATEST_MS = hours(3);
 
@@ -20,8 +24,9 @@ export const scheduledDepartureOf = (times: Times): Date | null =>
 
 /**
  * Whether a flight's reminder is due: it hasn't left (scheduled, not
- * cancelled or on its way) and is booked to leave within 24 hours, more than
- * 3 hours from now. A flight saved inside the window gets one when it's saved.
+ * cancelled or on its way) and is booked to leave within 24 hours 5 minutes,
+ * more than 3 hours from now. A flight saved inside the window gets one when
+ * it's saved.
  */
 export function inCheckinWindow(view: Pick<PushView, 'phase' | 'times'>, now: Date): boolean {
   const scheduled = scheduledDepartureOf(view.times);
@@ -38,18 +43,29 @@ function inHours(departs: Date, now: Date): string {
   return `in ${String(count)} ${count === 1 ? 'hour' : 'hours'}`;
 }
 
+/** "Check-in opens in 5 minutes", or "Check-in is open" once a day before the schedule is past. */
+function opening(scheduled: Date | null, now: Date): string {
+  const until = scheduled === null ? 0 : scheduled.getTime() - CHECKIN_OPENS_MS - now.getTime();
+  if (until <= 0) {
+    return 'Check-in is open';
+  }
+  const count = Math.ceil(until / minutes(1));
+  return `Check-in opens in ${String(count)} ${count === 1 ? 'minute' : 'minutes'}`;
+}
+
 /**
- * "UA 60 · SFO to MEL" / "Departs 10:30 PM, in 24 hours. Check-in usually
- * opens a day before.": the best departure time the server has (an estimate
- * once there is one), in the origin's zone.
+ * "UA 60 · SFO to MEL" / "Check-in opens in 5 minutes. Departs 10:30 PM, in
+ * 24 hours.": when it opens by the schedule, then the best departure time
+ * the server has (an estimate once there is one), in the origin's zone.
  */
 export function checkinAlert(view: PushView, now: Date): AlertPayload {
-  const departs = departureOf(view.times) ?? scheduledDepartureOf(view.times) ?? now;
+  const scheduled = scheduledDepartureOf(view.times);
+  const departs = departureOf(view.times) ?? scheduled ?? now;
   return {
     aps: {
       alert: {
         title: titleOf(view),
-        body: `Departs ${clockOf(departs, view.origin.timeZone)}, ${inHours(departs, now)}. Check-in usually opens a day before.`,
+        body: `${opening(scheduled, now)}. Departs ${clockOf(departs, view.origin.timeZone)}, ${inHours(departs, now)}.`,
       },
       sound: 'default',
       'thread-id': view.flightId,

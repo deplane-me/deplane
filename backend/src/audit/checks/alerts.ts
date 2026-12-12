@@ -146,7 +146,7 @@ const LATEST = CHECKIN_LATEST_MS / 60_000;
 
 export const checkinReminder: Check = {
   name: 'checkin-reminder',
-  rule: 'A check-in reminder goes once per flight per device, while the flight is booked to leave within 24 hours and more than 3 hours from then.',
+  rule: 'A check-in reminder goes once per flight per device, from 5 minutes before check-in opens (24 hours 5 minutes before the scheduled departure) until 3 hours before it.',
   run(events) {
     const seen = new Set<string>();
     return ofKind(events, 'push.queued').flatMap((event): Finding[] => {
