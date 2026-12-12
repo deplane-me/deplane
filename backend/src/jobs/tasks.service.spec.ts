@@ -4,7 +4,7 @@ import { Clock } from '../clock.js';
 import { Database } from '../core/database/index.js';
 import { PollerService } from '../flights/poller.service.js';
 import { SearchCache } from '../flights/search-cache.js';
-import { LiveActivityRedrawer, LiveActivityStarter } from '../push/live-activities.js';
+import { CheckinReminder, LiveActivityRedrawer, LiveActivityStarter } from '../push/minute-jobs.js';
 import { PushSender } from '../push/sender.service.js';
 import { RetentionService } from '../retention/retention.service.js';
 import { reconcile, rescheduleDataSource } from './jobs.js';
@@ -30,6 +30,7 @@ async function tasks(configured = true) {
   };
   const starter = { startDue: vi.fn<() => Promise<number>>(() => Promise.resolve(1)) };
   const redrawer = { redrawDue: vi.fn<() => Promise<number>>(() => Promise.resolve(0)) };
+  const checkins = { remindDue: vi.fn<() => Promise<number>>(() => Promise.resolve(0)) };
   const cache = { sweep: vi.fn<() => Promise<void>>(() => Promise.resolve()) };
   const retention = {
     pruneTrail: vi.fn<() => Promise<number>>(() => Promise.resolve(0)),
@@ -49,6 +50,7 @@ async function tasks(configured = true) {
       { provide: PushSender, useValue: sender },
       { provide: LiveActivityStarter, useValue: starter },
       { provide: LiveActivityRedrawer, useValue: redrawer },
+      { provide: CheckinReminder, useValue: checkins },
       { provide: SearchCache, useValue: cache },
       { provide: RetentionService, useValue: retention },
     ],
@@ -66,6 +68,7 @@ async function tasks(configured = true) {
     sender,
     starter,
     redrawer,
+    checkins,
     cache,
     retention,
     sandboxes,
@@ -75,7 +78,8 @@ async function tasks(configured = true) {
 
 describe('the jobs’ tasks', () => {
   it('hands each task’s payload to what does the work', async () => {
-    const { handlers, poller, sender, starter, redrawer, cache, retention } = await tasks();
+    const { handlers, poller, sender, starter, redrawer, checkins, cache, retention } =
+      await tasks();
     expect(await handlers['poll-leg']?.({ dataSource: 'preview', legId: 'leg-1' })).toBe(true);
     expect(poller.pollLeg).toHaveBeenCalledWith('preview', 'leg-1');
     expect(await handlers['send-push']?.({ id: 7 })).toBe(true);
@@ -86,6 +90,10 @@ describe('the jobs’ tasks', () => {
     expect(await handlers['redraw-activities']?.(null)).toBe(false);
     redrawer.redrawDue.mockResolvedValueOnce(2);
     expect(await handlers['redraw-activities']?.(null)).toBe(true);
+    // The check-in reminders: the same.
+    expect(await handlers['checkin-reminders']?.(null)).toBe(false);
+    checkins.remindDue.mockResolvedValueOnce(1);
+    expect(await handlers['checkin-reminders']?.(null)).toBe(true);
     expect(await handlers.tidy?.(null)).toBe(true);
     expect(cache.sweep).toHaveBeenCalledTimes(1);
     expect(sender.sweep).toHaveBeenCalledTimes(1);
@@ -115,8 +123,10 @@ describe('the jobs’ tasks', () => {
   });
 
   it('never fails the minute’s tasks: they run again in a minute', async () => {
-    const { handlers, starter, redrawer, cache, quiet } = await tasks();
+    const { handlers, starter, redrawer, checkins, cache, quiet } = await tasks();
     starter.startDue.mockRejectedValueOnce(new Error('the database went away'));
+    checkins.remindDue.mockRejectedValueOnce(new Error('the database went away'));
+    expect(await handlers['checkin-reminders']?.(null)).toBe(false);
     redrawer.redrawDue.mockRejectedValueOnce(new Error('the database went away'));
     expect(await handlers['redraw-activities']?.(null)).toBe(false);
     cache.sweep.mockRejectedValueOnce(new Error('the database went away'));

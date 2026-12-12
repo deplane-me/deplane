@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { newsOf } from '../../push/alerts.js';
+import { CHECKIN_BEFORE_MS, CHECKIN_LATEST_MS } from '../../push/checkin.js';
 import { clockOf } from '../../time.js';
 import {
   byId,
@@ -9,6 +10,7 @@ import {
   type Finding,
   IngestDetail,
   ofKind,
+  pair,
   parse,
   QueuedDetail,
   timesOf,
@@ -16,7 +18,8 @@ import {
 } from './shared.js';
 
 // Whether each alert was right: warranted by its ingest's changes, and worded
-// as alerts.ts and changes.ts word them.
+// as alerts.ts and changes.ts word them; and each check-in reminder sent when
+// push/checkin.ts says, and once.
 
 type Ingest = z.infer<typeof IngestDetail>;
 type Queued = z.infer<typeof QueuedDetail>;
@@ -133,5 +136,38 @@ export const alertWording: Check = {
           : [finding(this.name, 'certain', problem, [event, cause])];
       }),
     ]);
+  },
+};
+
+const Timing = z.looseObject({ minutesToDeparture: z.number().nullable() });
+
+const EARLIEST = CHECKIN_BEFORE_MS / 60_000;
+const LATEST = CHECKIN_LATEST_MS / 60_000;
+
+export const checkinReminder: Check = {
+  name: 'checkin-reminder',
+  rule: 'A check-in reminder goes once per flight per device, from 5 minutes before check-in opens (24 hours 5 minutes before the scheduled departure) until 3 hours before it.',
+  run(events) {
+    const seen = new Set<string>();
+    return ofKind(events, 'push.queued').flatMap((event): Finding[] => {
+      if (parse(QueuedDetail, event)?.push !== 'checkin') {
+        return [];
+      }
+      const found: Finding[] = [];
+      const key = pair(event);
+      if (seen.has(key)) {
+        found.push(finding(this.name, 'certain', 'A second check-in reminder', [event]));
+      }
+      seen.add(key);
+      const minutes = parse(Timing, event)?.minutesToDeparture ?? null;
+      if (minutes === null) {
+        found.push(finding(this.name, 'certain', 'A check-in reminder with no departure', [event]));
+      } else if (minutes > EARLIEST || minutes <= LATEST) {
+        const hours = Math.round(minutes / 6) / 10;
+        const message = `A check-in reminder ${String(hours)} hours before departure`;
+        found.push(finding(this.name, 'certain', message, [event]));
+      }
+      return found;
+    });
   },
 };

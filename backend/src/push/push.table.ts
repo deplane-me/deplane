@@ -132,14 +132,16 @@ export const liveActivities = pgTable(
  * by the worker with retries. pending → sent, or dropped (the token was
  * gone), failed (APNs refused it, or it ran out of tries), superseded (a
  * newer state for the same activity went instead) or cancelled (the device
- * moved data source). Done rows are kept a week.
+ * moved data source). Done rows are kept a week. A checkin row is
+ * the record that the reminder went (outbox.ts, reminded): its window closes
+ * days before the row goes.
  */
 export const pushOutbox = pgTable(
   'push_outbox',
   {
     id: bigint({ mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
     dataSource: text().notNull(),
-    /** alert, start, update, redraw (an update with nothing new, to draw the activity again), end or refresh. */
+    /** alert, checkin (the check-in reminder, checkin.ts), start, update, redraw (an update with nothing new, to draw the activity again), end or refresh. */
     kind: text().notNull(),
     deviceId: text()
       .notNull()

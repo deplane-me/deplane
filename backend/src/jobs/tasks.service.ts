@@ -5,10 +5,11 @@ import { Database } from '../core/database/index.js';
 import { PollerService } from '../flights/poller.service.js';
 import { SearchCache } from '../flights/search-cache.js';
 import { SandboxCleanup } from '../preview/cleanup.service.js';
-import { LiveActivityRedrawer, LiveActivityStarter } from '../push/live-activities.js';
+import { CheckinReminder, LiveActivityRedrawer, LiveActivityStarter } from '../push/minute-jobs.js';
 import { PushSender } from '../push/sender.service.js';
 import { RetentionService } from '../retention/retention.service.js';
 import {
+  CHECKIN_TASK,
   freeStuck,
   POLL_TASK,
   PollPayload,
@@ -32,8 +33,8 @@ export type Handler = (payload: unknown) => Promise<boolean>;
 
 /**
  * What each job does (jobs.ts names them; worker.service.ts runs them): a
- * leg's poll, an outbox row's send, and the minute's three, the Live Activity
- * start window, their redraw in the air and the tidy, the day's FlightAware retention sweep
+ * leg's poll, an outbox row's send, and the minute's four, the Live Activity
+ * start window, their redraw in the air, the check-in reminders and the tidy, the day's FlightAware retention sweep
  * (retention/), and, on a Preview Server, the hour's sweep of idle
  * sandboxes. The timed ones never throw: they run again.
  */
@@ -48,6 +49,7 @@ export class JobTasks {
     private readonly sender: PushSender,
     private readonly starter: LiveActivityStarter,
     private readonly redrawer: LiveActivityRedrawer,
+    private readonly checkins: CheckinReminder,
     private readonly cache: SearchCache,
     private readonly sandboxes: SandboxCleanup,
     private readonly retention: RetentionService,
@@ -70,40 +72,31 @@ export class JobTasks {
         return this.poller.pollLeg(dataSource, legId);
       },
       [PUSH_TASK]: (payload) => this.sender.sendQueued(PushPayload.parse(payload).id),
-      [START_TASK]: async () => {
-        try {
-          return (await this.starter.startDue()) > 0;
-        } catch (error) {
-          this.logger.error(error);
-          return false;
-        }
-      },
-      [REDRAW_TASK]: async () => {
-        try {
-          return (await this.redrawer.redrawDue()) > 0;
-        } catch (error) {
-          this.logger.error(error);
-          return false;
-        }
-      },
+      [START_TASK]: () => this.quietly(async () => (await this.starter.startDue()) > 0),
+      [REDRAW_TASK]: () => this.quietly(async () => (await this.redrawer.redrawDue()) > 0),
+      [CHECKIN_TASK]: () => this.quietly(async () => (await this.checkins.remindDue()) > 0),
       [TIDY_TASK]: async () => {
         await this.tidy();
         return true;
       },
-      [SANDBOX_SWEEP_TASK]: async () => {
-        try {
-          return (await this.sandboxes.sweep()).length > 0;
-        } catch (error) {
-          this.logger.error(error);
-          return false;
-        }
-      },
+      [SANDBOX_SWEEP_TASK]: () =>
+        this.quietly(async () => (await this.sandboxes.sweep()).length > 0),
       // Graphile's cron gives its jobs a `_cron`; the one queued at start-up has none (jobs.ts).
       [RETENTION_TASK]: (payload) =>
         this.retention.sweepQuietly(
           typeof payload === 'object' && payload !== null && '_cron' in payload ? 'daily' : 'start',
         ),
     };
+  }
+
+  /** A timed task's work, never thrown: logged, and false (it runs again). */
+  private async quietly(work: () => Promise<boolean>): Promise<boolean> {
+    try {
+      return await work();
+    } catch (error) {
+      this.logger.error(error);
+      return false;
+    }
   }
 
   /** Jobs gone missing or stuck, and the sweeps. Never throws: it runs again in a minute. */

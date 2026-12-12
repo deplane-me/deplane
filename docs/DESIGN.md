@@ -260,10 +260,10 @@ job keys fit a poll re-planned at every poll.
   written with `graphile_worker.add_job` through the caller's transaction,
   so a poll's plan and its job, or a push and its job, commit together. The
   tables stay the record: a job wakes a worker, and the row's claim says
-  whether there's work. Three cron jobs, once a minute across all pods:
+  whether there's work. Four cron jobs, once a minute across all pods:
   `start-window` (Live Activities due to start), `redraw-activities` (those
-  on flights in the air with nothing sent for 10 minutes: "Pushes") and
-  `tidy`.
+  on flights in the air with nothing sent for 10 minutes: "Pushes"),
+  `checkin-reminders` (the day-before alerts: "Pushes") and `tidy`.
 - **The worker** (`backend/src/jobs/worker.service.ts`). Every pod migrates
   Graphile's schema (`graphile_worker`, its own, made at startup by the
   database's owner) before serving, because every pod writes jobs. Where
@@ -422,6 +422,24 @@ nothing. While a flight's on its way every update's `stale-date` is at most
 15 minutes after it's sent (activity.ts, `staleDateFor`), so a lost or
 delayed redraw still gets it drawn once. A poll's update puts the next redraw
 off 10 minutes; nothing goes before it leaves the gate or once it's down.
+
+**Check-in reminders.** Five minutes before check-in opens, a day before a
+saved flight is booked to leave, its saver's devices get one alert: `UA 60 ·
+SFO to MEL`, `Check-in opens in 5 minutes. Departs 10:30 PM, in 24 hours.`
+(`backend/src/push/checkin.ts`), or `Check-in is open.` for one saved after
+that. AeroAPI doesn't say when an airline opens check-in, so it goes by the
+schedule (the gate's, else the runway's), whatever the airline: due from 24
+hours 5 minutes before it until 3 hours before, when the Live Activity starts and says
+the rest. A delay doesn't move it: the airline's check-in goes by the
+schedule too. The `checkin-reminders` cron job
+(`backend/src/push/checkin.service.ts`, every minute, like the start window)
+reads the saved flights still scheduled from stored state, never a provider,
+and writes a `checkin` outbox row for each device of the saver's that takes
+alerts and hasn't had one for the flight. That row is the record: it's kept
+a week, and the window closes long before. A flight saved inside the window
+gets its reminder within the minute. Only the user's own travel: not a
+flight tracked for a friend, nor a followed one. The `checkin-reminder`
+audit check holds it to once per flight per device, inside the window.
 
 **Where pushes go** (`PUSH`, `backend/src/push/mode.ts`). Apple delivers to
 an app only what's signed with a key of the team that signed it, so the App
@@ -702,8 +720,8 @@ is folded into it, so the types, joins, `onConflict…`, `returning`,
 aggregates and subqueries are Drizzle's as ever. What works across data
 sources is a short list of named functions, each saying why it may
 (`backend/src/sourced/across/`): the minute's tidy (the jobs' reconcile, the
-cache, outbox and audit sweeps), the start window, which runs over every
-data source each minute, a device found by its id wherever it's registered
+cache, outbox and audit sweeps), the start window and the check-in
+reminders, which run over every data source each minute, a device found by its id wherever it's registered
 (registering, `setNotify`, a token APNs says is gone, the phones a test
 notification goes to), the outbox's worker reading which data source a
 job's row is in, and its gauges.

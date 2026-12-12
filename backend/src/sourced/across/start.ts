@@ -86,7 +86,7 @@ export function followedCandidates(
     );
 }
 
-/** The start window, in one data source or all: saved legs not gone yet, with their times. */
+/** The start window and the check-in reminders (push/checkin.service.ts), in one data source or all: saved legs not gone yet, with their times. */
 export function savedNotGone(
   db: Reader,
   dataSource: DataSource | undefined,
