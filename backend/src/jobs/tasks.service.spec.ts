@@ -7,7 +7,7 @@ import { SearchCache } from '../flights/search-cache.js';
 import { CheckinReminder, LiveActivityRedrawer, LiveActivityStarter } from '../push/minute-jobs.js';
 import { PushSender } from '../push/sender.service.js';
 import { RetentionService } from '../retention/retention.service.js';
-import { reconcile, rescheduleDataSource } from './jobs.js';
+import { LAYOUT_JOBS, reconcile, rescheduleDataSource } from './jobs.js';
 import { JobTasks } from './tasks.service.js';
 
 // What each job does, with what it calls stood in for: each task's payload
@@ -39,6 +39,10 @@ async function tasks(configured = true) {
   const sandboxes = {
     sweep: vi.fn<() => Promise<string[]>>(() => Promise.resolve(['preview:a'])),
   };
+  const layouts = {
+    scheduleDue: vi.fn<() => Promise<string[]>>(() => Promise.resolve(['KJFK'])),
+    refresh: vi.fn<(icao: string) => Promise<boolean>>(() => Promise.resolve(true)),
+  };
   const quiet = vi.fn<() => void>();
   const clock = Object.assign(new Clock(), { now: () => new Date('2026-11-27T20:00:00Z') });
   const moduleRef = await Test.createTestingModule({
@@ -53,6 +57,7 @@ async function tasks(configured = true) {
       { provide: CheckinReminder, useValue: checkins },
       { provide: SearchCache, useValue: cache },
       { provide: RetentionService, useValue: retention },
+      { provide: LAYOUT_JOBS, useValue: layouts },
     ],
   })
     // The one left, SandboxCleanup (the hourly sweep's).
@@ -72,6 +77,7 @@ async function tasks(configured = true) {
     cache,
     retention,
     sandboxes,
+    layouts,
     quiet,
   };
 }
@@ -114,6 +120,21 @@ describe('the jobs’ tasks', () => {
     sandboxes.sweep.mockRejectedValueOnce(new Error('the database went away'));
     expect(await handlers['sweep-sandboxes']?.(null)).toBe(false);
     expect(quiet).toHaveBeenCalled();
+  });
+
+  it('fetches an airport’s layout, and queues those due without ever failing for it', async () => {
+    const { handlers, layouts, quiet } = await tasks();
+    expect(await handlers['refresh-airport-layout']?.({ icao: 'KJFK' })).toBe(true);
+    expect(layouts.refresh).toHaveBeenCalledWith('KJFK');
+    expect(await handlers['check-airport-layouts']?.({})).toBe(true);
+    layouts.scheduleDue.mockResolvedValueOnce([]);
+    expect(await handlers['check-airport-layouts']?.({})).toBe(false);
+    layouts.scheduleDue.mockRejectedValueOnce(new Error('the database went away'));
+    expect(await handlers['check-airport-layouts']?.({})).toBe(false);
+    expect(quiet).toHaveBeenCalled();
+    // A fetch that fails fails its job, which Graphile tries again.
+    layouts.refresh.mockRejectedValueOnce(new Error('Overpass answered 504'));
+    await expect(handlers['refresh-airport-layout']?.({ icao: 'KJFK' })).rejects.toThrow('504');
   });
 
   it('fails a job whose payload isn’t its task’s, so Graphile says so', async () => {

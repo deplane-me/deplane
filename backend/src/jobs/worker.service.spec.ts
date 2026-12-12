@@ -43,6 +43,7 @@ async function worker(env: Record<string, unknown>) {
   const poll = vi.fn<(payload: unknown) => Promise<boolean>>(() => Promise.resolve(true));
   const tasks = {
     workerStarted: vi.fn<() => void>(),
+    checkLayouts: vi.fn<() => Promise<boolean>>(() => Promise.resolve(true)),
     handlers: () => ({
       'poll-leg': poll,
       'send-push': () => Promise.resolve(true),
@@ -82,6 +83,8 @@ describe('the job worker', () => {
     expect(graphile.runMigrations).toHaveBeenCalledTimes(1);
     await service.onApplicationBootstrap();
     expect(tasks.workerStarted).toHaveBeenCalledTimes(1);
+    // The airports' layouts missing or old get their fetch at start.
+    expect(tasks.checkLayouts).toHaveBeenCalledTimes(1);
     expect(graphile.run).toHaveBeenCalledWith(
       expect.objectContaining({
         useNodeTime: true,

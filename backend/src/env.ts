@@ -150,6 +150,16 @@ export const EnvSchema = CoreEnvSchema.extend({
     ),
   // ROUTE_LABEL, ROUTE_URLS, SERVER_NAME, PLATFORM, UPDATE_CHECK: what serverInfo says.
   ...SERVER_ENV,
+  // The airports' layouts from OpenStreetMap (airport-layouts/, docs/airport-layouts.md).
+  AIRPORT_LAYOUTS: on
+    .default('on')
+    .describe(
+      "Whether the server fetches airports' terminal and gate layouts from OpenStreetMap (Overpass) and serves them (docs/airport-layouts.md). Off: no fetch, and every layout and gate place answers null",
+    ),
+  OVERPASS_URL: z
+    .url()
+    .default('https://overpass-api.de/api/interpreter')
+    .describe("The Overpass API the layouts are fetched from (OpenStreetMap's data)"),
   PAIRING_BOOTSTRAP: on
     .optional()
     .describe(

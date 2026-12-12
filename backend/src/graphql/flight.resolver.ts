@@ -105,6 +105,7 @@ export class FlightResolver {
     const origin = await context.loaders.airport.load(flight.originIcao);
     return {
       timeZone: airportOf(origin, flight.originIcao).timeZone,
+      airportIcao: flight.originIcao,
       terminal: flight.depTerminal,
       gate: flight.depGate,
       gateWas: moved?.old ?? null,
@@ -127,6 +128,7 @@ export class FlightResolver {
     const landsAt = flight.divertedToIcao ?? flight.destinationIcao;
     return {
       timeZone: airportOf(await context.loaders.airport.load(landsAt), landsAt).timeZone,
+      airportIcao: landsAt,
       terminal: flight.arrTerminal,
       gate: flight.arrGate,
       baggage: flight.baggage,

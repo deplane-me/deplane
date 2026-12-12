@@ -25,6 +25,13 @@ export const SANDBOX_SWEEP_TASK = 'sweep-sandboxes';
  */
 export const RETENTION_TASK = 'flightaware-retention';
 
+/** One airport's layout fetched from OpenStreetMap (payload: { icao }), keyed by the airport (airport-layouts/). */
+export const LAYOUT_TASK = 'refresh-airport-layout';
+/** Every day, and once when a worker starts: a LAYOUT_TASK for each airport whose layout is missing or 30 days old. */
+export const LAYOUT_CHECK_TASK = 'check-airport-layouts';
+/** A layout fetch that fails is tried this often, further apart each time, before the day's check queues it again. */
+export const LAYOUT_MAX_ATTEMPTS = 10;
+
 /**
  * The polls run one at a time, whichever pod's worker runs them, as the
  * single poller did: the provider's per-minute limit and the inbound plane's
@@ -38,3 +45,4 @@ export const PUSH_MAX_ATTEMPTS = 5;
 export const pollKey = (dataSource: DataSource, legId: string): string =>
   `poll:${dataSource}:${legId}`;
 export const pushKey = (id: number): string => `push:${String(id)}`;
+export const layoutKey = (icao: string): string => `layout:${icao}`;

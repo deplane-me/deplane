@@ -1,4 +1,9 @@
+import { airportLayouts } from '../src/airport-layouts/airport-layouts.table.js';
+import { normalizeLayout } from '../src/airport-layouts/normalize.js';
+import { OverpassAnswer } from '../src/airport-layouts/overpass.js';
+import { Database } from '../src/core/database/index.js';
 import { startApp, type TestApp } from './support/app.js';
+import { OVERPASS_FIXTURE } from './support/overpass-fixture.js';
 import { notRefused, outcomes, outside, rootFields, sender } from './support/schema-fields.js';
 
 // Nothing leaks from a Preview Server (src/preview/preview.ts): every Query
@@ -10,7 +15,9 @@ import { notRefused, outcomes, outside, rootFields, sender } from './support/sch
 // before it reads its arguments, so it can't answer data or tell what exists
 // (NOT_FOUND, BAD_INPUT). A new field a phone needs goes in both lists, here
 // and PREVIEW_SERVER_FIELDS, on purpose; one only a sandbox may use (it acts
-// on the caller's own sandbox), here and SANDBOX_FIELDS.
+// on the caller's own sandbox), here and SANDBOX_FIELDS. A field on a type
+// below the root (Airport.layout, Departure.gatePlace) comes with the root
+// field it's reached through, as the last test checks for the layouts.
 vi.hoisted(() => {
   process.env.RATE_LIMIT_PER_MINUTE = '10000';
   process.env.PREVIEW_ONLY = 'on';
@@ -96,4 +103,35 @@ describe('a Preview Server answers only what a phone uses (e2e)', () => {
     expect(notRefused(answered)).toEqual([...allowed].toSorted());
     expect(Object.values(answered)).not.toContain('INTERNAL_SERVER_ERROR');
   });
+
+  // Not root fields, so not in the lists: a phone gets them inside its flights.
+  it.each(Object.entries(callers))(
+    'as %s, answers the airport layouts and gate places in a flight',
+    async (_who, { as }) => {
+      const { layout, dataAsOf } = normalizeLayout(OverpassAnswer.parse(OVERPASS_FIXTURE));
+      await t.app
+        .get(Database)
+        .db.insert(airportLayouts)
+        .values({ icao: 'KJFK', layout, dataAsOf, fetchedAt: t.clock.now() });
+      const response = await as(t)({
+        query: `{ flightsByNumber(airline: "DL", number: "671", on: "2026-11-27") {
+          origin { layout { attribution gates { ref } } }
+          departure { gatePlace { ref match } }
+          arrival { gatePlace { ref } }
+        } }`,
+      });
+      expect(response.body).not.toHaveProperty('errors');
+      expect(response.body).toMatchObject({
+        data: {
+          flightsByNumber: [
+            {
+              origin: { layout: { attribution: '© OpenStreetMap contributors' } },
+              departure: { gatePlace: { ref: 'B24', match: 'EXACT' } },
+              arrival: { gatePlace: null },
+            },
+          ],
+        },
+      });
+    },
+  );
 });

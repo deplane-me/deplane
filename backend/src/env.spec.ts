@@ -38,6 +38,8 @@ describe('EnvSchema', () => {
       IROH: 'off',
       ROUTE_LABEL: 'Local network',
       PLATFORM: 'other',
+      AIRPORT_LAYOUTS: 'on',
+      OVERPASS_URL: 'https://overpass-api.de/api/interpreter',
       POLL_EVERY_SECONDS: 5,
       APNS_TOPIC: 'me.deplane.app',
     });

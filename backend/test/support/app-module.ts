@@ -1,5 +1,7 @@
 import { Test, type TestingModule } from '@nestjs/testing';
 
+import { OVERPASS_FETCH } from '../../src/airport-layouts/airport-layouts.service.js';
+import type { Fetcher } from '../../src/airport-layouts/overpass.js';
 import { AppModule } from '../../src/app.module.js';
 import { Clock } from '../../src/clock.js';
 import { POLL_SCHEDULE, scheduleFrom } from '../../src/flights/poll-schedule.js';
@@ -10,6 +12,8 @@ import { POLL_SCHEDULE, scheduleFrom } from '../../src/flights/poll-schedule.js'
 export interface StartOptions {
   /** A partial poll schedule over the shipped one, as POLL_SCHEDULE_JSON gives it. */
   schedule?: Record<string, unknown>;
+  /** What the airport layouts' fetch reaches instead of Overpass (src/airport-layouts/). */
+  overpass?: Fetcher;
 }
 
 /**
@@ -28,6 +32,9 @@ export function appModule(clock: Clock, options: StartOptions): Promise<TestingM
     builder = builder
       .overrideProvider(POLL_SCHEDULE)
       .useValue(scheduleFrom(JSON.stringify(options.schedule)));
+  }
+  if (options.overpass !== undefined) {
+    builder = builder.overrideProvider(OVERPASS_FETCH).useValue(options.overpass);
   }
   return builder.compile();
 }
