@@ -1,5 +1,8 @@
 // The mock's airports (catalog.ts has its airlines and timetable). Their
-// codes, zones and places are public facts; their gates are made up.
+// codes, zones and places are public facts; their gates are made up, but
+// JFK's, which are its real ones (jfk-gates.ts).
+
+import { JFK_GATES } from './jfk-gates.js';
 
 export interface Airport {
   icao: string;
@@ -13,6 +16,12 @@ export interface Airport {
   longitude: number;
   /** Where its gates are: terminal → gate letters (one letter for each). */
   terminals: Record<string, string>;
+  /**
+   * For an airport whose layout the server draws (src/airport-layouts/):
+   * terminal → the gates it really has, so a mock flight's gate is on the
+   * map. Used instead of a letter and a number.
+   */
+  gates?: Record<string, readonly string[]>;
 }
 
 const airport = (
@@ -95,17 +104,21 @@ const AIRPORTS: Airport[] = [
     -121.929,
     { A: '', B: '' },
   ),
-  airport(
-    'KJFK',
-    'JFK',
-    'John F Kennedy Intl',
-    'New York',
-    'US',
-    'America/New_York',
-    40.6398,
-    -73.7789,
-    { '1': '', '4': 'B', '5': '', '8': '' },
-  ),
+  // Its gates are JFK's own (JFK_GATES), so the map shows them.
+  {
+    ...airport(
+      'KJFK',
+      'JFK',
+      'John F Kennedy Intl',
+      'New York',
+      'US',
+      'America/New_York',
+      40.6398,
+      -73.7789,
+      { '1': '', '4': '', '5': '', '8': '' },
+    ),
+    gates: JFK_GATES,
+  },
   airport(
     'KEWR',
     'EWR',

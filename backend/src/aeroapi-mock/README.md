@@ -43,6 +43,11 @@ on-time, delayed, late-delay, early, gate-change, cancelled, diverted and
 runway-only. How a flight goes from the timetable to the gate, and what
 FlightAware shows when, is TEST-PLAN.md's "The timeline".
 
+Gates are made up (a terminal's letter and a number), except at JFK, whose
+terminals 1, 4, 5 and 8 hand out gates JFK really has (`JFK_GATES` in
+`airports.ts`), so a mock JFK flight's gate is on the server's map of JFK
+(docs/airport-layouts.md).
+
 ## The clock
 
 The mock data source has a clock of its own (`clock.service.ts`, kept in

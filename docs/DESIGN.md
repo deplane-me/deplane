@@ -343,9 +343,11 @@ gate (FlightAware's) is joined when answering
 retention step. A layout is large (a few hundred KB of JSON) and changes
 monthly, so each pod keeps the row it read for 5 minutes rather than reading
 it per flight; a pod that didn't fetch it sees a new one within that. The layout is
-served on `Airport.layout` and the match on `Departure.gatePlace` and
-`Arrival.gatePlace`, both nested under fields a Preview Server answers, so a
-phone gets them there too.
+served on `Airport.layout`, the gate's match on `Departure.gatePlace` and
+`Arrival.gatePlace`, and the terminal's on `terminalPlace` beside them (the
+airline's terminal by name or number, else the matched gate's:
+`backend/src/airport-layouts/terminals.ts`), all nested under fields a
+Preview Server answers, so a phone gets them there too.
 
 ## Pushes
 

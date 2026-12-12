@@ -109,6 +109,8 @@ matched). Added fields: no API version change.
 #   jetBridges runways taxiways: [LayoutLine!]!  { id points widthMeters }
 # Departure.gatePlace, Arrival.gatePlace: GatePlace
 #   { ref terminal coordinates match }  match: EXACT | SPLIT | STAND
+# Departure.terminalPlace, Arrival.terminalPlace: TerminalPlace
+#   { name match }  match: EXACT | NUMBERED | GATE
 {
   flight(id: "DAL671-KJFK-2026-11-27") {
     origin {
@@ -132,6 +134,10 @@ matched). Added fields: no API version change.
     }
     departure {
       gate
+      terminalPlace {
+        name
+        match
+      }
       gatePlace {
         ref
         terminal
@@ -151,7 +157,11 @@ outline, any others holes; a multipolygon of several outlines comes as one
 area per outline, each with the same `id` (the OpenStreetMap element:
 `way/284907685`, `relation/9`, `node/123`). `gatePlace` is null when the end
 has no gate or its airport no layout, or the gate isn't on it; the arrival's
-is on the airport it lands at (the diversion airport when diverted). An app
+is on the airport it lands at (the diversion airport when diverted).
+`terminalPlace` is the layout's terminal (its `LayoutArea.name`) that the
+end's terminal names ("4" → Terminal 4), else the matched gate's; null when
+neither finds one, so the app can show a terminal before the gate is known.
+An app
 asking a server older than these fields gets a validation error: ask again
 without them.
 
