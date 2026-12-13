@@ -106,6 +106,23 @@ enum GateMatch {
   STAND
 }
 
+"""A flight's terminal, found on its airport's layout."""
+type TerminalPlace {
+  """The layout's name for it, as on LayoutArea.name: Terminal 4."""
+  name: String!
+
+  """
+  EXACT (the same name), NUMBERED (4 → Terminal 4) or GATE (from the matched gate's terminal).
+  """
+  match: TerminalMatch!
+}
+
+enum TerminalMatch {
+  EXACT
+  NUMBERED
+  GATE
+}
+
 type Flight {
   id: ID!
 
@@ -238,6 +255,11 @@ type Departure {
   Added: where the gate is on the airport's layout. Null when either is unknown.
   """
   gatePlace: GatePlace
+
+  """
+  Added: the terminal on the airport's layout that the flight's terminal names. Null when either is unknown or nothing matches.
+  """
+  terminalPlace: TerminalPlace
 }
 
 """On is wheels down, in is at the gate."""
@@ -261,6 +283,11 @@ type Arrival {
   Added: where the gate is on the airport's layout. Null when either is unknown.
   """
   gatePlace: GatePlace
+
+  """
+  Added: the terminal on the airport's layout that the flight's terminal names. Null when either is unknown or nothing matches.
+  """
+  terminalPlace: TerminalPlace
 }
 
 type Position {

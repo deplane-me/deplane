@@ -62,12 +62,26 @@ interface Gates {
   baggageClaim: string | null;
 }
 
-/** A gate at an airport: one of its terminals, a letter and a number. */
+/**
+ * A gate in one of an airport's terminals: one it really has, where it lists
+ * them (airports.ts's `gates`: JFK's), else a letter and a number. One draw
+ * either way.
+ */
+function gateIn(airport: Airport, terminal: string | null, rng: Rng): string {
+  const real = terminal === null ? undefined : airport.gates?.[terminal];
+  if (real !== undefined && real.length > 0) {
+    return real[rng.int(0, real.length - 1)] ?? '';
+  }
+  const letter = terminal === null ? '' : (airport.terminals[terminal] ?? '');
+  return `${letter}${String(rng.int(1, 60))}`;
+}
+
+/** A gate at an airport: one of its terminals, and a gate in it. */
 function gateAt(airport: Airport, rng: Rng): { terminal: string; gate: string } {
-  const terminals = Object.entries(airport.terminals);
+  const terminals = Object.keys(airport.terminals);
   // An airport with no terminals listed: terminal 1, gates with no letter.
-  const [terminal, letter] = terminals[rng.int(0, terminals.length - 1)] ?? (['1', ''] as const);
-  return { terminal, gate: `${letter}${rng.int(1, 60)}` };
+  const terminal = terminals[rng.int(0, terminals.length - 1)] ?? '1';
+  return { terminal, gate: gateIn(airport, terminal, rng) };
 }
 
 /** Another gate in the same terminal. */
@@ -77,9 +91,8 @@ function otherGate(
   gate: string | null,
   rng: Rng,
 ): string {
-  const letter = terminal === null ? '' : (airport.terminals[terminal] ?? '');
   for (;;) {
-    const next = `${letter}${rng.int(1, 60)}`;
+    const next = gateIn(airport, terminal, rng);
     if (next !== gate) {
       return next;
     }

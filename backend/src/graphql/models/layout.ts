@@ -3,8 +3,8 @@ import { Field, Float, ObjectType, registerEnumType } from '@nestjs/graphql';
 import { Coordinates } from './reference.js';
 
 // An airport's terminals and gates from OpenStreetMap
-// (src/airport-layouts/), and where a flight's gate is on them
-// (layout.resolver.ts). Points are [longitude, latitude].
+// (src/airport-layouts/), and where a flight's gate and terminal are on them
+// (layout-views.ts). Points are [longitude, latitude].
 
 export enum GateMatch {
   EXACT = 'EXACT',
@@ -110,4 +110,23 @@ export class GatePlace {
     description: "EXACT, SPLIT (a lettered gate: 31 → 31A) or STAND (a parking stand's ref).",
   })
   match: GateMatch;
+}
+
+export enum TerminalMatch {
+  EXACT = 'EXACT',
+  NUMBERED = 'NUMBERED',
+  GATE = 'GATE',
+}
+registerEnumType(TerminalMatch, { name: 'TerminalMatch' });
+
+@ObjectType({ description: "A flight's terminal, found on its airport's layout." })
+export class TerminalPlace {
+  @Field({ description: "The layout's name for it, as on LayoutArea.name: Terminal 4." })
+  name: string;
+
+  @Field(() => TerminalMatch, {
+    description:
+      "EXACT (the same name), NUMBERED (4 → Terminal 4) or GATE (from the matched gate's terminal).",
+  })
+  match: TerminalMatch;
 }

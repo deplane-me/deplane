@@ -61,6 +61,23 @@ the diversion airport when diverted), in order:
 A gate mapped as several lettered positions in one ref (`31 A,B,C,D`, `3 A-B`)
 counts as each of them: 31 matches it as 31A (`SPLIT`), and 31C as `EXACT`.
 
+## Where a flight's terminal is
+
+`terminalPlace` on `departure` and `arrival`
+(`backend/src/airport-layouts/terminals.ts`) names the layout's terminal for
+the end's terminal, so the app can show the terminal before a gate is known,
+in order:
+
+1. a terminal of the same name, case and spacing aside (`EXACT`);
+2. "Terminal" and the flight's terminal, with any "Terminal", "Term" or "T"
+   it starts with taken off (`NUMBERED`: 4 and T4 are Terminal 4; 1 is
+   Terminal 1, never New Terminal 1);
+3. the terminal of the gate `gatePlace` matched (`GATE`);
+4. else null.
+
+When the airline's terminal and its gate's terminal disagree, the airline's
+wins.
+
 ## Refreshing
 
 Each airport's fetch is a Graphile Worker job, `refresh-airport-layout`

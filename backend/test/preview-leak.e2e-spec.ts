@@ -16,8 +16,9 @@ import { notRefused, outcomes, outside, rootFields, sender } from './support/sch
 // (NOT_FOUND, BAD_INPUT). A new field a phone needs goes in both lists, here
 // and PREVIEW_SERVER_FIELDS, on purpose; one only a sandbox may use (it acts
 // on the caller's own sandbox), here and SANDBOX_FIELDS. A field on a type
-// below the root (Airport.layout, Departure.gatePlace) comes with the root
-// field it's reached through, as the last test checks for the layouts.
+// below the root (Airport.layout, Departure.gatePlace and terminalPlace)
+// comes with the root field it's reached through, as the last test checks
+// for the layouts.
 vi.hoisted(() => {
   process.env.RATE_LIMIT_PER_MINUTE = '10000';
   process.env.PREVIEW_ONLY = 'on';
@@ -116,8 +117,8 @@ describe('a Preview Server answers only what a phone uses (e2e)', () => {
       const response = await as(t)({
         query: `{ flightsByNumber(airline: "DL", number: "671", on: "2026-11-27") {
           origin { layout { attribution gates { ref } } }
-          departure { gatePlace { ref match } }
-          arrival { gatePlace { ref } }
+          departure { gatePlace { ref match } terminalPlace { name match } }
+          arrival { gatePlace { ref } terminalPlace { name } }
         } }`,
       });
       expect(response.body).not.toHaveProperty('errors');
@@ -126,8 +127,11 @@ describe('a Preview Server answers only what a phone uses (e2e)', () => {
           flightsByNumber: [
             {
               origin: { layout: { attribution: '© OpenStreetMap contributors' } },
-              departure: { gatePlace: { ref: 'B24', match: 'EXACT' } },
-              arrival: { gatePlace: null },
+              departure: {
+                gatePlace: { ref: 'B24', match: 'EXACT' },
+                terminalPlace: { name: 'Terminal 4', match: 'NUMBERED' },
+              },
+              arrival: { gatePlace: null, terminalPlace: null },
             },
           ],
         },

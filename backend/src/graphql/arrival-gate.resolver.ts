@@ -1,11 +1,14 @@
 import { Parent, ResolveField, Resolver } from '@nestjs/graphql';
 
 import { AirportLayouts } from '../airport-layouts/airport-layouts.service.js';
-import { GATE_PLACE, gatePlaceOf } from './layout-views.js';
+import { GATE_PLACE, gatePlaceOf, TERMINAL_PLACE, terminalPlaceOf } from './layout-views.js';
 import { Arrival } from './models/flight.js';
-import { GatePlace } from './models/layout.js';
+import { GatePlace, TerminalPlace } from './models/layout.js';
 
-/** Where the arrival gate is on the layout of the airport it lands at (the diversion airport when diverted). */
+/**
+ * Where the arrival gate and terminal are on the layout of the airport it
+ * lands at (the diversion airport when diverted).
+ */
 @Resolver(() => Arrival)
 export class ArrivalGateResolver {
   constructor(private readonly layouts: AirportLayouts) {}
@@ -13,5 +16,10 @@ export class ArrivalGateResolver {
   @ResolveField(() => GatePlace, GATE_PLACE)
   gatePlace(@Parent() arrival: Arrival) {
     return gatePlaceOf(arrival, this.layouts);
+  }
+
+  @ResolveField(() => TerminalPlace, TERMINAL_PLACE)
+  terminalPlace(@Parent() arrival: Arrival) {
+    return terminalPlaceOf(arrival, this.layouts);
   }
 }
