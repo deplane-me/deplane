@@ -94,7 +94,7 @@ again within 6 hours is answered from the cache (docs/server.md).
 ## Airport layouts and the gate on them
 
 An airport's terminals, gates, jet bridges, aprons, runways and taxiways
-from OpenStreetMap, where the server has them (JFK for now; null elsewhere,
+from OpenStreetMap, where the server has them (the 30 large US hubs; null elsewhere,
 and with `AIRPORT_LAYOUTS=off`), and where a flight's gate is on them
 (docs/airport-layouts.md says where they come from and how gates are
 matched). Added fields: no API version change.
@@ -104,13 +104,13 @@ matched). Added fields: no API version change.
 #   attribution attributionUrl license — show "© OpenStreetMap contributors",
 #     linked to attributionUrl, wherever the layout is drawn
 #   dataAsOf (the newest OpenStreetMap edit in it) fetchedAt
-#   terminals aprons: [LayoutArea!]!   { id name rings }
+#   terminals aprons: [LayoutArea!]!   { id name rings hasGates }
 #   gates: [LayoutGate!]!              { id ref terminal coordinates }
 #   jetBridges runways taxiways: [LayoutLine!]!  { id points widthMeters }
 # Departure.gatePlace, Arrival.gatePlace: GatePlace
 #   { ref terminal coordinates match }  match: EXACT | SPLIT | STAND
 # Departure.terminalPlace, Arrival.terminalPlace: TerminalPlace
-#   { name match }  match: EXACT | NUMBERED | GATE
+#   { name names match }  match: EXACT | NUMBERED | CONTAINS | GATE
 {
   flight(id: "DAL671-KJFK-2026-11-27") {
     origin {
@@ -161,7 +161,12 @@ is on the airport it lands at (the diversion airport when diverted).
 `terminalPlace` is the layout's terminal (its `LayoutArea.name`) that the
 end's terminal names ("4" → Terminal 4), else the matched gate's; null when
 neither finds one, so the app can show a terminal before the gate is known.
-An app
+`names` is every layout name that makes it up, the areas to light
+(Philadelphia's "A": `name` Terminal A, `names` Terminal A - East and Terminal
+A - West). `hasGates` on a terminal area says whether a gate is in it: one
+without is cargo, an FBO or a connector, drawn as a plain building, never
+named or framed. Answers are compressed (br or gzip) for a client that sends
+`Accept-Encoding`. An app
 asking a server older than these fields gets a validation error: ask again
 without them.
 

@@ -55,7 +55,7 @@ docs/server.md, "What it costs", has what a flight costs to follow.
 
 ## Airport layouts
 
-The server fetches JFK's terminals and gates from OpenStreetMap, through the
+The server fetches the large US hubs' terminals and gates from OpenStreetMap, through the
 public Overpass API, when it first starts and every 30 days after, so the app
 can show the flight's gate on the map. The request asks for the airport's
 map features only; nothing about you, your flights or the server goes with

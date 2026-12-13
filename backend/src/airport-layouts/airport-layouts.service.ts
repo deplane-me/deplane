@@ -13,6 +13,8 @@ import { type Fetcher, fetchLayout } from './fetch-layout.js';
 const DAY = 24 * 60 * 60 * 1000;
 /** How long a pod answers from the layout it last read before reading it again (another pod may have fetched it). */
 const KEEP_MS = 5 * 60 * 1000;
+/** How far apart the due airports' fetches are queued (a busy airport takes Overpass a minute or so). */
+export const FETCH_SPACING_MS = 3 * 60 * 1000;
 
 /** How the layouts reach Overpass: guard.ts's overpassFetch, or a test's stand-in (test/support/app-module.ts). */
 export const OVERPASS_FETCH = Symbol('OVERPASS_FETCH');
@@ -63,8 +65,10 @@ export class AirportLayouts implements LayoutJobs {
         fetchedAt === undefined || now.getTime() - fetchedAt.getTime() >= REFRESH_AFTER_DAYS * DAY
       );
     });
-    for (const icao of due) {
-      await scheduleLayoutRefresh(this.database.db, icao, now);
+    // A few minutes apart, one at a time (their queue): Overpass is shared.
+    for (const [index, icao] of due.entries()) {
+      const at = new Date(now.getTime() + index * FETCH_SPACING_MS);
+      await scheduleLayoutRefresh(this.database.db, icao, at);
     }
     return due;
   }

@@ -9,6 +9,7 @@ import {
   CHECKIN_TASK,
   LAYOUT_CHECK_TASK,
   LAYOUT_MAX_ATTEMPTS,
+  LAYOUT_QUEUE,
   LAYOUT_TASK,
   layoutKey,
   POLL_QUEUE,
@@ -107,7 +108,7 @@ export async function scheduleLayoutRefresh(
 ): Promise<void> {
   const payload = JSON.stringify({ icao });
   await db.execute(sql`select graphile_worker.add_job(
-    ${LAYOUT_TASK}, ${payload}::json,
+    ${LAYOUT_TASK}, ${payload}::json, queue_name := ${LAYOUT_QUEUE},
     run_at := ${at}, max_attempts := ${LAYOUT_MAX_ATTEMPTS}, job_key := ${layoutKey(icao)},
     job_key_mode := 'replace')`);
 }

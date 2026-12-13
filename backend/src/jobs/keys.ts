@@ -31,6 +31,11 @@ export const LAYOUT_TASK = 'refresh-airport-layout';
 export const LAYOUT_CHECK_TASK = 'check-airport-layouts';
 /** A layout fetch that fails is tried this often, further apart each time, before the day's check queues it again. */
 export const LAYOUT_MAX_ATTEMPTS = 10;
+/**
+ * The layout fetches run one at a time, whichever pod's worker runs them:
+ * Overpass is a shared service run by volunteers.
+ */
+export const LAYOUT_QUEUE = 'airport-layouts';
 
 /**
  * The polls run one at a time, whichever pod's worker runs them, as the

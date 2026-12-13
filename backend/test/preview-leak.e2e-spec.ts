@@ -116,8 +116,8 @@ describe('a Preview Server answers only what a phone uses (e2e)', () => {
         .values({ icao: 'KJFK', layout, dataAsOf, fetchedAt: t.clock.now() });
       const response = await as(t)({
         query: `{ flightsByNumber(airline: "DL", number: "671", on: "2026-11-27") {
-          origin { layout { attribution gates { ref } } }
-          departure { gatePlace { ref match } terminalPlace { name match } }
+          origin { layout { attribution gates { ref } terminals { name hasGates } } }
+          departure { gatePlace { ref match } terminalPlace { name names match } }
           arrival { gatePlace { ref } terminalPlace { name } }
         } }`,
       });
@@ -126,10 +126,18 @@ describe('a Preview Server answers only what a phone uses (e2e)', () => {
         data: {
           flightsByNumber: [
             {
-              origin: { layout: { attribution: '© OpenStreetMap contributors' } },
+              origin: {
+                layout: {
+                  attribution: '© OpenStreetMap contributors',
+                  terminals: [
+                    { name: 'Terminal 8', hasGates: true },
+                    { name: 'Terminal 4', hasGates: true },
+                  ],
+                },
+              },
               departure: {
                 gatePlace: { ref: 'B24', match: 'EXACT' },
-                terminalPlace: { name: 'Terminal 4', match: 'NUMBERED' },
+                terminalPlace: { name: 'Terminal 4', names: ['Terminal 4'], match: 'NUMBERED' },
               },
               arrival: { gatePlace: null, terminalPlace: null },
             },

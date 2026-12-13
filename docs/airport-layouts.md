@@ -4,7 +4,18 @@ The app can draw an airport's terminals and gates on the flight's map and
 mark the flight's gate. The layouts come from
 [OpenStreetMap](https://www.openstreetmap.org), fetched by each server
 itself from the [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API).
-For now it's one airport: New York JFK (`KJFK`).
+The airports are the FAA's 30 large US hubs, each surveyed before it was
+added: Atlanta (`KATL`), Dallas/Fort Worth (`KDFW`), Denver (`KDEN`), Chicago
+O'Hare (`KORD`), Los Angeles (`KLAX`), New York JFK (`KJFK`), Las Vegas
+(`KLAS`), Orlando (`KMCO`), Miami (`KMIA`), Charlotte (`KCLT`), Seattle
+(`KSEA`), Phoenix (`KPHX`), Newark (`KEWR`), San Francisco (`KSFO`), Houston
+Intercontinental (`KIAH`), Boston (`KBOS`), Fort Lauderdale (`KFLL`),
+Minneapolis (`KMSP`), LaGuardia (`KLGA`), Detroit (`KDTW`), Philadelphia
+(`KPHL`), Salt Lake City (`KSLC`), Baltimore (`KBWI`), Washington National
+(`KDCA`), San Diego (`KSAN`), Washington Dulles (`KIAD`), Tampa (`KTPA`),
+Nashville (`KBNA`), Austin (`KAUS`) and Chicago Midway (`KMDW`). Honolulu
+isn't one yet: OpenStreetMap maps its gates away from its terminals'
+outlines, so none would have a terminal.
 
 ## Where it comes from
 
@@ -39,6 +50,12 @@ beside it):
 
 `dataAsOf` is the newest OpenStreetMap edit among the features kept.
 
+OpenStreetMap tags more than passenger terminals `aeroway=terminal`: cargo
+buildings, FBOs, connectors, baggage halls. A terminal area's `hasGates`
+says whether it's one a flight leaves from: true when a gate's `terminal`
+is its name. An app draws the others as plain buildings. It's worked out
+when answering, from the stored gates.
+
 The layout is stored in `airport_layouts` (`backend/src/airport-layouts/airport-layouts.table.ts`),
 one row per airport: OpenStreetMap's data only. A flight's gate, which comes
 from FlightAware, is joined to the layout when the API answers, never stored
@@ -65,28 +82,41 @@ counts as each of them: 31 matches it as 31A (`SPLIT`), and 31C as `EXACT`.
 
 `terminalPlace` on `departure` and `arrival`
 (`backend/src/airport-layouts/terminals.ts`) names the layout's terminal for
-the end's terminal, so the app can show the terminal before a gate is known,
-in order:
+the end's terminal, so the app can show the terminal before a gate is known.
+Only names of terminals with gates (`hasGates`) are considered, in order:
 
 1. a terminal of the same name, case and spacing aside (`EXACT`);
 2. "Terminal" and the flight's terminal, with any "Terminal", "Term" or "T"
    it starts with taken off (`NUMBERED`: 4 and T4 are Terminal 4; 1 is
    Terminal 1, never New Terminal 1);
-3. the terminal of the gate `gatePlace` matched (`GATE`);
-4. else null.
+3. the names holding "Terminal <it>" as whole words, case aside (`CONTAINS`:
+   1 is SFO's Harvey Milk Terminal 1, 5 O'Hare's Terminal 5 - International;
+   Terminal 10 isn't 1). Several are one terminal: Philadelphia's A is
+   Terminal A - East and Terminal A - West, San Diego's 2 Terminal 2 East and
+   Terminal 2 West;
+4. the terminal of the gate `gatePlace` matched (`GATE`);
+5. else null.
 
-When the airline's terminal and its gate's terminal disagree, the airline's
-wins.
+`name` is the one to show: the layout's name, or "Terminal <it>" when
+several make it up (Terminal A). `names` is every layout name that makes it
+up, the areas to light; `[name]` but for `CONTAINS`. When the airline's
+terminal and its gate's terminal disagree, the airline's wins.
 
 ## Refreshing
 
 Each airport's fetch is a Graphile Worker job, `refresh-airport-layout`
 (docs/DESIGN.md, "Airport layouts"). When a worker starts, and daily, every
-airport in the list with no layout, or one 30 days old, gets one. A fetch
+airport in the list with no layout, or one 30 days old, gets one, each 3
+minutes after the last, in one queue (`airport-layouts`) so they run one at a
+time: Overpass is a shared service run by volunteers. A fetch
 that fails (Overpass busy, a timeout, an empty or partial answer) keeps the
 layout the server has, and the job tries again, further apart each time; the
 next day's check queues it afresh. A request never fetches: it reads the
 table.
+
+A layout is large: O'Hare's is about 350 KB of JSON as served. `/graphql`'s
+answers are compressed for a client that accepts it (`Accept-Encoding`: br,
+about 73 KB for O'Hare, or gzip, about 77 KB; `backend/src/server/graphql-http.ts`).
 
 `AIRPORT_LAYOUTS=off` turns it off: nothing is fetched, and every `layout` and
 `gatePlace` is null. `OVERPASS_URL` names another Overpass instance
@@ -130,8 +160,21 @@ it again.
 
 ## Adding an airport
 
-Add its ICAO code to `LAYOUT_AIRPORTS` in
+First see what OpenStreetMap has for it, with no database and nothing
+stored:
+
+```sh
+npm run cli --workspace backend -- layouts check KXYZ
+```
+
+It fetches the airport from Overpass (`OVERPASS_URL`) as a server would and
+prints how many elements came, the data's date, its gates and how many of
+them are in a terminal, its stands, the size the API would serve (and
+gzipped), and each terminal name with its gates or "no gates" (drawn as a
+building). It's worth adding when most gates have refs and are in a
+terminal, and the terminals a flight leaves from have gates. The airport
+needs an aerodrome in OpenStreetMap tagged with that `icao`.
+
+Then add its ICAO code to `LAYOUT_AIRPORTS` in
 `backend/src/airport-layouts/airports.ts`: each server fetches its layout at
-its next start or daily check. The airport needs an aerodrome in
-OpenStreetMap tagged with that `icao`, and is worth adding when its gates are
-mapped with refs.
+its next start or daily check.

@@ -40,7 +40,7 @@ describe('AirportLayouts', () => {
 
   it('never fetches or reads an airport not in its list', async () => {
     const on = service('on');
-    expect(await on.refresh('KLAX')).toBe(false);
-    expect(await on.layout('KLAX')).toBeNull();
+    expect(await on.refresh('PHNL')).toBe(false);
+    expect(await on.layout('PHNL')).toBeNull();
   });
 });

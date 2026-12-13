@@ -40,7 +40,7 @@ type Airport {
   coordinates: Coordinates
 
   """
-  Added: the terminals and gates, where the server has them (JFK for now). Null otherwise.
+  Added: the terminals and gates, where the server has them (the large US hubs). Null otherwise.
   """
   layout: AirportLayout
 }
@@ -52,6 +52,11 @@ type LayoutArea {
   id: String!
   name: String
   rings: [[[Float!]!]!]!
+
+  """
+  Added: whether a gate is in it (a gate's terminal is its name). An area without is a building, not a terminal: cargo, an FBO, a connector.
+  """
+  hasGates: Boolean!
 }
 
 type LayoutLine {
@@ -112,7 +117,12 @@ type TerminalPlace {
   name: String!
 
   """
-  EXACT (the same name), NUMBERED (4 → Terminal 4) or GATE (from the matched gate's terminal).
+  Added: every layout name that makes it up, the areas to light: Terminal A - East and Terminal A - West for Terminal A. [name] but for CONTAINS.
+  """
+  names: [String!]!
+
+  """
+  EXACT (the same name), NUMBERED (4 → Terminal 4), CONTAINS (a name holding Terminal 4: Harvey Milk Terminal 1, or several: Terminal A - East and - West) or GATE (from the matched gate's terminal).
   """
   match: TerminalMatch!
 }
@@ -120,6 +130,7 @@ type TerminalPlace {
 enum TerminalMatch {
   EXACT
   NUMBERED
+  CONTAINS
   GATE
 }
 
