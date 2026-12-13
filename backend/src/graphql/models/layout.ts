@@ -25,6 +25,12 @@ export class LayoutArea {
 
   @Field(() => [[[Float]]])
   rings: number[][][];
+
+  @Field({
+    description:
+      "Added: whether a gate is in it (a gate's terminal is its name). An area without is a building, not a terminal: cargo, an FBO, a connector.",
+  })
+  hasGates: boolean;
 }
 
 @ObjectType()
@@ -115,6 +121,7 @@ export class GatePlace {
 export enum TerminalMatch {
   EXACT = 'EXACT',
   NUMBERED = 'NUMBERED',
+  CONTAINS = 'CONTAINS',
   GATE = 'GATE',
 }
 registerEnumType(TerminalMatch, { name: 'TerminalMatch' });
@@ -124,9 +131,15 @@ export class TerminalPlace {
   @Field({ description: "The layout's name for it, as on LayoutArea.name: Terminal 4." })
   name: string;
 
+  @Field(() => [String], {
+    description:
+      'Added: every layout name that makes it up, the areas to light: Terminal A - East and Terminal A - West for Terminal A. [name] but for CONTAINS.',
+  })
+  names: string[];
+
   @Field(() => TerminalMatch, {
     description:
-      "EXACT (the same name), NUMBERED (4 → Terminal 4) or GATE (from the matched gate's terminal).",
+      "EXACT (the same name), NUMBERED (4 → Terminal 4), CONTAINS (a name holding Terminal 4: Harvey Milk Terminal 1, or several: Terminal A - East and - West) or GATE (from the matched gate's terminal).",
   })
   match: TerminalMatch;
 }

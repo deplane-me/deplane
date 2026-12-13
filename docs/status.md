@@ -72,8 +72,11 @@ provider token's signature and the headers but isn't Apple:
 - The push relay's limits are basic: its topics only, Apple's sizes,
   in-memory rate limits per address, server and token, one relay process,
   and anyone may ask for a handle for a token they know (relay/README.md).
-- Airport layouts are JFK's only (docs/airport-layouts.md), and only as good
-  as OpenStreetMap's mapping there: at JFK, Terminal 5's multipolygon takes in
+- Airport layouts are the 30 large US hubs' (docs/airport-layouts.md), and
+  only as good as OpenStreetMap's mapping there. At Philadelphia, gates A14
+  to A18 and A3 are mapped inside the Terminal A ticketing halls' outlines,
+  so those halls count as having gates; no rule without names fixes that
+  without moving others' gates (it's for OpenStreetMap). At JFK, Terminal 5's multipolygon takes in
   the TWA hotel and a parking garage, so they're drawn as Terminal 5. A
   terminal outline is "inside" another when its corners are, not its edges.
-  FlightAware's gate names have only been checked against JFK's refs.
+  FlightAware's gate names were checked against 41 real gates at the hubs.

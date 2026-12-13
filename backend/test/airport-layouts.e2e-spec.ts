@@ -1,5 +1,9 @@
-import { AirportLayouts } from '../src/airport-layouts/airport-layouts.service.js';
+import {
+  AirportLayouts,
+  FETCH_SPACING_MS,
+} from '../src/airport-layouts/airport-layouts.service.js';
 import { airportLayouts } from '../src/airport-layouts/airport-layouts.table.js';
+import { LAYOUT_AIRPORTS } from '../src/airport-layouts/airports.js';
 import { normalizeLayout } from '../src/airport-layouts/normalize.js';
 import { type Fetcher, OverpassAnswer } from '../src/airport-layouts/overpass.js';
 import { Database } from '../src/core/database/index.js';
@@ -16,15 +20,19 @@ import { OVERPASS_FIXTURE } from './support/overpass-fixture.js';
 // fetches; a failed fetch keeps the old layout.
 
 const DAY = 24 * 60 * 60 * 1000;
+/** When the last airport's fetch is due, after the first. */
+const ALL_QUEUED_MS = (LAYOUT_AIRPORTS.length - 1) * FETCH_SPACING_MS;
+/** When the fetches ran: noon in San Francisco (startApp's clock), plus ALL_QUEUED_MS. */
+const FETCHED_AT = new Date(Date.parse('2026-11-27T20:00:00Z') + ALL_QUEUED_MS).toISOString();
 
 const QUERY = `query($on: LocalDate!) {
   flightsByNumber(airline: "DL", number: "671", on: $on) {
     origin { icao layout {
       attribution attributionUrl license dataAsOf fetchedAt
-      terminals { id name rings }
+      terminals { id name rings hasGates }
       gates { id ref terminal coordinates { latitude longitude } }
       jetBridges { id points widthMeters }
-      aprons { id name }
+      aprons { id name hasGates }
       runways { id widthMeters }
       taxiways { id widthMeters }
     } }
@@ -45,10 +53,11 @@ interface Answer {
 
 /** Overpass as the tests have it: the made-up layout, or a failure; and what was asked. */
 function overpass() {
-  const asked: { url: string; init: RequestInit }[] = [];
+  const asked: { url: string; init: RequestInit; icao: string | undefined }[] = [];
   const state = { failing: false };
   const fetcher: Fetcher = (url, init) => {
-    asked.push({ url, init });
+    const query = new URLSearchParams(typeof init.body === 'string' ? init.body : '').get('data');
+    asked.push({ url, init, icao: /"icao"="(?<icao>\w+)"/u.exec(query ?? '')?.groups?.['icao'] });
     return Promise.resolve(
       state.failing ? new Response('Too busy', { status: 504 }) : Response.json(OVERPASS_FIXTURE),
     );
@@ -62,6 +71,11 @@ describe('airport layouts (e2e)', () => {
 
   const fetchDue = () =>
     atClock(t.clock, () => t.app.get(JobWorker).runDue('refresh-airport-layout'));
+  /** Every airport's fetch, queued a few minutes apart: the clock moved past the last, and run. */
+  const fetchAll = () => {
+    t.clock.advance(ALL_QUEUED_MS);
+    return fetchDue();
+  };
   const check = () => t.app.get(JobTasks).checkLayouts();
   const ask = async () => {
     const { data, errors } = await t.gql<Answer>(QUERY, { on: '2026-11-27' });
@@ -90,8 +104,10 @@ describe('airport layouts (e2e)', () => {
     expect(stub.asked).toHaveLength(0);
 
     expect(await check()).toBe(true);
+    // The first is due at once; the rest a few minutes apart.
     expect(await fetchDue()).toBe(1);
-    expect(stub.asked).toHaveLength(1);
+    expect(await fetchAll()).toBe(LAYOUT_AIRPORTS.length - 1);
+    expect(stub.asked.map((asked) => asked.icao)).toEqual(LAYOUT_AIRPORTS);
     expect(new Headers(stub.asked[0]?.init.headers).get('User-Agent')).toMatch(
       /^Deplane\/\S+ \(\+https:\/\/deplane\.me\)$/u,
     );
@@ -102,8 +118,8 @@ describe('airport layouts (e2e)', () => {
       attributionUrl: 'https://www.openstreetmap.org/copyright',
       license: 'ODbL-1.0',
       dataAsOf: '2026-06-15T12:00:00Z',
-      fetchedAt: '2026-11-27T20:00:00Z',
-      aprons: [{ id: 'way/5001', name: 'Apron A' }],
+      fetchedAt: FETCHED_AT.replace('.000Z', 'Z'),
+      aprons: [{ id: 'way/5001', name: 'Apron A', hasGates: false }],
       runways: [{ id: 'way/6001', widthMeters: 61 }],
       taxiways: [
         { id: 'way/6002', widthMeters: 23 },
@@ -111,8 +127,8 @@ describe('airport layouts (e2e)', () => {
       ],
     });
     expect(flight.origin.layout?.['terminals']).toMatchObject([
-      { id: 'way/1001', name: 'Terminal 8' },
-      { id: 'relation/9001', name: 'Terminal 4' },
+      { id: 'way/1001', name: 'Terminal 8', hasGates: true },
+      { id: 'relation/9001', name: 'Terminal 4', hasGates: true },
     ]);
     expect(flight.origin.layout?.['gates']).toContainEqual({
       id: 'node/2001',
@@ -129,28 +145,24 @@ describe('airport layouts (e2e)', () => {
         coordinates: { latitude: 40.6415, longitude: -73.787 },
       },
     });
-    // Los Angeles has no layout: null there, and its gate has no place.
-    expect(flight.destination.layout).toBeNull();
-    expect(flight.arrival.gatePlace).toBeNull();
     // Reads never fetch.
-    expect(stub.asked).toHaveLength(1);
+    expect(stub.asked).toHaveLength(LAYOUT_AIRPORTS.length);
   });
 
   it('fetches again only after 30 days, and keeps the old layout when that fails', async () => {
     await check();
-    await fetchDue();
+    await fetchAll();
     expect(await check()).toBe(false);
     expect(await fetchDue()).toBe(0);
 
     t.clock.advance(30 * DAY);
     stub.state.failing = true;
     expect(await check()).toBe(true);
-    expect(await fetchDue()).toBe(0);
-    expect(stub.asked).toHaveLength(2);
+    expect(await fetchAll()).toBe(0);
+    expect(stub.asked).toHaveLength(2 * LAYOUT_AIRPORTS.length);
     const kept = await t.app.get(Database).db.select().from(airportLayouts);
-    expect(kept.map((row) => [row.icao, row.fetchedAt])).toEqual([
-      ['KJFK', new Date('2026-11-27T20:00:00Z')],
-    ]);
+    expect(kept).toHaveLength(LAYOUT_AIRPORTS.length);
+    expect(new Set(kept.map((row) => row.fetchedAt.toISOString()))).toEqual(new Set([FETCHED_AT]));
     expect((await ask()).departure.gatePlace).toMatchObject({ ref: 'B24' });
   });
 

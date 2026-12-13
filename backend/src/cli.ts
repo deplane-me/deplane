@@ -29,6 +29,9 @@ import { environment, startCliDatabase } from './pglite/start.js';
 // make-owner <user> [--merge] [--yes]` for a phone that joined its owner's own
 // server as a member; `users rename`, `users disable|enable`.
 //
+// And an airport's layout from OpenStreetMap, before adding it to the list
+// (airport-layouts/cli.ts): `layouts check KJFK KLAX`.
+//
 // With DATABASE=pglite (pglite/start.ts), each command uses the running
 // server's database (PGLITE_DIR/server.json), or opens PGLITE_DIR itself
 // when no server has it. `pglite restore <backup>` puts a backup back, with
@@ -57,6 +60,11 @@ if (command === 'schedule') {
     await client.end();
     await closeServed();
   }
+} else if (command === 'layouts') {
+  // An airport's layout from OpenStreetMap, summed up before adding it
+  // (`layouts check <ICAO...>`: airport-layouts/cli.ts). No database.
+  const { runLayoutsCommand } = await import('./airport-layouts/cli.js');
+  process.exitCode = await runLayoutsCommand(rest);
 } else if (command === 'pglite') {
   await pglite(rest);
 } else if (command === 'flightaware') {

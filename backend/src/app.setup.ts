@@ -9,7 +9,7 @@ import type { Env } from './env.js';
 import { GraphqlAwareFilter } from './graphql/errors.js';
 import { openApiDocument } from './openapi.js';
 import { isPreviewOnly, PREVIEW_REFUSED_ROUTES, previewRoutes } from './preview/preview.js';
-import { appVersionCheck } from './server/app-header.js';
+import { graphqlHttp } from './server/graphql-http.js';
 
 // The API under /api (the OpenAPI test applies the same prefix).
 export { useApiPrefix } from './core/setup.js';
@@ -53,8 +53,9 @@ export function setUp<App extends NestExpressApplication>(app: App): App {
   // A Preview Server refuses the key routes and the AeroAPI mock's admin
   // (preview/preview.ts), ahead of their controllers (routed at init).
   app.use(PREVIEW_REFUSED_ROUTES, previewRoutes(isPreviewOnly(config)));
-  // An app too old for this server hears so first (server/app-header.ts).
-  app.use('/graphql', appVersionCheck());
+  // An app too old for this server hears so first, then the answers are
+  // compressed (server/graphql-http.ts).
+  app.use('/graphql', ...graphqlHttp());
   app.useGlobalFilters(new GraphqlAwareFilter());
   return app;
 }

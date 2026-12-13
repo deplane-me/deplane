@@ -2,14 +2,16 @@ import type { AirportLayouts, StoredLayout } from '../airport-layouts/airport-la
 import { matchGate } from '../airport-layouts/gates.js';
 import {
   ATTRIBUTION,
+  type LayoutArea as StoredArea,
   type LayoutGate as StoredGate,
   type LonLat,
 } from '../airport-layouts/layout.js';
-import { matchTerminal } from '../airport-layouts/terminals.js';
+import { matchTerminal, namesWithGates } from '../airport-layouts/terminals.js';
 import {
   type AirportLayout,
   GateMatch,
   type GatePlace,
+  type LayoutArea,
   type LayoutGate,
   TerminalMatch,
   type TerminalPlace,
@@ -34,14 +36,20 @@ const gateOf = (gate: StoredGate): LayoutGate => ({
 /** A stored layout as the API serves it, with OpenStreetMap's attribution (stands are only for matching). */
 export function layoutOf(stored: StoredLayout): AirportLayout {
   const { layout } = stored;
+  const withGates = namesWithGates(layout);
+  // hasGates: a gate's terminal is the area's name (worked out here, not stored).
+  const areaOf = (area: StoredArea): LayoutArea => ({
+    ...area,
+    hasGates: area.name !== null && withGates.has(area.name),
+  });
   return {
     ...ATTRIBUTION,
     dataAsOf: stored.dataAsOf,
     fetchedAt: stored.fetchedAt,
-    terminals: layout.terminals,
+    terminals: layout.terminals.map(areaOf),
     gates: layout.gates.map(gateOf),
     jetBridges: layout.jetBridges,
-    aprons: layout.aprons,
+    aprons: layout.aprons.map(areaOf),
     runways: layout.runways,
     taxiways: layout.taxiways,
   };
@@ -84,8 +92,12 @@ export async function terminalPlaceOf(
   if (stored === null) {
     return null;
   }
-  const names = [...new Set(stored.layout.terminals.flatMap((area) => area.name ?? []))];
+  // Only terminals with gates: not cargo, an FBO or a connector.
+  const withGates = namesWithGates(stored.layout);
+  const names = [...new Set(stored.layout.terminals.flatMap((area) => area.name ?? []))].filter(
+    (name) => withGates.has(name),
+  );
   const gate = end.gate === null ? null : matchGate(stored.layout, end.gate);
   const place = matchTerminal(names, end.terminal, gate?.terminal ?? null);
-  return place === null ? null : { name: place.name, match: TerminalMatch[place.match] };
+  return place === null ? null : { ...place, match: TerminalMatch[place.match] };
 }

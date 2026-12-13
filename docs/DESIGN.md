@@ -330,8 +330,12 @@ reference data like `airports`: one `airport_layouts` row per airport, no
 data source. Each server fetches its own from Overpass in a job
 (`refresh-airport-layout`, keyed `layout:<icao>` and replaced, so pods
 starting together queue one), queued at a worker's start and by a daily
-cron (`check-airport-layouts`) for an airport with none or one 30 days old;
-a failure keeps the old one. A read never fetches.
+cron (`check-airport-layouts`) for an airport with none or one 30 days old,
+3 minutes apart in their own queue (`airport-layouts`), so the 30 hubs'
+fetches reach the shared Overpass one at a time; a failure keeps the old
+one. A read never fetches. Which terminal areas have gates (`hasGates`) and
+which of them a flight's terminal names (`terminalPlace`) are worked out when
+answering, so a change to those rules needs no refetch.
 
 The normalizer is a pure function from Overpass's JSON to the stored
 layout, and the gate matcher a pure function from a layout and a gate's
