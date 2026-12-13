@@ -715,9 +715,18 @@ follows the inbound plane: the aircraft's day once (the inbound flight and
 its earlier legs), then the inbound flight alone at each poll until it's at
 the gate.
 
+A flight saved more than 6 hours before it leaves, with a terminal FlightAware
+hasn't given yet, gets one look at its number's last 10 days (one
+`/flights` page, as tracking), for the terminal it usually uses
+(docs/airport-layouts.md, "The usual terminal"): +$0.005 once per saved
+flight, never again for it, and nothing for one whose terminals are known.
+
 What a flight costs, end to end, on time, its plane in an hour before
 (`backend/src/flights/poll-life.ts` works it out; `poll-life.spec.ts` lists
 every poll of a 5.5 h and a 1.5 h flight):
+
+The table doesn't count that look (+$0.005 once per saved flight, for one
+saved days ahead):
 
 | Flight, saved                | Polls | Calls | Cost   |
 | ---------------------------- | ----- | ----- | ------ |

@@ -27,6 +27,7 @@ import {
   SANDBOX_SWEEP_TASK,
   START_TASK,
   TIDY_TASK,
+  USUAL_TASK,
 } from './jobs.js';
 
 const MINUTE = 60_000;
@@ -78,6 +79,10 @@ export class JobTasks {
       [POLL_TASK]: (payload) => {
         const { dataSource, legId } = PollPayload.parse(payload);
         return this.poller.pollLeg(dataSource, legId);
+      },
+      [USUAL_TASK]: (payload) => {
+        const { dataSource, legId } = PollPayload.parse(payload);
+        return this.poller.lookUsual(dataSource, legId);
       },
       [PUSH_TASK]: (payload) => this.sender.sendQueued(PushPayload.parse(payload).id),
       [START_TASK]: () => this.quietly(async () => (await this.starter.startDue()) > 0),

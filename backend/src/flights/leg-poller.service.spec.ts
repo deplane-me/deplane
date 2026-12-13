@@ -3,9 +3,12 @@ import { Test } from '@nestjs/testing';
 import { PollAudit } from '../audit/poll-audit.service.js';
 import { Clock } from '../clock.js';
 import { FlightsError } from '../errors.js';
-import { ConditionsFetcher } from './conditions.service.js';
-import { InboundService } from './inbound.service.js';
-import { LegPoller } from './leg-poller.service.js';
+import {
+  ConditionsFetcher,
+  InboundService,
+  LegPoller,
+  UsualTerminalService,
+} from './polling.providers.js';
 import { RefreshService } from './refresh.service.js';
 import { FlightStore } from './store.js';
 import { TrackingService } from './tracking.service.js';
@@ -43,10 +46,12 @@ async function legPoller(refresh: () => Promise<boolean>) {
     started: vi.fn<(leg: unknown, due: unknown, now: Date, state: unknown) => Promise<void>>(done),
     finished: vi.fn<(leg: unknown, result: Record<string, unknown>) => Promise<void>>(done),
   };
+  const usual = { consider: vi.fn<(record: unknown, now: Date) => Promise<void>>(done) };
   const quiet = vi.fn<() => void>();
   const moduleRef = await Test.createTestingModule({
     providers: [
       LegPoller,
+      { provide: UsualTerminalService, useValue: usual },
       { provide: Clock, useValue: Object.assign(new Clock(), { now: () => NOW }) },
       { provide: FlightStore, useValue: { record } },
       { provide: RefreshService, useValue: { refresh } },
@@ -58,7 +63,7 @@ async function legPoller(refresh: () => Promise<boolean>) {
   })
     .setLogger({ log: quiet, error: quiet, warn: quiet })
     .compile();
-  return { service: moduleRef.get(LegPoller), tracker, record, audit, conditions };
+  return { service: moduleRef.get(LegPoller), tracker, record, audit, conditions, usual };
 }
 
 describe('one poll', () => {
@@ -73,6 +78,12 @@ describe('one poll', () => {
       expect.anything(),
     );
     expect(audit.finished).toHaveBeenCalledWith(expect.anything(), { found: true });
+  });
+
+  it('decides whether to look up its usual terminals, from the leg as just fetched', async () => {
+    const { service, usual } = await legPoller(() => Promise.resolve(true));
+    await service.poll('preview', 'leg-2', DUE);
+    expect(usual.consider).toHaveBeenCalledWith(expect.objectContaining({ legId: 'leg-2' }), NOW);
   });
 
   it('fetches the airports’ conditions the schedule wants, from the leg as just fetched', async () => {

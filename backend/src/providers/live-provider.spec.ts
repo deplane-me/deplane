@@ -57,6 +57,7 @@ describe('live’s provider', () => {
         byRoute: call,
         leg: call,
         byExternalId: call,
+        recentByNumber: call,
         aircraftLegs: call,
         conditions: () => Promise.resolve(null),
         airline: () => Promise.resolve(null),
@@ -83,7 +84,8 @@ describe('live’s provider', () => {
       },
       context,
     );
+    await live.recentByNumber('UAL', '60', new Date(0), new Date(1), context);
     expect([live.name, live.coversLive('2026-11-27')]).toEqual(['aeroapi', true]);
-    expect(asked).toEqual(['fake', 'aeroapi', 'aeroapi']);
+    expect(asked).toEqual(['fake', 'aeroapi', 'aeroapi', 'aeroapi']);
   });
 });

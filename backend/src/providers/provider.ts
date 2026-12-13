@@ -104,6 +104,18 @@ export interface FlightProvider {
   leg(ref: LegRef, context: CallContext): Promise<Observed[]>;
   /** The provider's flight by its own id (an inbound plane's flight). */
   byExternalId(externalId: string, context: CallContext): Promise<Observed[]>;
+  /**
+   * A number's own legs that left between two past instants, one page at
+   * most (15 legs): its recent days, for the terminal it usually uses
+   * (flights/usual-terminal.ts).
+   */
+  recentByNumber(
+    airlineIcao: string,
+    flightNumber: string,
+    from: Date,
+    to: Date,
+    context: CallContext,
+  ): Promise<Observed[]>;
   /** An aircraft's legs between two instants. */
   aircraftLegs(
     registration: string,

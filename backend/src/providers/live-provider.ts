@@ -98,6 +98,8 @@ export class SwitchingProvider implements FlightProvider {
   byRoute: FlightProvider['byRoute'] = (...args) => this.current.byRoute(...args);
   leg: FlightProvider['leg'] = (...args) => this.current.leg(...args);
   byExternalId: FlightProvider['byExternalId'] = (...args) => this.current.byExternalId(...args);
+  recentByNumber: FlightProvider['recentByNumber'] = (...args) =>
+    this.current.recentByNumber(...args);
   aircraftLegs: FlightProvider['aircraftLegs'] = (...args) => this.current.aircraftLegs(...args);
   conditions: FlightProvider['conditions'] = (...args) => this.current.conditions(...args);
   airline: FlightProvider['airline'] = (...args) => this.current.airline(...args);

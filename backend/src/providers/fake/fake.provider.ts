@@ -131,6 +131,37 @@ export class FakeProvider implements FlightProvider {
     });
   }
 
+  /**
+   * A number's made-up legs that left between two past instants: its
+   * template flies every day from the same terminals, so its recent days
+   * show the terminal it usually uses. One page, as AeroAPI's adapter asks.
+   */
+  recentByNumber(
+    airlineIcao: string,
+    flightNumber: string,
+    from: Date,
+    to: Date,
+    context: CallContext,
+  ) {
+    const wanted = `${airlineIcao}${flightNumber}`;
+    return this.call('/flights/{ident}', context, { ident: wanted }, () => {
+      const end = Math.min(to.getTime(), this.now().getTime());
+      const first = from.toISOString().slice(0, 10);
+      const span = Math.min(11, Math.ceil((end - from.getTime()) / days(1)) + 1);
+      const flights = Array.from({ length: span + 1 }, (_, offset) =>
+        flightsOn(addDays(first, offset)),
+      )
+        .flat()
+        .filter(
+          (flight) =>
+            ident(flight.template) === wanted &&
+            flight.scheduled.out >= from &&
+            flight.scheduled.out.getTime() <= end,
+        );
+      return this.observed(flights.slice(-15));
+    });
+  }
+
   aircraftLegs(registration: string, from: Date, to: Date, context: CallContext) {
     return this.call('/flights/{ident}', context, { ident: registration }, () => {
       // The made-up flights' local dates from a day before `from` to a day after `to`, at most a fortnight.

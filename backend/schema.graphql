@@ -271,6 +271,16 @@ type Departure {
   Added: the terminal on the airport's layout that the flight's terminal names. Null when either is unknown or nothing matches.
   """
   terminalPlace: TerminalPlace
+
+  """
+  Added: the terminal this flight number usually uses here, from its last 10 days (FlightAware's style: 4, I, B). Null once the real terminal is known, or when there's no clear usual one.
+  """
+  usualTerminal: String
+
+  """
+  Added: the usual terminal found on the airport's layout, as terminalPlace finds a terminal. Null when usualTerminal is, or nothing matches.
+  """
+  likelyTerminalPlace: TerminalPlace
 }
 
 """On is wheels down, in is at the gate."""
@@ -299,6 +309,16 @@ type Arrival {
   Added: the terminal on the airport's layout that the flight's terminal names. Null when either is unknown or nothing matches.
   """
   terminalPlace: TerminalPlace
+
+  """
+  Added: the terminal this flight number usually uses here, from its last 10 days (FlightAware's style: 4, I, B). Null once the real terminal is known, or when there's no clear usual one.
+  """
+  usualTerminal: String
+
+  """
+  Added: the usual terminal found on the airport's layout, as terminalPlace finds a terminal. Null when usualTerminal is, or nothing matches.
+  """
+  likelyTerminalPlace: TerminalPlace
 }
 
 type Position {

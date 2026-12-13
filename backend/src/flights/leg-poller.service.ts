@@ -8,6 +8,7 @@ import { InboundService } from './inbound.service.js';
 import { RefreshService } from './refresh.service.js';
 import { type FlightRecord, FlightStore, type DataSource } from './store.js';
 import { TrackingService } from './tracking.service.js';
+import { UsualTerminalService } from './usual-terminal.service.js';
 
 const MINUTE = 60_000;
 
@@ -37,7 +38,8 @@ function backoffFor(error: unknown): number | undefined {
 /**
  * One poll of one saved leg, in its own data source with that data source's provider:
  * ask, record, follow its inbound plane, fetch its airports' conditions where
- * the schedule says, plan the next poll; after a refusal
+ * the schedule says, decide once whether to look up its usual terminals
+ * (usual-terminal.service.ts), plan the next poll; after a refusal
  * or an error, put it off. The leg's poll job (poller.service.ts) says when. Every
  * poll is in the audit trail under one correlation id (PollAudit):
  * poll.started, its calls, ingests and pushes, poll.planned, poll.finished.
@@ -54,6 +56,7 @@ export class LegPoller {
     private readonly tracker: TrackingService,
     private readonly audit: PollAudit,
     private readonly conditions: ConditionsFetcher,
+    private readonly usual: UsualTerminalService,
   ) {}
 
   async poll(dataSource: DataSource, legId: string, due: Due): Promise<void> {
@@ -84,6 +87,8 @@ export class LegPoller {
       const fresh = (await this.store.record(dataSource, legId)) ?? record;
       await this.inbound.follow(fresh, now);
       await this.conditions.fetchDue(fresh, now, lastPolledAt);
+      // Once per leg: whether to look up the terminals its number usually uses.
+      await this.usual.consider(fresh, now);
       await this.tracker.plan(dataSource, legId, now);
       return { found };
     } catch (error) {

@@ -58,6 +58,7 @@ export {
   tracking,
 } from '../flights/flights.table.js';
 export { savedFlights } from '../flights/saved-flights.table.js';
+export { usualTerminals } from '../flights/usual-terminals.table.js';
 export { followedFlights } from '../flights/followed-flights.table.js';
 export { previewSeeds } from '../flights/preview-seeds.table.js';
 export { previewSandboxes } from '../preview/sandboxes.table.js';

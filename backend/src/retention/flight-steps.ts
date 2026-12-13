@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNotNull, lt, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, lt, notInArray, or, sql } from 'drizzle-orm';
 
 import { LIVE } from '../data-source.js';
 import {
@@ -9,6 +9,8 @@ import {
   flightState,
   providerRefs,
   sourced,
+  tracking,
+  usualTerminals,
 } from '../sourced/gate.js';
 import { inBatches, textArray, type Writer } from './batch.js';
 import { RAW_CHANGE_FIELDS, reducedObservation } from './rules.js';
@@ -208,5 +210,42 @@ export function clearAircraft(db: Writer, before: Date): Promise<number> {
           rows.map((row) => row.registration),
         ),
       ),
+  );
+}
+
+/**
+ * The usual terminals a leg's one look found (flights/usual-terminal.service.ts):
+ * received before `before`, or for a leg no longer being polled (finished,
+ * or taken off). The row stays, as the record that it was looked for, so
+ * it's never looked for again.
+ */
+export function clearUsualTerminals(db: Writer, before: Date): Promise<number> {
+  const live = sourced(db, LIVE);
+  const polled = live
+    .select({ legId: tracking.legId })
+    .from(tracking)
+    .where(isNotNull(tracking.nextPollAt));
+  return inBatches(
+    (limit) =>
+      live
+        .select({ legId: usualTerminals.legId })
+        .from(usualTerminals)
+        .where(
+          and(
+            or(isNotNull(usualTerminals.departure), isNotNull(usualTerminals.arrival)),
+            or(lt(usualTerminals.receivedAt, before), notInArray(usualTerminals.legId, polled)),
+          ),
+        )
+        .limit(limit),
+    (rows) =>
+      live
+        .update(usualTerminals)
+        .set({ departure: null, arrival: null })
+        .where(
+          inArray(
+            usualTerminals.legId,
+            rows.map((row) => row.legId),
+          ),
+        ),
   );
 }

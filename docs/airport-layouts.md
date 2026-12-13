@@ -106,6 +106,32 @@ several make it up (Terminal A). `names` is every layout name that makes it
 up, the areas to light; `[name]` but for `CONTAINS`. When the airline's
 terminal and its gate's terminal disagree, the airline's wins.
 
+## The usual terminal
+
+Days before FlightAware gives a flight's terminal, the server can say the one
+its number usually uses: `usualTerminal` on `departure` and `arrival`, in
+FlightAware's style (4, I, B), and `likelyTerminalPlace`, that terminal on the
+layout as `terminalPlace` finds one (with no gate). Both are null once the
+real terminal is known, or when there's no clear usual one.
+
+It comes from the number's own last 10 days (`backend/src/flights/usual-terminal.ts`):
+of its legs between the same two airports, not cancelled (nor diverted, for
+the arrival), the most common terminal, at least two legs agreeing (one is
+too thin to call usual), a tie going to the most recent. No rule guesses
+from the route (international or domestic).
+
+It costs one FlightAware call, so each saved flight gets one look at most,
+decided when it's saved (or, for one saved before, at its next poll): only
+while it leaves more than 6 hours from now and an end has no terminal yet.
+The look is one page of `/flights/{ident}` ($0.005), as tracking, tried 3
+times at most; never again for that flight, whatever came of it. Why it
+looked, or didn't, and what it found are in the audit trail (`usual.decided`,
+`usual.looked`). What it found is FlightAware's data: cleared 25 days after it
+came, or when the flight isn't polled any more (docs/flightaware-data.md).
+On a Preview Server, and in Preview, the made-up flights fly the same
+terminals every day, so a flight saved more than two days ahead shows its
+usual terminal, for nothing.
+
 ## Refreshing
 
 Each airport's fetch is a Graphile Worker job, `refresh-airport-layout`

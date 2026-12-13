@@ -10,6 +10,13 @@ const KINDS = [
   'poll.finished',
   /** A claimed leg had nothing stored to poll. */
   'poll.skipped',
+  /**
+   * Whether a saved leg gets its one look for the terminals its number
+   * usually uses (flights/usual-terminal.service.ts), and why or why not.
+   */
+  'usual.decided',
+  /** That look's result: the usual terminals found (or none), from how many legs, and its cost. */
+  'usual.looked',
   /** The next poll chosen, the rule that chose it, and the inputs it was worked out from. */
   'poll.planned',
   /** One provider call, as the ledger settled it, with the answer's body for a tracked flight. */

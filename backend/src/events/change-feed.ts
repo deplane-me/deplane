@@ -17,7 +17,12 @@ export function topicsOf(kind: Kind): Topic[] {
   if (kind.startsWith('provider.') || kind.startsWith('settings.')) {
     return ['usage', 'audit'];
   }
-  if (kind.startsWith('poll.') || kind === 'ingest' || kind.startsWith('flight.')) {
+  if (
+    kind.startsWith('poll.') ||
+    kind === 'ingest' ||
+    kind.startsWith('flight.') ||
+    kind.startsWith('usual.')
+  ) {
     return ['flights', 'audit'];
   }
   // The people on the server are its phones' too (the owner's People page).
