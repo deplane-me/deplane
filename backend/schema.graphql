@@ -40,7 +40,7 @@ type Airport {
   coordinates: Coordinates
 
   """
-  Added: the terminals and gates, where the server has them (the large US hubs). Null otherwise.
+  Added: the terminals and gates, where the server has them (the large US hubs and Auckland). Null otherwise.
   """
   layout: AirportLayout
 }
@@ -122,7 +122,7 @@ type TerminalPlace {
   names: [String!]!
 
   """
-  EXACT (the same name), NUMBERED (4 → Terminal 4), CONTAINS (a name holding Terminal 4: Harvey Milk Terminal 1, or several: Terminal A - East and - West) or GATE (from the matched gate's terminal).
+  EXACT (the same name), NUMBERED (4 → Terminal 4), CONTAINS (a name holding Terminal 4: Harvey Milk Terminal 1, or several: Terminal A - East and - West; for I or D, a name holding International or Domestic) or GATE (from the matched gate's terminal).
   """
   match: TerminalMatch!
 }

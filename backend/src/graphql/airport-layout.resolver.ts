@@ -13,7 +13,7 @@ export class AirportLayoutResolver {
   @ResolveField(() => AirportLayout, {
     nullable: true,
     description:
-      'Added: the terminals and gates, where the server has them (the large US hubs). Null otherwise.',
+      'Added: the terminals and gates, where the server has them (the large US hubs and Auckland). Null otherwise.',
   })
   async layout(@Parent() airport: Airport) {
     const stored = await this.layouts.layout(airport.icao);

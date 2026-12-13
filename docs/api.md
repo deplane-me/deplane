@@ -94,7 +94,7 @@ again within 6 hours is answered from the cache (docs/server.md).
 ## Airport layouts and the gate on them
 
 An airport's terminals, gates, jet bridges, aprons, runways and taxiways
-from OpenStreetMap, where the server has them (the 30 large US hubs; null elsewhere,
+from OpenStreetMap, where the server has them (the 30 large US hubs and Auckland; null elsewhere,
 and with `AIRPORT_LAYOUTS=off`), and where a flight's gate is on them
 (docs/airport-layouts.md says where they come from and how gates are
 matched). Added fields: no API version change.

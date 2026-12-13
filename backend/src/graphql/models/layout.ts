@@ -139,7 +139,7 @@ export class TerminalPlace {
 
   @Field(() => TerminalMatch, {
     description:
-      "EXACT (the same name), NUMBERED (4 → Terminal 4), CONTAINS (a name holding Terminal 4: Harvey Milk Terminal 1, or several: Terminal A - East and - West) or GATE (from the matched gate's terminal).",
+      "EXACT (the same name), NUMBERED (4 → Terminal 4), CONTAINS (a name holding Terminal 4: Harvey Milk Terminal 1, or several: Terminal A - East and - West; for I or D, a name holding International or Domestic) or GATE (from the matched gate's terminal).",
   })
   match: TerminalMatch;
 }

@@ -38,7 +38,28 @@ function containing(names: readonly string[], x: string): string[] {
   return names.filter((name) => pattern.test(name));
 }
 
-/** By name: EXACT, NUMBERED, then CONTAINS; null when none. */
+// FlightAware's I and D at airports whose terminals are named for what they
+// serve: Auckland's "I" is its International Terminal.
+const KINDS: Readonly<Record<string, string>> = {
+  i: 'International',
+  intl: 'International',
+  international: 'International',
+  d: 'Domestic',
+  dom: 'Domestic',
+  domestic: 'Domestic',
+};
+
+/** The names holding the word a terminal's kind is (I: International), as whole words. */
+function ofKind(names: readonly string[], x: string): { word: string; found: string[] } | null {
+  const word = KINDS[x.toLowerCase()];
+  if (word === undefined) {
+    return null;
+  }
+  const pattern = new RegExp(`(?:^|[^a-z])${word}(?=[^a-z]|$)`, 'iu');
+  return { word, found: names.filter((name) => pattern.test(name)) };
+}
+
+/** By name: EXACT, NUMBERED, then CONTAINS (Terminal <x>, else the kind I or D names); null when none. */
 function byName(names: readonly string[], terminal: string): TerminalPlace | null {
   const wanted = comparable(terminal);
   const exact = names.find((name) => comparable(name) === wanted);
@@ -52,10 +73,19 @@ function byName(names: readonly string[], terminal: string): TerminalPlace | nul
   }
   const found = containing(names, x);
   const [only] = found;
-  if (only === undefined) {
+  if (only !== undefined) {
+    return { name: found.length === 1 ? only : `Terminal ${x}`, names: found, match: 'CONTAINS' };
+  }
+  const kind = ofKind(names, x);
+  const [one] = kind?.found ?? [];
+  if (kind === null || one === undefined) {
     return null;
   }
-  return { name: found.length === 1 ? only : `Terminal ${x}`, names: found, match: 'CONTAINS' };
+  return {
+    name: kind.found.length === 1 ? one : `${kind.word} Terminal`,
+    names: kind.found,
+    match: 'CONTAINS',
+  };
 }
 
 /**

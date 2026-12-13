@@ -13,7 +13,8 @@ Intercontinental (`KIAH`), Boston (`KBOS`), Fort Lauderdale (`KFLL`),
 Minneapolis (`KMSP`), LaGuardia (`KLGA`), Detroit (`KDTW`), Philadelphia
 (`KPHL`), Salt Lake City (`KSLC`), Baltimore (`KBWI`), Washington National
 (`KDCA`), San Diego (`KSAN`), Washington Dulles (`KIAD`), Tampa (`KTPA`),
-Nashville (`KBNA`), Austin (`KAUS`) and Chicago Midway (`KMDW`). Honolulu
+Nashville (`KBNA`), Austin (`KAUS`) and Chicago Midway (`KMDW`); and
+Auckland (`NZAA`), its International and Domestic terminals. Honolulu
 isn't one yet: OpenStreetMap maps its gates away from its terminals'
 outlines, so none would have a terminal.
 
@@ -93,7 +94,10 @@ Only names of terminals with gates (`hasGates`) are considered, in order:
    1 is SFO's Harvey Milk Terminal 1, 5 O'Hare's Terminal 5 - International;
    Terminal 10 isn't 1). Several are one terminal: Philadelphia's A is
    Terminal A - East and Terminal A - West, San Diego's 2 Terminal 2 East and
-   Terminal 2 West;
+   Terminal 2 West. Else, for I or D (also Intl, International, Dom,
+   Domestic), the names holding the word International or Domestic, as
+   FlightAware names Auckland's terminals: I is its International Terminal
+   (D still Terminal D first, where there's one);
 4. the terminal of the gate `gatePlace` matched (`GATE`);
 5. else null.
 
