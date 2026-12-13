@@ -56,6 +56,34 @@ describe('matchTerminal', () => {
     });
   });
 
+  it('finds I and D by the word the terminal is named for: International, Domestic', () => {
+    const kinds = [
+      'International Terminal',
+      'Northern Domestic Terminal',
+      'Swissport Jet Terminal',
+    ];
+    expect(matchTerminal(kinds, 'I', null)).toEqual({
+      name: 'International Terminal',
+      names: ['International Terminal'],
+      match: 'CONTAINS',
+    });
+    expect(matchTerminal(kinds, 'd', null)).toMatchObject({ name: 'Northern Domestic Terminal' });
+    expect(matchTerminal(kinds, 'Intl', null)).toMatchObject({ name: 'International Terminal' });
+    expect(matchTerminal(['Domestic Pier 1', 'Domestic Pier 2'], 'D', null)).toEqual({
+      name: 'Domestic Terminal',
+      names: ['Domestic Pier 1', 'Domestic Pier 2'],
+      match: 'CONTAINS',
+    });
+    // A terminal named for its letter comes first: Terminal D is D.
+    expect(matchTerminal(['Terminal D', 'Domestic Terminal'], 'D', null)).toMatchObject({
+      name: 'Terminal D',
+      match: 'NUMBERED',
+    });
+    // Whole words only: Internationale isn't International.
+    expect(matchTerminal(['Internationale'], 'I', null)).toBeNull();
+    expect(matchTerminal(kinds, 'X', null)).toBeNull();
+  });
+
   it('matches whole words only: Terminal 10 isn’t terminal 1', () => {
     expect(matchTerminal(['Terminal 10'], '1', null)).toBeNull();
     expect(matchTerminal(['Terminal 10'], '10', null)).toMatchObject({ match: 'NUMBERED' });
