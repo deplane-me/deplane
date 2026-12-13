@@ -37,6 +37,7 @@ import {
   scheduleRetention,
   START_TASK,
   TIDY_TASK,
+  USUAL_TASK,
 } from './jobs.js';
 import { type Handler, JobTasks } from './tasks.service.js';
 
@@ -158,7 +159,12 @@ export class JobWorker implements OnModuleInit, OnApplicationBootstrap, BeforeAp
    * goes again while a job is due and free, a few times at most.
    */
   async runDue(
-    task: typeof POLL_TASK | typeof PUSH_TASK | typeof RETENTION_TASK | typeof LAYOUT_TASK,
+    task:
+      | typeof POLL_TASK
+      | typeof PUSH_TASK
+      | typeof RETENTION_TASK
+      | typeof LAYOUT_TASK
+      | typeof USUAL_TASK,
   ): Promise<number> {
     const handler = this.tasks.handlers()[task];
     // Jobs run (each pass's), and those that did their work.

@@ -194,6 +194,35 @@ describe('FlightAware’s raw data past its time (e2e, against a stub)', () => {
     ).toEqual([{ status: 'error', error: null }]);
   });
 
+  it('clears a flight’s usual terminals 25 days after they came, or once it isn’t polled any more', async () => {
+    const leg = await x.one(sql`select id from flight_legs where data_source = 'live'`);
+    const found = (at: number) =>
+      x.run(sql`insert into usual_terminals (leg_id, data_source, status, why, decided_at, departure, arrival, legs, received_at)
+        values (${leg?.id}, 'live', 'found', 'a test', ${new Date(at)}, '3', 'I', 9, ${new Date(at)})
+        on conflict (leg_id, data_source) do update set status = 'found', departure = '3', arrival = 'I', received_at = ${new Date(at)}`);
+    const usual = sql`select status, departure, arrival from usual_terminals where data_source = 'live'`;
+
+    // Fresh, and the flight still polled: kept.
+    await found(POLLED);
+    x.at(POLLED + days(1));
+    expect((await x.retention.sweep()).counts).toMatchObject({ usualTerminals: 0 });
+    // The flight done (no next poll): cleared at once; the row stays, so it's never looked for again.
+    await x.run(sql`update tracking set next_poll_at = null where data_source = 'live'`);
+    expect((await x.retention.sweep()).counts).toMatchObject({ usualTerminals: 1 });
+    expect(await x.rows(usual)).toEqual([{ status: 'found', departure: null, arrival: null }]);
+
+    // Still polled, but 25 days old: cleared.
+    await x.run(
+      sql`update tracking set next_poll_at = ${new Date(POLLED + days(30))} where data_source = 'live'`,
+    );
+    await found(POLLED);
+    x.at(POLLED + days(25) - minutes(1));
+    expect((await x.retention.sweep()).counts).toMatchObject({ usualTerminals: 0 });
+    x.at(POLLED + days(25) + minutes(1));
+    expect((await x.retention.sweep()).counts).toMatchObject({ usualTerminals: 1 });
+    expect(await x.rows(usual)).toEqual([{ status: 'found', departure: null, arrival: null }]);
+  });
+
   it('leaves Preview’s made-up flights and the AeroAPI mock’s alone', async () => {
     await x.t.preview(`mutation { addFlight(id: "${FLIGHT}") { id } }`);
     const others = sql`select data_source, payload is not null as raw from flight_observations where data_source <> 'live' order by id`;

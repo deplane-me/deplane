@@ -25,6 +25,15 @@ export const SANDBOX_SWEEP_TASK = 'sweep-sandboxes';
  */
 export const RETENTION_TASK = 'flightaware-retention';
 
+/**
+ * A saved leg's one look for the terminals its number usually uses
+ * (payload: PollJob; flights/usual-terminal.service.ts), keyed by the leg, in
+ * the polls queue so it never races a poll for the provider's rate limit.
+ */
+export const USUAL_TASK = 'usual-terminal';
+/** The look is tried this often, further apart each time; then never again for that leg. */
+export const USUAL_MAX_ATTEMPTS = 3;
+
 /** One airport's layout fetched from OpenStreetMap (payload: { icao }), keyed by the airport (airport-layouts/). */
 export const LAYOUT_TASK = 'refresh-airport-layout';
 /** Every day, and once when a worker starts: a LAYOUT_TASK for each airport whose layout is missing or 30 days old. */
@@ -51,3 +60,5 @@ export const pollKey = (dataSource: DataSource, legId: string): string =>
   `poll:${dataSource}:${legId}`;
 export const pushKey = (id: number): string => `push:${String(id)}`;
 export const layoutKey = (icao: string): string => `layout:${icao}`;
+export const usualKey = (dataSource: DataSource, legId: string): string =>
+  `usual:${dataSource}:${legId}`;

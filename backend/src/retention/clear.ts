@@ -6,6 +6,7 @@ import {
   clearObservations,
   clearRefs,
   clearState,
+  clearUsualTerminals,
 } from './flight-steps.js';
 import {
   clearActivities,
@@ -53,6 +54,7 @@ export async function sweep(db: Writer, options: Sweep): Promise<Counts> {
     codeshares: await clearCodeshares(db, before),
     providerRefs: await clearRefs(db, before),
     aircraft: await clearAircraft(db, before),
+    usualTerminals: await clearUsualTerminals(db, before),
     positions: await clearPositions(db, before),
     airportConditions: await clearConditions(db, before),
     searchCache: await clearSearchCache(db, before),

@@ -29,6 +29,17 @@ export function liveWindowOf(localDate: string, now: Date): Window | null {
   return start < end ? { start, end } : null;
 }
 
+/**
+ * `from` to `to` as /flights/{ident} takes past bounds at `now`: no further
+ * back than it reaches, never past now; null when nothing is left.
+ */
+export function recentWindow(from: Date, to: Date, now: Date): Window | null {
+  const at = now.getTime();
+  const start = new Date(Math.max(from.getTime(), at - LIVE_BACK_MS + BOUND_MARGIN_MS));
+  const end = new Date(Math.min(to.getTime(), at));
+  return start < end ? { start, end } : null;
+}
+
 /** Whether any of a local date's UTC window is in what /schedules covers at `now`. */
 export const hasTimetableAt = (localDate: string, now: Date): boolean =>
   windowOverlaps(localDate, now, TIMETABLE_BACK_MS, TIMETABLE_AHEAD_MS);

@@ -157,9 +157,13 @@ const POLL_ONLY = new Set(['track', 'refresh', 'conditions', 'position']);
 
 export const readPaid: Check = {
   name: 'read-paid',
-  rule: 'Reads answer only from what is stored: a provider call for a flight’s state, an airport’s conditions or a position is made by a poll, so it names its leg and shares its poll’s correlation id. One that doesn’t was a page load that paid.',
+  rule: 'Reads answer only from what is stored: a provider call for a flight’s state, an airport’s conditions or a position is made by a poll (or a saved leg’s one look for its usual terminals, a job of its own), so it names its leg and shares that poll’s or look’s correlation id. One that doesn’t was a page load that paid.',
   run(events) {
-    const polls = new Set(ofKind(events, 'poll.started').map((event) => event.correlationId));
+    const polls = new Set(
+      [...ofKind(events, 'poll.started'), ...ofKind(events, 'usual.looked')].map(
+        (event) => event.correlationId,
+      ),
+    );
     return ofKind(events, 'provider.call').flatMap((event) => {
       const purpose = parse(CallDetail, event)?.purpose;
       if (purpose === undefined || !POLL_ONLY.has(purpose)) {
@@ -206,5 +210,53 @@ export const cost: Check = {
         : undefined;
     });
     return [...calls, ...polls].filter((each) => each !== undefined);
+  },
+};
+
+// A saved leg's one look for the terminals its number usually uses
+// (flights/usual-terminal.service.ts): it costs money, so it's decided once
+// and made at most once, one page at a time.
+
+/** The events of a kind, by leg. */
+function byLeg(events: Parameters<Check['run']>[0], kind: string) {
+  const legs = new Map<string, typeof events>();
+  for (const event of ofKind(events, kind)) {
+    const key = `${event.dataSource}:${event.legId ?? ''}`;
+    legs.set(key, [...(legs.get(key) ?? []), event]);
+  }
+  return legs;
+}
+
+export const usualOnce: Check = {
+  name: 'usual-once',
+  rule: 'Whether a saved leg gets its look for the terminals its number usually uses is decided once; the look succeeds at most once, and each try is one call of one page.',
+  run(events) {
+    const out: Finding[] = [];
+    for (const decided of byLeg(events, 'usual.decided').values()) {
+      if (decided.length > 1) {
+        out.push(finding(this.name, 'certain', 'Decided more than once', decided));
+      }
+    }
+    for (const looked of byLeg(events, 'usual.looked').values()) {
+      const found = looked.filter((event) => event.detail.error === undefined);
+      if (found.length > 1) {
+        out.push(finding(this.name, 'certain', 'Looked up more than once', found));
+      }
+    }
+    const looks = new Set(ofKind(events, 'usual.looked').map((event) => event.correlationId));
+    const byLook = new Map<string, typeof events>();
+    for (const call of ofKind(events, 'provider.call')) {
+      if (looks.has(call.correlationId)) {
+        byLook.set(call.correlationId, [...(byLook.get(call.correlationId) ?? []), call]);
+      }
+    }
+    for (const made of byLook.values()) {
+      const pages = made.reduce((sum, event) => sum + (parse(CallDetail, event)?.pages ?? 0), 0);
+      if (made.length > 1 || pages > 1) {
+        const message = `A look made ${String(made.length)} call(s), ${String(pages)} page(s)`;
+        out.push(finding(this.name, 'certain', message, made));
+      }
+    }
+    return out;
   },
 };

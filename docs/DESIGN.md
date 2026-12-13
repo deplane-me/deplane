@@ -337,6 +337,25 @@ one. A read never fetches. Which terminal areas have gates (`hasGates`) and
 which of them a flight's terminal names (`terminalPlace`) are worked out when
 answering, so a change to those rules needs no refetch.
 
+Before FlightAware gives a flight's terminal, `usualTerminal` says the one its
+number usually uses (`backend/src/flights/usual-terminal.ts`, a pure function
+over its recent legs: the most common among those between the same airports,
+two at least, a tie to the most recent), and `likelyTerminalPlace` finds it
+on the layout as `terminalPlace` would. It costs a provider call, so it's
+decided once per saved leg, on saving (and for a leg saved before, at its next
+poll): one look while it leaves more than 6 hours out and an end has no
+terminal yet. The decision and why go in `usual_terminals` and the trail
+(`usual.decided`) in one transaction, with the look's job (`usual-terminal`,
+keyed by the leg, in the polls queue so it never races a poll for the rate
+limit, 3 tries): one page of `/flights/{ident}` for the last 10 days, through
+the ledger as `track`. The row stays as the record that it was done, so it's
+never looked for again; the terminals it found are FlightAware's, cleared at
+25 days or when the flight isn't polled any more. They're shown only while
+the real terminal isn't known, as their own fields, so an app that doesn't
+know them never takes a guess for the real thing. In a preview data source
+the fake answers the look from its templates, which fly the same terminals
+every day, for nothing.
+
 The normalizer is a pure function from Overpass's JSON to the stored
 layout, and the gate matcher a pure function from a layout and a gate's
 name to a place, both unit tested on made-up layouts. Keeping the whole
@@ -582,6 +601,9 @@ The kinds (`backend/src/audit/events.ts`):
   their cost), `poll.skipped`, `poll.planned` (the next poll and the rule,
   the schedule table's version and band, with the inputs it was worked out
   from, so a check can work it out again);
+- `usual.decided` (whether a saved leg gets its one look for its usual
+  terminals, and why or why not), `usual.looked` (what it found, from how
+  many legs, its call and cost; or what the try threw);
 - `provider.call` (endpoint, purpose, the flight's ident or the airport's
   ICAO code it asked about, HTTP status, result sets, cost,
   duration, and for a tracked flight's `/flights` or `/schedules` call the

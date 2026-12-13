@@ -21,7 +21,10 @@ vi.mock('./jobs.js', async (actual) => ({
 }));
 
 async function tasks(configured = true) {
-  const poller = { pollLeg: vi.fn<() => Promise<boolean>>(() => Promise.resolve(true)) };
+  const poller = {
+    pollLeg: vi.fn<() => Promise<boolean>>(() => Promise.resolve(true)),
+    lookUsual: vi.fn<() => Promise<boolean>>(() => Promise.resolve(true)),
+  };
   const sender = {
     configured,
     sendQueued: vi.fn<() => Promise<boolean>>(() => Promise.resolve(true)),
@@ -88,6 +91,8 @@ describe('the jobs’ tasks', () => {
       await tasks();
     expect(await handlers['poll-leg']?.({ dataSource: 'preview', legId: 'leg-1' })).toBe(true);
     expect(poller.pollLeg).toHaveBeenCalledWith('preview', 'leg-1');
+    expect(await handlers['usual-terminal']?.({ dataSource: 'live', legId: 'leg-2' })).toBe(true);
+    expect(poller.lookUsual).toHaveBeenCalledWith('live', 'leg-2');
     expect(await handlers['send-push']?.({ id: 7 })).toBe(true);
     expect(sender.sendQueued).toHaveBeenCalledWith(7);
     expect(await handlers['start-window']?.(null)).toBe(true);

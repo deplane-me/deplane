@@ -111,6 +111,8 @@ matched). Added fields: no API version change.
 #   { ref terminal coordinates match }  match: EXACT | SPLIT | STAND
 # Departure.terminalPlace, Arrival.terminalPlace: TerminalPlace
 #   { name names match }  match: EXACT | NUMBERED | CONTAINS | GATE
+# Departure.usualTerminal, Arrival.usualTerminal: String
+# Departure.likelyTerminalPlace, Arrival.likelyTerminalPlace: TerminalPlace
 {
   flight(id: "DAL671-KJFK-2026-11-27") {
     origin {
@@ -166,9 +168,18 @@ neither finds one, so the app can show a terminal before the gate is known.
 A - West). `hasGates` on a terminal area says whether a gate is in it: one
 without is cargo, an FBO or a connector, drawn as a plain building, never
 named or framed. Answers are compressed (br or gzip) for a client that sends
-`Accept-Encoding`. An app
-asking a server older than these fields gets a validation error: ask again
-without them.
+`Accept-Encoding`.
+
+`usualTerminal` is the terminal the flight's number usually uses there, from
+its last 10 days, in FlightAware's style (4, I, B), while the real one isn't
+known; null once it is, or when there's no clear usual one. Show it as
+"usually", never as the terminal. `likelyTerminalPlace` is that terminal on
+the layout, as `terminalPlace` finds one with no gate. A server works it out
+once per saved flight, when it's saved days ahead (docs/airport-layouts.md,
+"The usual terminal"); reading it never calls FlightAware.
+
+An app asking a server older than these fields gets a validation error: ask
+again without them.
 
 ## Data sources: Live and Preview
 

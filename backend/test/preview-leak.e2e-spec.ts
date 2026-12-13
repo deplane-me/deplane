@@ -16,7 +16,7 @@ import { notRefused, outcomes, outside, rootFields, sender } from './support/sch
 // (NOT_FOUND, BAD_INPUT). A new field a phone needs goes in both lists, here
 // and PREVIEW_SERVER_FIELDS, on purpose; one only a sandbox may use (it acts
 // on the caller's own sandbox), here and SANDBOX_FIELDS. A field on a type
-// below the root (Airport.layout, Departure.gatePlace and terminalPlace)
+// below the root (Airport.layout, Departure.gatePlace, terminalPlace, usualTerminal)
 // comes with the root field it's reached through, as the last test checks
 // for the layouts.
 vi.hoisted(() => {
@@ -118,7 +118,7 @@ describe('a Preview Server answers only what a phone uses (e2e)', () => {
         query: `{ flightsByNumber(airline: "DL", number: "671", on: "2026-11-27") {
           origin { layout { attribution gates { ref } terminals { name hasGates } } }
           departure { gatePlace { ref match } terminalPlace { name names match } }
-          arrival { gatePlace { ref } terminalPlace { name } }
+          arrival { gatePlace { ref } terminalPlace { name } usualTerminal likelyTerminalPlace { name } }
         } }`,
       });
       expect(response.body).not.toHaveProperty('errors');
@@ -139,7 +139,12 @@ describe('a Preview Server answers only what a phone uses (e2e)', () => {
                 gatePlace: { ref: 'B24', match: 'EXACT' },
                 terminalPlace: { name: 'Terminal 4', names: ['Terminal 4'], match: 'NUMBERED' },
               },
-              arrival: { gatePlace: null, terminalPlace: null },
+              arrival: {
+                gatePlace: null,
+                terminalPlace: null,
+                usualTerminal: null,
+                likelyTerminalPlace: null,
+              },
             },
           ],
         },

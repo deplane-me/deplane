@@ -23,6 +23,9 @@ import {
   SANDBOX_SWEEP_TASK,
   START_TASK,
   TIDY_TASK,
+  USUAL_MAX_ATTEMPTS,
+  USUAL_TASK,
+  usualKey,
 } from './keys.js';
 
 // The background work's jobs, as Graphile Worker keeps them (its own schema,
@@ -49,6 +52,7 @@ export {
   SANDBOX_SWEEP_TASK,
   START_TASK,
   TIDY_TASK,
+  USUAL_TASK,
 };
 
 /**
@@ -147,6 +151,25 @@ export async function schedulePoll(
     ${POLL_TASK}, ${payload}::json,
     queue_name := ${POLL_QUEUE}, run_at := ${at}, job_key := ${pollKey(dataSource, legId)},
     job_key_mode := 'replace')`);
+}
+
+/**
+ * The leg's one look for its usual terminals (flights/usual-terminal.service.ts),
+ * due at `at` by the real clock, in the polls queue. Written once, with the
+ * leg's usual_terminals row; `preserve_run_at`, so writing it again (it isn't)
+ * would never move it.
+ */
+export async function scheduleUsualLook(
+  db: Executor,
+  dataSource: DataSource,
+  legId: string,
+  at: Date,
+): Promise<void> {
+  const payload = JSON.stringify({ dataSource, legId } satisfies PollJob);
+  await db.execute(sql`select graphile_worker.add_job(
+    ${USUAL_TASK}, ${payload}::json,
+    queue_name := ${POLL_QUEUE}, run_at := ${at}, max_attempts := ${USUAL_MAX_ATTEMPTS},
+    job_key := ${usualKey(dataSource, legId)}, job_key_mode := 'preserve_run_at')`);
 }
 
 /**

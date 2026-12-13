@@ -17,7 +17,7 @@ import {
   OperatorResponse,
   SchedulesResponse,
 } from './schemas.js';
-import { hasTimetableAt, liveWindowOf, sameFlight, type Window } from './windows.js';
+import { hasTimetableAt, liveWindowOf, recentWindow, sameFlight, type Window } from './windows.js';
 
 const observed = (items: Observed | undefined): items is Observed => items !== undefined;
 
@@ -208,6 +208,15 @@ export class AeroApiProvider implements FlightProvider {
 
   byExternalId(externalId: string, context: CallContext): Promise<Observed[]> {
     return this.flights(externalId, { ident_type: 'fa_flight_id' }, context);
+  }
+
+  /** /flights/{ident} by designator over past bounds (windows.ts's recentWindow); one page. */
+  recentByNumber(airline: string, number: string, from: Date, to: Date, context: CallContext) {
+    const window = recentWindow(from, to, this.now());
+    const bounds = window && { start: isoSeconds(window.start), end: isoSeconds(window.end) };
+    return bounds === null
+      ? Promise.resolve([])
+      : this.flights(`${airline}${number}`, { ident_type: 'designator', ...bounds }, context);
   }
 
   aircraftLegs(registration: string, from: Date, to: Date, context: CallContext) {

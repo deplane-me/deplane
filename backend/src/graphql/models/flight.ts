@@ -67,6 +67,9 @@ export class Departure {
 
   /** Not served: the origin, whose layout `gatePlace` looks on (layout.resolver.ts). */
   airportIcao: string;
+
+  /** Not served: the saved leg, whose usual terminal `usualTerminal` reads (usual-views.ts); null for a search result. */
+  legId: string | null;
 }
 
 @ObjectType({ description: 'On is wheels down, in is at the gate.' })
@@ -106,6 +109,9 @@ export class Arrival {
 
   /** Not served: where it lands (the diversion airport when diverted), whose layout `gatePlace` looks on. */
   airportIcao: string;
+
+  /** Not served: the saved leg, whose usual terminal `usualTerminal` reads (usual-views.ts); null for a search result. */
+  legId: string | null;
 }
 
 @ObjectType()

@@ -1,8 +1,9 @@
 import { Injectable } from '@nestjs/common';
 
 import { LegPoller } from './leg-poller.service.js';
-import type { DataSource } from './store.js';
+import { type DataSource, FlightStore } from './store.js';
 import { TrackingService } from './tracking.service.js';
+import { UsualTerminalService } from './usual-terminal.service.js';
 
 const MINUTE = 60_000;
 // How long a claimed leg's next_poll_at is moved on while its poll runs.
@@ -25,6 +26,8 @@ export class PollerService {
   constructor(
     private readonly legs: LegPoller,
     private readonly tracker: TrackingService,
+    private readonly store: FlightStore,
+    private readonly usual: UsualTerminalService,
   ) {}
 
   /** The leg's poll, if it's due. Whether it was polled. */
@@ -35,5 +38,10 @@ export class PollerService {
     }
     await this.legs.poll(dataSource, legId, due);
     return true;
+  }
+
+  /** The leg's one look for its usual terminals (its `usual-terminal` job), if it's still waiting for it. */
+  async lookUsual(dataSource: DataSource, legId: string): Promise<boolean> {
+    return this.usual.look(dataSource, legId, await this.store.record(dataSource, legId));
   }
 }

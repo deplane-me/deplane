@@ -3,7 +3,7 @@ import { alertWarranted, alertWording, checkinReminder } from './alerts.js';
 import { activityConnection, activityPriority, staleDate } from './freshness.js';
 import { alertMissed, alertRepeated, flipFlop } from './news.js';
 import { phoneSaw } from './phone.js';
-import { cost, pollCadence, pollOutcome, readPaid } from './polling.js';
+import { cost, pollCadence, pollOutcome, readPaid, usualOnce } from './polling.js';
 import { refreshRate } from './refresh.js';
 import { apns, outboxStuck, switches } from './sending.js';
 import type { Check, CheckContext, Finding, TrailEvent } from './shared.js';
@@ -38,6 +38,7 @@ export const CHECKS: readonly Check[] = [
   pollOutcome,
   cost,
   readPaid,
+  usualOnce,
   transitions,
   apns,
   switches,

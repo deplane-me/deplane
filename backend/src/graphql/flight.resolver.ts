@@ -106,6 +106,7 @@ export class FlightResolver {
     return {
       timeZone: airportOf(origin, flight.originIcao).timeZone,
       airportIcao: flight.originIcao,
+      legId: flight.legId,
       terminal: flight.depTerminal,
       gate: flight.depGate,
       gateWas: moved?.old ?? null,
@@ -129,6 +130,7 @@ export class FlightResolver {
     return {
       timeZone: airportOf(await context.loaders.airport.load(landsAt), landsAt).timeZone,
       airportIcao: landsAt,
+      legId: flight.legId,
       terminal: flight.arrTerminal,
       gate: flight.arrGate,
       baggage: flight.baggage,

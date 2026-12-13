@@ -3,7 +3,9 @@ import { Test } from '@nestjs/testing';
 import type { Due } from '../audit/poll-audit.service.js';
 import { LegPoller } from './leg-poller.service.js';
 import { PollerService } from './poller.service.js';
+import { FlightStore } from './store.js';
 import { TrackingService } from './tracking.service.js';
+import { UsualTerminalService } from './usual-terminal.service.js';
 
 // A leg's poll job, with what it calls stood in for: it polls only what the
 // tracking row's claim says is due, saying when it was due and why.
@@ -17,14 +19,22 @@ async function poller(claimed: Due | null) {
     ),
   };
   const legs = { poll: vi.fn<(dataSource: string, legId: string, due: Due) => Promise<void>>() };
+  const record = { id: 'X', legId: 'leg-3' };
+  const usual = {
+    look: vi.fn<(dataSource: string, legId: string, found: unknown) => Promise<boolean>>(() =>
+      Promise.resolve(true),
+    ),
+  };
   const moduleRef = await Test.createTestingModule({
     providers: [
       PollerService,
       { provide: LegPoller, useValue: legs },
       { provide: TrackingService, useValue: tracker },
+      { provide: FlightStore, useValue: { record: () => Promise.resolve(record) } },
+      { provide: UsualTerminalService, useValue: usual },
     ],
   }).compile();
-  return { service: moduleRef.get(PollerService), tracker, legs };
+  return { service: moduleRef.get(PollerService), tracker, legs, usual, record };
 }
 
 describe('a leg’s poll job', () => {
@@ -39,5 +49,11 @@ describe('a leg’s poll job', () => {
     const { service, legs } = await poller(null);
     expect(await service.pollLeg('live', 'leg-2')).toBe(false);
     expect(legs.poll).not.toHaveBeenCalled();
+  });
+
+  it('runs a leg’s look for its usual terminals with its stored record', async () => {
+    const { service, usual, record } = await poller(null);
+    expect(await service.lookUsual('live', 'leg-3')).toBe(true);
+    expect(usual.look).toHaveBeenCalledWith('live', 'leg-3', record);
   });
 });

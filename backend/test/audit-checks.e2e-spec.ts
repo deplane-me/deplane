@@ -7,7 +7,7 @@ import { flyUa2012, UA2012 } from './support/journey.js';
 // clean as it is, and each one firing on a copy doctored to break its rule:
 // a wrong alert, a missed one, a repeat, a flip-flop, a check-in reminder too late, a Live Activity left
 // stale, started twice or redrawn too soon, a bad stale-date, priority or connection, a late poll, a wrong
-// cost, a read that paid, a phase going back, an APNs failure, a push past a switch, a stuck
+// cost, a read that paid, a usual-terminal look decided twice, a phase going back, an APNs failure, a push past a switch, a stuck
 // outbox row, refreshes too close together, a push the phone never saw.
 const stub = await vi.hoisted(async () => {
   process.env.RATE_LIMIT_PER_MINUTE = '1000';
@@ -151,6 +151,11 @@ const DOCTORS: Record<string, Doctor> = {
     ).correlationId = 'a-page-load';
     return events;
   },
+  // UA 2012 was saved five hours out: decided not to look. Decided again, as a second save racing it might.
+  'usual-once': (events) => [
+    ...events,
+    later(first(events, is('usual.decided')), 60_000, 9_000_007),
+  ],
   cost: (events) => {
     first(events, is('provider.call')).detail.costUsd = 0.005;
     return events;
