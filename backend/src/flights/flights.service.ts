@@ -3,12 +3,12 @@ import { Injectable } from '@nestjs/common';
 import { badInput, notFound } from '../errors.js';
 import { LiveActivityStarter } from '../push/starter.service.js';
 import { keyOf } from './flight-id.js';
+import { FlightFollowUps } from './follow-ups.service.js';
 import { IngestService } from './ingest.service.js';
 import { PlacementService } from './placement.service.js';
 import { SearchService } from './search.service.js';
 import { type DataSource, type FlightRecord, FlightStore } from './store.js';
 import { TrackingService } from './tracking.service.js';
-import { UsualTerminalService } from './usual-terminal.service.js';
 
 /** One flight by its id, in a data source: reading it, saving it, taking it off. */
 @Injectable()
@@ -20,7 +20,7 @@ export class FlightsService {
     private readonly search: SearchService,
     private readonly tracking: TrackingService,
     private readonly starter: LiveActivityStarter,
-    private readonly usual: UsualTerminalService,
+    private readonly followUps: FlightFollowUps,
   ) {}
 
   /**
@@ -72,11 +72,12 @@ export class FlightsService {
       throw notFound(`There’s no flight ${id}.`);
     }
     await this.tracking.track(dataSource, userId, legId, seededOn);
-    // Whether to look up the terminals its number usually uses, now rather
-    // than at its first poll, which may be days away (usual-terminal.service.ts).
-    await this.usual.consider(
+    // Whether to look up the terminals its number usually uses, and its
+    // airports' layouts, now rather than at its first poll, which may be days
+    // away (follow-ups.service.ts).
+    await this.followUps.after(
       (await this.store.record(dataSource, legId)) ?? record,
-      this.usual.now(dataSource),
+      this.followUps.now(dataSource),
     );
     // Saved inside the Live Activity start window: started now, not on the next minute's job.
     await this.starter.startDue({ dataSource, legIds: [legId] });

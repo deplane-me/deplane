@@ -329,11 +329,20 @@ They change rarely and are the same for everyone, so they're server-wide
 reference data like `airports`: one `airport_layouts` row per airport, no
 data source. Each server fetches its own from Overpass in a job
 (`refresh-airport-layout`, keyed `layout:<icao>` and replaced, so pods
-starting together queue one), queued at a worker's start and by a daily
-cron (`check-airport-layouts`) for an airport with none or one 30 days old,
-3 minutes apart in their own queue (`airport-layouts`), so the 30 hubs'
-fetches reach the shared Overpass one at a time; a failure keeps the old
-one. A read never fetches. Which terminal areas have gates (`hasGates`) and
+starting together queue one) by `LayoutQueue`
+(`backend/src/airport-layouts/layout-queue.service.ts`), for the built-in list
+and every airport a saved flight uses: on saving, at each poll, at a
+worker's start and by a daily cron (`check-airport-layouts`, which takes in
+the flights saved before), for an airport with no layout or one 30 days old,
+not queued in the last day (`airport_layout_requests`). The airports flights
+bring in are capped at `AIRPORT_LAYOUTS_PER_DAY` in any 24 hours, counted from
+those requests, so a public Preview Server can't flood Overpass. Each fetch
+goes 3 minutes after the last in their own queue (`airport-layouts`), so they
+reach the shared Overpass one at a time; a failure keeps what's stored. A
+fetched layout is judged by a pure function (`verdict.ts`: 10 gates, 70% in a
+terminal, a terminal with gates) and served only while it passes; one that
+doesn't is kept, with why, so it waits 30 days like any other, and one that
+fails after passing stops being served. A read never fetches. Which terminal areas have gates (`hasGates`) and
 which of them a flight's terminal names (`terminalPlace`) are worked out when
 answering, so a change to those rules needs no refetch.
 

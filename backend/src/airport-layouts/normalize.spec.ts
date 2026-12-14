@@ -45,6 +45,11 @@ describe('normalizeLayout', () => {
       ['node/2005', '8', 'Terminal 8'],
       ['node/2008', 'C1', 'Terminal 8'],
       ['node/2009', 'Z9', null],
+      ['node/2010', 'B26', 'Terminal 4'],
+      ['node/2011', 'B28', 'Terminal 4'],
+      ['node/2012', '32', 'Terminal 8'],
+      ['node/2013', '33', 'Terminal 8'],
+      ['node/2014', '10', 'Terminal 8'],
     ]);
     expect(gates[0]?.coordinates).toEqual([-73.787, 40.6415]);
   });

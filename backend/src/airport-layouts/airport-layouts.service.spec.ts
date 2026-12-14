@@ -4,10 +4,11 @@ import { Clock } from '../clock.js';
 import type { Database } from '../core/database/index.js';
 import type { Env } from '../env.js';
 import { AirportLayouts } from './airport-layouts.service.js';
+import { LayoutQueue } from './layout-queue.service.js';
 import type { Fetcher } from './overpass.js';
 
-// The service's switches, with nothing behind them: a database and a fetch
-// that fail if touched. What it does when on: test/airport-layouts.e2e-spec.ts.
+// The switch, with nothing behind it: a database and a fetch that fail if
+// touched. What they do when on: test/airport-layouts*.e2e-spec.ts.
 
 const untouched = new Proxy(
   {},
@@ -21,26 +22,22 @@ const untouched = new Proxy(
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion
 const database = { db: untouched } as unknown as Database;
 const fetcher: Fetcher = () => Promise.reject(new Error('Overpass was asked'));
-
-const service = (on: 'on' | 'off') => {
-  const values: Partial<Env> = { AIRPORT_LAYOUTS: on, OVERPASS_URL: 'http://127.0.0.1:9/' };
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-  const config = { get: (name: keyof Env) => values[name] } as unknown as ConfigService<Env, true>;
-  return new AirportLayouts(config, database, new Clock(), fetcher);
+const values: Partial<Env> = {
+  AIRPORT_LAYOUTS: 'off',
+  OVERPASS_URL: 'http://127.0.0.1:9/',
+  AIRPORT_LAYOUTS_PER_DAY: 50,
 };
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion
+const config = { get: (name: keyof Env) => values[name] } as unknown as ConfigService<Env, true>;
 
-describe('AirportLayouts', () => {
-  it('with AIRPORT_LAYOUTS=off, fetches nothing, queues nothing and serves no layout', async () => {
-    const off = service('off');
-    expect(off.enabled).toBe(false);
-    expect(await off.scheduleDue()).toEqual([]);
-    expect(await off.refresh('KJFK')).toBe(false);
-    expect(await off.layout('KJFK')).toBeNull();
-  });
-
-  it('never fetches or reads an airport not in its list', async () => {
-    const on = service('on');
-    expect(await on.refresh('PHNL')).toBe(false);
-    expect(await on.layout('PHNL')).toBeNull();
+describe('AIRPORT_LAYOUTS=off', () => {
+  it('fetches nothing, queues nothing and serves no layout', async () => {
+    const layouts = new AirportLayouts(config, database, new Clock(), fetcher);
+    const queue = new LayoutQueue(config, database, new Clock());
+    expect(layouts.enabled).toBe(false);
+    expect(await queue.scheduleDue()).toEqual([]);
+    expect(await queue.want(['KJFK', 'YMML'])).toEqual([]);
+    expect(await layouts.refresh('KJFK')).toBe(false);
+    expect(await layouts.layout('KJFK')).toBeNull();
   });
 });

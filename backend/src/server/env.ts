@@ -1,9 +1,13 @@
 import { z } from 'zod';
 
+import { LAYOUTS_ENV } from '../airport-layouts/env.js';
+
 // The environment variables serverInfo reads (SERVERS-CONTRACT.md; UPDATE_CHECK
-// for its updates, updates/updates.service.ts), part of
-// EnvSchema (src/env.ts, which also checks ROUTE_URLS parses: routes.ts).
+// for its updates, updates/updates.service.ts), and the airports' layouts'
+// (airport-layouts/env.ts), part of EnvSchema (src/env.ts, which also checks
+// ROUTE_URLS parses: routes.ts).
 export const SERVER_ENV = {
+  ...LAYOUTS_ENV,
   ROUTE_LABEL: z
     .string()
     .min(1)

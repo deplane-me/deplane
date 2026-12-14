@@ -55,11 +55,13 @@ docs/server.md, "What it costs", has what a flight costs to follow.
 
 ## Airport layouts
 
-The server fetches the large US hubs' terminals and gates from OpenStreetMap, through the
-public Overpass API, when it first starts and every 30 days after, so the app
-can show the flight's gate on the map. The request asks for the airport's
-map features only; nothing about you, your flights or the server goes with
-it. `AIRPORT_LAYOUTS=off` turns it off, and `OVERPASS_URL` names another
+The server fetches airports' terminals and gates from OpenStreetMap, through
+the public Overpass API: the large US hubs' when it first starts, and any
+airport a saved flight uses, then every 30 days, so the app can show the
+flight's gate on the map where the airport is mapped well enough. The request
+names the airport only; nothing about you, your flights or the server goes
+with it. `AIRPORT_LAYOUTS=off` turns it off, `AIRPORT_LAYOUTS_PER_DAY` (50)
+caps the airports flights bring in a day, and `OVERPASS_URL` names another
 Overpass instance: docs/airport-layouts.md.
 
 ## Update check

@@ -34,6 +34,7 @@ export {
 } from './across/devices.js';
 export { reconcileJobs } from './across/jobs.js';
 export { undecidedLegs } from './across/usual.js';
+export { airportsInUse } from './across/airports.js';
 export { type Fold, foldUserFlights } from './across/users.js';
 export { legsInTheAir } from './across/redraw.js';
 export { idleSandboxes, ownClocks } from './across/sandboxes.js';
