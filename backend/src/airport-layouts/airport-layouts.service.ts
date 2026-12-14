@@ -112,6 +112,16 @@ export class AirportLayouts {
     return row;
   }
 
+  /** An airport's layout fresh from Overpass, not stored (`cli layouts census --fetch`; refused under tests). */
+  async fetchOnly(icao: string) {
+    return (await fetchLayout(this.fetcher, this.url, icao)).layout;
+  }
+
+  /** Every stored layout, usable or not (`cli layouts census`, `sheet`). */
+  stored(): Promise<StoredLayout[]> {
+    return this.database.db.select().from(airportLayouts).orderBy(asc(airportLayouts.icao));
+  }
+
   /** Every checked airport, usable or not, for `cli layouts list`. */
   async list(): Promise<Checked[]> {
     const rows = await this.database.db

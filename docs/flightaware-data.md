@@ -134,6 +134,7 @@ job can't run (the server switched off) still keeps nothing past 30.
 | `provider_calls`                                                                          | The ledger: each call's endpoint, purpose, cost and status                                               | Kept (its own accounting); a failed call's message, which can quote FlightAware's answer, cleared at 25 days |
 | `airports`, `airlines` with source `aeroapi`                                              | One filled in from `/airports/{id}` or `/operators/{id}`                                                 | Refreshed or reduced at 25 days from `updated_at` (next section)                                             |
 | `flight_legs`, `flight_state` times and phase, `saved_flights`                            | Which flight it is (airline, number, origin, date), its scheduled, estimated and actual times, its phase | Kept: the user's flight record (below)                                                                       |
+| `layout_match_stats`                                                                      | Counts of how gates and terminals matched airports' layouts; for a miss, the value's shape (`A-99`)      | Not FlightAware's data: counts and shapes only, never a gate or terminal. Kept 180 days                      |
 
 Clearing a field leaves the flight readable. The API's fields for gates,
 terminals, the belt, the aircraft and codeshares are all optional, and the
