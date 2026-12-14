@@ -24,6 +24,10 @@ const COUNTERS = {
   'flights.changes': ['Changes reported (flight_changes rows), by field', '{change}'],
   'flights.pushes': ['Pushes, by kind and what became of them', '{push}'],
   'flights.audit.events': ['Audit trail events written, by kind', '{event}'],
+  'flights.layout.matches': [
+    "A flight's gate or terminal found on its airport's layout, by airport, field and outcome",
+    '{match}',
+  ],
   'flights.iroh.connections': [
     'Iroh connections accepted, by the path first chosen',
     '{connection}',

@@ -35,6 +35,7 @@ export {
 export { reconcileJobs } from './across/jobs.js';
 export { undecidedLegs } from './across/usual.js';
 export { airportsInUse } from './across/airports.js';
+export { pruneMatchStats } from './across/matches.js';
 export { type Fold, foldUserFlights } from './across/users.js';
 export { legsInTheAir } from './across/redraw.js';
 export { idleSandboxes, ownClocks } from './across/sandboxes.js';
@@ -61,6 +62,7 @@ export {
 } from '../flights/flights.table.js';
 export { savedFlights } from '../flights/saved-flights.table.js';
 export { usualTerminals } from '../flights/usual-terminals.table.js';
+export { layoutMatchStats } from '../airport-layouts/match-stats.table.js';
 export { followedFlights } from '../flights/followed-flights.table.js';
 export { previewSeeds } from '../flights/preview-seeds.table.js';
 export { previewSandboxes } from '../preview/sandboxes.table.js';

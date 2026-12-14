@@ -231,6 +231,45 @@ OpenStreetMap's data is under the
 That's a good-faith reading, not legal advice: each server's operator is
 responsible for their own use.
 
+## When an airport looks wrong
+
+Measure before guessing. Four commands, against the server's database
+(`npm run cli --workspace backend -- layouts <command>`):
+
+- `layouts matches [--days 30] [--source live] [ICAO...]`: how real flights'
+  gates and terminals matched, per airport. Each time an ingest brings an end
+  a gate or terminal that's new or changed (once per value per leg, not every
+  poll) at an airport with a usable layout, the matcher's outcome is counted
+  (gate: EXACT, SPLIT, STAND or none; terminal: EXACT, NUMBERED, CONTAINS,
+  GATE or none; a usual terminal at its look the same), and for a none the
+  value's shape: each digit 9, each letter A, the rest as it is ("A-12" is
+  `A-99`, "T1" `A9`). Only counts and shapes are kept, by airport, data
+  source and day (`layout_match_stats`, 180 days): never the value, so
+  nothing of FlightAware's (docs/flightaware-data.md). The report gives the
+  rates by outcome and the shapes nothing matched; the same counts go out as
+  the `flights.layout.matches` metric.
+- `layouts census [--json out.json] [--against previous.json] [--fetch] [ICAO...]`:
+  the stored layouts as the matchers see them: gates, those outside any
+  terminal, duplicate refs, terminals with and without gates, unnamed ones,
+  the size served; the gate ref shapes, flagging any no rule is for; the
+  terminal names and what each probe (1 to 9, A to F, I, D, T1, and each name
+  itself) reaches, flagging names nothing reaches and probes that reach
+  several; and the verdict. `--json` writes it, `--against` an earlier one's
+  JSON prints only what changed per airport. To check a matcher change across
+  every airport: census to a file, change, census `--against` that file, read
+  the diff. The JSON is OpenStreetMap's data, reshaped: keep it outside the
+  repo. `--fetch` fetches the named airports fresh instead (never under tests).
+- `layouts sheet out.html`: one page with a small drawing of every usable
+  airport, terminals with gates lit and named, the others dim, gates as dots,
+  those outside every terminal in red.
+- `layouts list`: every airport checked, and why one isn't served.
+
+An oddity found becomes a made-up fixture in the matcher's spec first
+(`terminals.spec.ts`, `gates.spec.ts`, `normalize.spec.ts`), then a generic
+fix: no airport's or terminal's name in the code. When unsure, show less:
+no gate on the map beats a wrong one. A problem in the data is fixed in
+OpenStreetMap (below).
+
 ## A wrong gate
 
 Fix it in OpenStreetMap: edit the gate's node (its `ref`, or where it is) or

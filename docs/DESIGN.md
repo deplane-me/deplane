@@ -342,7 +342,12 @@ reach the shared Overpass one at a time; a failure keeps what's stored. A
 fetched layout is judged by a pure function (`verdict.ts`: 10 gates, 70% in a
 terminal, a terminal with gates) and served only while it passes; one that
 doesn't is kept, with why, so it waits 30 days like any other, and one that
-fails after passing stops being served. A read never fetches. Which terminal areas have gates (`hasGates`) and
+fails after passing stops being served. A read never fetches. How well real
+flights match is counted in the ingest's transaction (`MatchCounter`: each
+gate or terminal once per value per leg, its outcome, and for a miss its
+shape, never the value), so a matcher change is judged on counts and on a
+census of every stored layout (`cli layouts matches`, `census --against`),
+not by guessing. Which terminal areas have gates (`hasGates`) and
 which of them a flight's terminal names (`terminalPlace`) are worked out when
 answering, so a change to those rules needs no refetch.
 
@@ -708,7 +713,8 @@ and correlation id, and metrics (`backend/src/audit/telemetry.ts`):
 `flights.polls` by outcome, `flights.poll.lateness`, `flights.provider.calls`,
 `.cost`, `.duration` and `.refusals`, `flights.ingests`, `flights.changes` by
 field, `flights.pushes` by kind and outcome, `flights.apns.duration`,
-`flights.outbox.pending` and `.oldest_age`, `flights.audit.events`. All
+`flights.outbox.pending` and `.oldest_age`, `flights.audit.events`,
+`flights.layout.matches` by airport, field and outcome. All
 through OpenTelemetry (`backend/src/tracing.ts`), off without `OTEL_*` as in
 tests, and redacted before they leave (docs/telemetry.md).
 

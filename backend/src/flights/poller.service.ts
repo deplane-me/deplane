@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 
+import { MatchCounter } from '../airport-layouts/match-counter.service.js';
 import { Database } from '../core/database/index.js';
 import { undecidedLegs } from '../sourced/gate.js';
 import { LegPoller } from './leg-poller.service.js';
@@ -31,6 +32,7 @@ export class PollerService {
     private readonly store: FlightStore,
     private readonly usual: UsualTerminalService,
     private readonly database: Database,
+    private readonly matches: MatchCounter,
   ) {}
 
   /** The leg's poll, if it's due. Whether it was polled. */
@@ -43,9 +45,22 @@ export class PollerService {
     return true;
   }
 
-  /** The leg's one look for its usual terminals (its `usual-terminal` job), if it's still waiting for it. */
+  /**
+   * The leg's one look for its usual terminals (its `usual-terminal` job), if
+   * it's still waiting for it; then how what it found fares on the layouts,
+   * counted (airport-layouts/match-counter.service.ts).
+   */
   async lookUsual(dataSource: DataSource, legId: string): Promise<boolean> {
-    return this.usual.look(dataSource, legId, await this.store.record(dataSource, legId));
+    const record = await this.store.record(dataSource, legId);
+    const looked = await this.usual.look(dataSource, legId, record);
+    const found = looked ? await this.usual.usualFor({ dataSource }, legId) : null;
+    if (record !== undefined && found !== null) {
+      await this.matches.usual(this.database.db, dataSource, [
+        { airport: record.originIcao, terminal: found.departure },
+        { airport: record.divertedToIcao ?? record.destinationIcao, terminal: found.arrival },
+      ]);
+    }
+    return looked;
   }
 
   /**

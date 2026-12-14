@@ -1,5 +1,6 @@
 import { Test } from '@nestjs/testing';
 
+import { MatchCounter } from '../airport-layouts/match-counter.service.js';
 import type { Due } from '../audit/poll-audit.service.js';
 import { Database } from '../core/database/index.js';
 import { LegPoller } from './leg-poller.service.js';
@@ -20,10 +21,22 @@ async function poller(claimed: Due | null) {
     ),
   };
   const legs = { poll: vi.fn<(dataSource: string, legId: string, due: Due) => Promise<void>>() };
-  const record = { id: 'X', legId: 'leg-3' };
+  const record = {
+    id: 'X',
+    legId: 'leg-3',
+    originIcao: 'KJFK',
+    destinationIcao: 'KLAX',
+    divertedToIcao: null,
+  };
   const usual = {
     look: vi.fn<(dataSource: string, legId: string, found: unknown) => Promise<boolean>>(() =>
       Promise.resolve(true),
+    ),
+    usualFor: () => Promise.resolve({ departure: '4', arrival: null }),
+  };
+  const matches = {
+    usual: vi.fn<(db: unknown, dataSource: string, ends: unknown) => Promise<void>>(() =>
+      Promise.resolve(),
     ),
   };
   const moduleRef = await Test.createTestingModule({
@@ -35,9 +48,10 @@ async function poller(claimed: Due | null) {
       // The catch-up's query is the e2e test's (test/usual-terminal.e2e-spec.ts).
       { provide: Database, useValue: { db: {} } },
       { provide: UsualTerminalService, useValue: usual },
+      { provide: MatchCounter, useValue: matches },
     ],
   }).compile();
-  return { service: moduleRef.get(PollerService), tracker, legs, usual, record };
+  return { service: moduleRef.get(PollerService), tracker, legs, usual, record, matches };
 }
 
 describe('a leg’s poll job', () => {
@@ -54,9 +68,13 @@ describe('a leg’s poll job', () => {
     expect(legs.poll).not.toHaveBeenCalled();
   });
 
-  it('runs a leg’s look for its usual terminals with its stored record', async () => {
-    const { service, usual, record } = await poller(null);
+  it('runs a leg’s look for its usual terminals with its stored record, and counts what it found', async () => {
+    const { service, usual, record, matches } = await poller(null);
     expect(await service.lookUsual('live', 'leg-3')).toBe(true);
     expect(usual.look).toHaveBeenCalledWith('live', 'leg-3', record);
+    expect(matches.usual).toHaveBeenCalledWith(expect.anything(), 'live', [
+      { airport: 'KJFK', terminal: '4' },
+      { airport: 'KLAX', terminal: null },
+    ]);
   });
 });

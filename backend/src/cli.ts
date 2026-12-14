@@ -61,12 +61,16 @@ if (command === 'schedule') {
     await client.end();
     await closeServed();
   }
-} else if (command === 'layouts' && rest[0] === 'list') {
-  // Every airport this server has checked (airport-layouts/list-cli.ts).
+} else if (
+  command === 'layouts' &&
+  ['list', 'matches', 'census', 'sheet'].includes(rest[0] ?? '')
+) {
+  // What this server has: every airport checked, how flights match them, a
+  // census of the layouts, a sheet of them (airport-layouts/list-cli.ts).
   await startCliDatabase();
   try {
-    const { runLayoutsList } = await import('./airport-layouts/list-cli.js');
-    process.exitCode = await runLayoutsList();
+    const { runLayoutsDbCommand } = await import('./airport-layouts/list-cli.js');
+    process.exitCode = await runLayoutsDbCommand(rest);
   } finally {
     await closeServed();
   }
