@@ -121,8 +121,9 @@ too thin to call usual), a tie going to the most recent. No rule guesses
 from the route (international or domestic).
 
 It costs one FlightAware call, so each saved flight gets one look at most,
-decided when it's saved (or, for one saved before, at its next poll): only
-while it leaves more than 6 hours from now and an end has no terminal yet.
+decided when it's saved (or, for one saved before that, when a worker
+starts, the looks a minute apart, else at its next poll): only while it
+leaves more than 6 hours from now and an end has no terminal yet.
 The look is one page of `/flights/{ident}` ($0.005), as tracking, tried 3
 times at most; never again for that flight, whatever came of it. Why it
 looked, or didn't, and what it found are in the audit trail (`usual.decided`,

@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
+import { Database } from '../core/database/index.js';
+import { undecidedLegs } from '../sourced/gate.js';
 import { LegPoller } from './leg-poller.service.js';
 import { type DataSource, FlightStore } from './store.js';
 import { TrackingService } from './tracking.service.js';
@@ -28,6 +30,7 @@ export class PollerService {
     private readonly tracker: TrackingService,
     private readonly store: FlightStore,
     private readonly usual: UsualTerminalService,
+    private readonly database: Database,
   ) {}
 
   /** The leg's poll, if it's due. Whether it was polled. */
@@ -43,5 +46,26 @@ export class PollerService {
   /** The leg's one look for its usual terminals (its `usual-terminal` job), if it's still waiting for it. */
   async lookUsual(dataSource: DataSource, legId: string): Promise<boolean> {
     return this.usual.look(dataSource, legId, await this.store.record(dataSource, legId));
+  }
+
+  /**
+   * The worker's catch-up at start: every leg still polled with no
+   * usual-terminal decision (saved before it was made on saving) gets one
+   * now, by the same rule and the same once-per-leg row, rather than at its
+   * next poll, which for a flight days out is too late. The looks are queued
+   * a minute apart (in the polls queue, one at a time) so a server with many
+   * such legs doesn't spend the provider's rate limit at once. How many it
+   * queued a look for.
+   */
+  async catchUpUsual(): Promise<number> {
+    let looks = 0;
+    for (const { dataSource, legId } of await undecidedLegs(this.database.db)) {
+      const record = await this.store.record(dataSource, legId);
+      const now = this.usual.now(dataSource);
+      if (record !== undefined && (await this.usual.consider(record, now, looks * MINUTE))) {
+        looks += 1;
+      }
+    }
+    return looks;
   }
 }

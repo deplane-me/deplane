@@ -342,9 +342,11 @@ number usually uses (`backend/src/flights/usual-terminal.ts`, a pure function
 over its recent legs: the most common among those between the same airports,
 two at least, a tie to the most recent), and `likelyTerminalPlace` finds it
 on the layout as `terminalPlace` would. It costs a provider call, so it's
-decided once per saved leg, on saving (and for a leg saved before, at its next
-poll): one look while it leaves more than 6 hours out and an end has no
-terminal yet. The decision and why go in `usual_terminals` and the trail
+decided once per saved leg, on saving (and for a leg saved before decisions
+were made on saving, when a worker starts: every leg still polled with no
+row, `undecidedLegs` across data sources, the looks queued a minute apart;
+else at its next poll): one look while it leaves more than 6 hours out and
+an end has no terminal yet. The decision and why go in `usual_terminals` and the trail
 (`usual.decided`) in one transaction, with the look's job (`usual-terminal`,
 keyed by the leg, in the polls queue so it never races a poll for the rate
 limit, 3 tries): one page of `/flights/{ident}` for the last 10 days, through

@@ -111,6 +111,8 @@ export class JobWorker implements OnModuleInit, OnApplicationBootstrap, BeforeAp
     await scheduleRetention(this.database.db, this.clock.now());
     // An airport with no layout, or an old one, gets its fetch now (airport-layouts/).
     await this.tasks.checkLayouts();
+    // A saved leg with no usual-terminal decision (saved before they were made on saving) gets one now.
+    await this.tasks.catchUpUsual();
     this.tasks.workerStarted();
     this.runner = await this.start();
   }

@@ -44,6 +44,7 @@ async function worker(env: Record<string, unknown>) {
   const tasks = {
     workerStarted: vi.fn<() => void>(),
     checkLayouts: vi.fn<() => Promise<boolean>>(() => Promise.resolve(true)),
+    catchUpUsual: vi.fn<() => Promise<boolean>>(() => Promise.resolve(false)),
     handlers: () => ({
       'poll-leg': poll,
       'send-push': () => Promise.resolve(true),
@@ -85,6 +86,8 @@ describe('the job worker', () => {
     expect(tasks.workerStarted).toHaveBeenCalledTimes(1);
     // The airports' layouts missing or old get their fetch at start.
     expect(tasks.checkLayouts).toHaveBeenCalledTimes(1);
+    // And legs saved before usual-terminal decisions were made on saving get theirs.
+    expect(tasks.catchUpUsual).toHaveBeenCalledTimes(1);
     expect(graphile.run).toHaveBeenCalledWith(
       expect.objectContaining({
         useNodeTime: true,

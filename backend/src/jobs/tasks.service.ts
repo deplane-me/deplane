@@ -109,6 +109,15 @@ export class JobTasks {
     return this.quietly(async () => (await this.layouts.scheduleDue()).length > 0);
   }
 
+  /**
+   * At start: a usual-terminal decision for every leg still polled that has
+   * none (saved before decisions were made on saving), its looks spaced a
+   * minute apart (flights/poller.service.ts). Never throws.
+   */
+  catchUpUsual(): Promise<boolean> {
+    return this.quietly(async () => (await this.poller.catchUpUsual()) > 0);
+  }
+
   /** A timed task's work, never thrown: logged, and false (it runs again). */
   private async quietly(work: () => Promise<boolean>): Promise<boolean> {
     try {

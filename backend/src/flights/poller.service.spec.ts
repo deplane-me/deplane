@@ -1,6 +1,7 @@
 import { Test } from '@nestjs/testing';
 
 import type { Due } from '../audit/poll-audit.service.js';
+import { Database } from '../core/database/index.js';
 import { LegPoller } from './leg-poller.service.js';
 import { PollerService } from './poller.service.js';
 import { FlightStore } from './store.js';
@@ -31,6 +32,8 @@ async function poller(claimed: Due | null) {
       { provide: LegPoller, useValue: legs },
       { provide: TrackingService, useValue: tracker },
       { provide: FlightStore, useValue: { record: () => Promise.resolve(record) } },
+      // The catch-up's query is the e2e test's (test/usual-terminal.e2e-spec.ts).
+      { provide: Database, useValue: { db: {} } },
       { provide: UsualTerminalService, useValue: usual },
     ],
   }).compile();

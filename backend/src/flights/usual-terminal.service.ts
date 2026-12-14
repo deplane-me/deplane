@@ -53,10 +53,14 @@ export class UsualTerminalService {
     return this.clock.at(dataSource);
   }
 
-  /** On saving, and at each poll: decides, once, whether the leg gets its look, and queues it if so. */
-  async consider(record: Flight, now: Date): Promise<void> {
+  /**
+   * On saving, at each poll, and in the worker's catch-up at start (which
+   * spaces the looks `lookInMs` apart): decides, once, whether the leg gets
+   * its look, and queues it if so. Whether it decided to look now.
+   */
+  consider(record: Flight, now: Date, lookInMs = 0): Promise<boolean> {
     if (record.legId === null) {
-      return;
+      return Promise.resolve(false);
     }
     const leg = legOf({ ...record, legId: record.legId });
     const { times } = record;
@@ -68,25 +72,27 @@ export class UsualTerminalService {
       },
       now,
     );
-    await this.database.db.transaction(async (tx) => {
+    return this.database.db.transaction(async (tx) => {
       const decided = await sourced(tx, leg.dataSource)
         .insert(usualTerminals)
         .values({ legId: leg.legId, status: look ? 'looking' : 'skipped', why, decidedAt: now })
         .onConflictDoNothing()
         .returning({ legId: usualTerminals.legId });
       if (decided.length === 0) {
-        // Decided at an earlier poll: never again.
-        return;
+        // Decided before (on saving, a poll, a catch-up): never again.
+        return false;
       }
       if (look) {
+        const at = new Date(now.getTime() + lookInMs);
         await scheduleUsualLook(
           tx,
           leg.dataSource,
           leg.legId,
-          this.clock.realAt(leg.dataSource, now),
+          this.clock.realAt(leg.dataSource, at),
         );
       }
       await this.audit.decided(tx, leg, look, why);
+      return look;
     });
   }
 
