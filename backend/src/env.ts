@@ -148,18 +148,9 @@ export const EnvSchema = CoreEnvSchema.extend({
     .describe(
       'The https address the backend is reached at, put in pairing links (the phone redeems there when the link has no Iroh ticket). Unset: links carry only the code and the ticket',
     ),
-  // ROUTE_LABEL, ROUTE_URLS, SERVER_NAME, PLATFORM, UPDATE_CHECK: what serverInfo says.
+  // ROUTE_LABEL, ROUTE_URLS, SERVER_NAME, PLATFORM, UPDATE_CHECK: what serverInfo
+  // says; and AIRPORT_LAYOUTS, OVERPASS_URL, AIRPORT_LAYOUTS_PER_DAY (airport-layouts/env.ts).
   ...SERVER_ENV,
-  // The airports' layouts from OpenStreetMap (airport-layouts/, docs/airport-layouts.md).
-  AIRPORT_LAYOUTS: on
-    .default('on')
-    .describe(
-      "Whether the server fetches airports' terminal and gate layouts from OpenStreetMap (Overpass) and serves them (docs/airport-layouts.md). Off: no fetch, and every layout and gate place answers null",
-    ),
-  OVERPASS_URL: z
-    .url()
-    .default('https://overpass-api.de/api/interpreter')
-    .describe("The Overpass API the layouts are fetched from (OpenStreetMap's data)"),
   PAIRING_BOOTSTRAP: on
     .optional()
     .describe(

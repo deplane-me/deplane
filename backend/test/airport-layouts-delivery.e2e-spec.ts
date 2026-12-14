@@ -1,9 +1,9 @@
 import { sql } from 'drizzle-orm';
 import request from 'supertest';
 
-import { FETCH_SPACING_MS } from '../src/airport-layouts/airport-layouts.service.js';
 import { airportLayouts } from '../src/airport-layouts/airport-layouts.table.js';
 import { LAYOUT_AIRPORTS } from '../src/airport-layouts/airports.js';
+import { FETCH_SPACING_MS } from '../src/airport-layouts/layout-queue.service.js';
 import { normalizeLayout } from '../src/airport-layouts/normalize.js';
 import { Database } from '../src/core/database/index.js';
 import { JobTasks } from '../src/jobs/tasks.service.js';

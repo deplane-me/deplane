@@ -1,5 +1,5 @@
 // A made-up airport layout in Overpass's JSON shape (`out geom meta`), for
-// the layout tests: two terminals, a handful of gates and stands, a jet
+// the layout tests: two terminals, a dozen gates and two stands, a jet
 // bridge, an apron, a runway and two taxiways. Drawn by hand on a grid near
 // JFK, not taken from OpenStreetMap. Its gates include those the fake
 // provider's flights use at KJFK (B24 and 8: src/providers/fake/templates.ts).
@@ -61,6 +61,12 @@ export const OVERPASS_FIXTURE = {
     node(2008, { aeroway: 'gate', ref: 'C1' }, [-73.775, 40.6475]),
     // Far from either: no terminal.
     node(2009, { aeroway: 'gate', ref: 'Z9' }, [-73.76, 40.6475]),
+    // More in each terminal: enough gates for a server to serve it (verdict.ts).
+    node(2010, { aeroway: 'gate', ref: 'B26' }, [-73.7875, 40.6405]),
+    node(2011, { aeroway: 'gate', ref: 'B28' }, [-73.7865, 40.6405]),
+    node(2012, { aeroway: 'gate', ref: '32' }, [-73.7795, 40.6485]),
+    node(2013, { aeroway: 'gate', ref: '33' }, [-73.7765, 40.6485]),
+    node(2014, { aeroway: 'gate', ref: '10' }, [-73.7795, 40.6465]),
     node(3001, { aeroway: 'parking_position', ref: '40' }, [-73.785, 40.645]),
     way(3002, { aeroway: 'parking_position', ref: '41' }, [
       [-73.784, 40.645],

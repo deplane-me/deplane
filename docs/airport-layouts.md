@@ -4,7 +4,33 @@ The app can draw an airport's terminals and gates on the flight's map and
 mark the flight's gate. The layouts come from
 [OpenStreetMap](https://www.openstreetmap.org), fetched by each server
 itself from the [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API).
-The airports are the FAA's 30 large US hubs, each surveyed before it was
+Which airports: those its saved flights use, wherever they are, when their
+layouts are good enough, and a built-in list ("Which airports", below).
+
+## Which airports
+
+A server fetches the layout of every airport a saved flight uses, in any
+data source (Live, Preview, the mock): where it leaves from, where it's
+going, and where it went instead once a diversion is known. That's decided
+when a flight is saved, at each of its polls, and at a worker's start and
+daily for every saved flight still polled (so flights saved before a server
+had this get theirs too; `backend/src/airport-layouts/layout-queue.service.ts`).
+An airport is queued only if it has no layout yet, or its last fetch, kept
+or not, is 30 days old; and not again within a day of being queued (its job
+is waiting, or ran out of tries). Never on a read.
+
+A busy server (a public Preview Server, where anyone saves made-up flights)
+mustn't flood Overpass: at most `AIRPORT_LAYOUTS_PER_DAY` airports (50 by
+default) are brought in by flights in any 24 hours, counted from when each
+was queued (`airport_layout_requests`); a refetch at 30 days counts as one.
+The rest wait for the next day's check or a later save. The built-in list
+isn't counted.
+
+Every fetch is a job in one queue, one at a time, each 3 minutes after the
+one before ("Refreshing", below), whatever brought it in.
+
+The built-in list (`LAYOUT_AIRPORTS`) is always fetched, used or not: the
+FAA's 30 large US hubs, each surveyed before it was
 added: Atlanta (`KATL`), Dallas/Fort Worth (`KDFW`), Denver (`KDEN`), Chicago
 O'Hare (`KORD`), Los Angeles (`KLAX`), New York JFK (`KJFK`), Las Vegas
 (`KLAS`), Orlando (`KMCO`), Miami (`KMIA`), Charlotte (`KCLT`), Seattle
@@ -16,7 +42,32 @@ Minneapolis (`KMSP`), LaGuardia (`KLGA`), Detroit (`KDTW`), Philadelphia
 Nashville (`KBNA`), Austin (`KAUS`) and Chicago Midway (`KMDW`); and
 Auckland (`NZAA`), its International and Domestic terminals. Honolulu
 isn't one yet: OpenStreetMap maps its gates away from its terminals'
-outlines, so none would have a terminal.
+outlines, so none would have a terminal (and its layout isn't good enough).
+
+## Good enough
+
+Not every airport is mapped well enough to show a flight's gate. After it's
+normalized, an airport's layout is served only when
+(`backend/src/airport-layouts/verdict.ts`):
+
+- it has at least 10 gates with a ref,
+- at least 70% of them are in (or within 150 m of) a terminal, and
+- at least one terminal has gates.
+
+One that isn't is still stored, as checked, with why ("4 gate(s) with a ref,
+under 10"), so it isn't fetched again for 30 days, and never served:
+`Airport.layout` is null there. A layout that was served and fails a later
+fetch stops being served, and the server logs why: the map got worse, and a
+flight's gate placed on an old map that OpenStreetMap's mappers have since
+changed is worse than none. Rows from before this check are served until
+their next fetch judges them.
+
+`cli layouts list` shows every airport the server has checked: whether it's
+served, why not, its gates and when it was fetched:
+
+```sh
+npm run cli --workspace backend -- layouts list
+```
 
 ## Where it comes from
 
@@ -137,8 +188,8 @@ usual terminal, for nothing.
 
 Each airport's fetch is a Graphile Worker job, `refresh-airport-layout`
 (docs/DESIGN.md, "Airport layouts"). When a worker starts, and daily, every
-airport in the list with no layout, or one 30 days old, gets one, each 3
-minutes after the last, in one queue (`airport-layouts`) so they run one at a
+airport in the list or used by a saved flight with no layout, or one 30
+days old, gets one ("Which airports"), each 3 minutes after the last, in one queue (`airport-layouts`) so they run one at a
 time: Overpass is a shared service run by volunteers. A fetch
 that fails (Overpass busy, a timeout, an empty or partial answer) keeps the
 layout the server has, and the job tries again, further apart each time; the
@@ -191,8 +242,9 @@ it again.
 
 ## Adding an airport
 
-First see what OpenStreetMap has for it, with no database and nothing
-stored:
+An airport a saved flight uses is fetched anyway, and served if it's good
+enough. To have one fetched whether or not a flight uses it, first see what
+OpenStreetMap has for it, with no database and nothing stored:
 
 ```sh
 npm run cli --workspace backend -- layouts check KXYZ
@@ -201,9 +253,9 @@ npm run cli --workspace backend -- layouts check KXYZ
 It fetches the airport from Overpass (`OVERPASS_URL`) as a server would and
 prints how many elements came, the data's date, its gates and how many of
 them are in a terminal, its stands, the size the API would serve (and
-gzipped), and each terminal name with its gates or "no gates" (drawn as a
-building). It's worth adding when most gates have refs and are in a
-terminal, and the terminals a flight leaves from have gates. The airport
+gzipped), each terminal name with its gates or "no gates" (drawn as a
+building), and the verdict a server would reach: "usable", or "not usable"
+and why ("Good enough", above). It's worth adding when it's usable. The airport
 needs an aerodrome in OpenStreetMap tagged with that `icao`.
 
 Then add its ICAO code to `LAYOUT_AIRPORTS` in

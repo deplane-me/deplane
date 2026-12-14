@@ -1,15 +1,10 @@
-import {
-  AirportLayouts,
-  FETCH_SPACING_MS,
-} from '../src/airport-layouts/airport-layouts.service.js';
-import { airportLayouts } from '../src/airport-layouts/airport-layouts.table.js';
+import { AirportLayouts } from '../src/airport-layouts/airport-layouts.service.js';
 import { LAYOUT_AIRPORTS } from '../src/airport-layouts/airports.js';
-import { normalizeLayout } from '../src/airport-layouts/normalize.js';
-import { type Fetcher, OverpassAnswer } from '../src/airport-layouts/overpass.js';
-import { Database } from '../src/core/database/index.js';
+import { FETCH_SPACING_MS } from '../src/airport-layouts/layout-queue.service.js';
 import { JobTasks } from '../src/jobs/tasks.service.js';
 import { JobWorker } from '../src/jobs/worker.service.js';
 import { atClock, startApp, type TestApp } from './support/app.js';
+import { type Fetcher, storedLayouts, storeLayout } from './support/layouts.js';
 import { OVERPASS_FIXTURE } from './support/overpass-fixture.js';
 
 // The airports' layouts from OpenStreetMap (src/airport-layouts/): a job per
@@ -160,7 +155,7 @@ describe('airport layouts (e2e)', () => {
     expect(await check()).toBe(true);
     expect(await fetchAll()).toBe(0);
     expect(stub.asked).toHaveLength(2 * LAYOUT_AIRPORTS.length);
-    const kept = await t.app.get(Database).db.select().from(airportLayouts);
+    const kept = await storedLayouts(t);
     expect(kept).toHaveLength(LAYOUT_AIRPORTS.length);
     expect(new Set(kept.map((row) => row.fetchedAt.toISOString()))).toEqual(new Set([FETCHED_AT]));
     expect((await ask()).departure.gatePlace).toMatchObject({ ref: 'B24' });
@@ -169,16 +164,12 @@ describe('airport layouts (e2e)', () => {
   it('reads the table again after 5 minutes, so a layout another pod fetched shows', async () => {
     const layouts = t.app.get(AirportLayouts);
     expect(await layouts.layout('KJFK')).toBeNull();
-    const { layout, dataAsOf } = normalizeLayout(OverpassAnswer.parse(OVERPASS_FIXTURE));
-    await t.app
-      .get(Database)
-      .db.insert(airportLayouts)
-      .values({ icao: 'KJFK', layout, dataAsOf, fetchedAt: t.clock.now() });
+    await storeLayout(t);
     // What it read is kept a while…
     expect(await layouts.layout('KJFK')).toBeNull();
     t.clock.advance(5 * 60 * 1000);
     // …then read again.
-    expect((await layouts.layout('KJFK'))?.layout.gates).toHaveLength(7);
+    expect((await layouts.layout('KJFK'))?.layout.gates).toHaveLength(12);
     expect(stub.asked).toHaveLength(0);
   });
 });

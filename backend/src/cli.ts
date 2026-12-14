@@ -29,8 +29,9 @@ import { environment, startCliDatabase } from './pglite/start.js';
 // make-owner <user> [--merge] [--yes]` for a phone that joined its owner's own
 // server as a member; `users rename`, `users disable|enable`.
 //
-// And an airport's layout from OpenStreetMap, before adding it to the list
-// (airport-layouts/cli.ts): `layouts check KJFK KLAX`.
+// And an airport's layout from OpenStreetMap, judged as a server would
+// (airport-layouts/cli.ts): `layouts check KJFK KLAX`; and every airport this
+// server has checked: `layouts list`.
 //
 // With DATABASE=pglite (pglite/start.ts), each command uses the running
 // server's database (PGLITE_DIR/server.json), or opens PGLITE_DIR itself
@@ -60,8 +61,17 @@ if (command === 'schedule') {
     await client.end();
     await closeServed();
   }
+} else if (command === 'layouts' && rest[0] === 'list') {
+  // Every airport this server has checked (airport-layouts/list-cli.ts).
+  await startCliDatabase();
+  try {
+    const { runLayoutsList } = await import('./airport-layouts/list-cli.js');
+    process.exitCode = await runLayoutsList();
+  } finally {
+    await closeServed();
+  }
 } else if (command === 'layouts') {
-  // An airport's layout from OpenStreetMap, summed up before adding it
+  // An airport's layout from OpenStreetMap, summed up and judged
   // (`layouts check <ICAO...>`: airport-layouts/cli.ts). No database.
   const { runLayoutsCommand } = await import('./airport-layouts/cli.js');
   process.exitCode = await runLayoutsCommand(rest);

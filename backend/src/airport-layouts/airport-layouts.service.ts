@@ -1,20 +1,16 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { eq, inArray } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 
 import { Clock } from '../clock.js';
 import { Database } from '../core/database/index.js';
 import type { Env } from '../env.js';
-import { type LayoutJobs, scheduleLayoutRefresh } from '../jobs/jobs.js';
 import { airportLayouts } from './airport-layouts.table.js';
-import { LAYOUT_AIRPORTS, REFRESH_AFTER_DAYS } from './airports.js';
 import { type Fetcher, fetchLayout } from './fetch-layout.js';
+import { verdictOf } from './verdict.js';
 
-const DAY = 24 * 60 * 60 * 1000;
 /** How long a pod answers from the layout it last read before reading it again (another pod may have fetched it). */
 const KEEP_MS = 5 * 60 * 1000;
-/** How far apart the due airports' fetches are queued (a busy airport takes Overpass a minute or so). */
-export const FETCH_SPACING_MS = 3 * 60 * 1000;
 
 /** How the layouts reach Overpass: guard.ts's overpassFetch, or a test's stand-in (test/support/app-module.ts). */
 export const OVERPASS_FETCH = Symbol('OVERPASS_FETCH');
@@ -22,18 +18,27 @@ export const OVERPASS_FETCH = Symbol('OVERPASS_FETCH');
 /** An airport's stored layout. */
 export type StoredLayout = typeof airportLayouts.$inferSelect;
 
+/** An airport's row as `cli layouts list` shows it. */
+export interface Checked {
+  icao: string;
+  usable: boolean;
+  why: string | null;
+  gates: number;
+  fetchedAt: Date;
+}
+
 /**
  * The airports' layouts from OpenStreetMap (docs/airport-layouts.md): each
- * airport in LAYOUT_AIRPORTS fetched by its own job (`refresh-airport-layout`,
- * jobs.ts) when it has none or it's 30 days old, checked when a worker starts
- * and daily; one Overpass request each, normalized (normalize.ts) and kept in
- * airport_layouts. A failed fetch keeps the old layout, and the job tries
- * again. A read only ever reads the table, and keeps what it read for 5
- * minutes: a layout is large and changes monthly. AIRPORT_LAYOUTS=off: no
- * fetch, no layouts.
+ * fetched by its own job (`refresh-airport-layout`, jobs.ts), which
+ * layout-queue.service.ts queues; one Overpass request each, normalized
+ * (normalize.ts), judged (verdict.ts) and kept in airport_layouts, served
+ * only while it's good enough. A failed fetch keeps what's stored, and the
+ * job tries again. A read only ever reads the table, and keeps what it read
+ * for 5 minutes: a layout is large and changes monthly.
+ * AIRPORT_LAYOUTS=off: no fetch, no layouts.
  */
 @Injectable()
-export class AirportLayouts implements LayoutJobs {
+export class AirportLayouts {
   private readonly logger = new Logger('AirportLayouts');
   readonly enabled: boolean;
   private readonly url: string;
@@ -49,54 +54,48 @@ export class AirportLayouts implements LayoutJobs {
     this.url = config.get('OVERPASS_URL', { infer: true });
   }
 
-  /** A job for each airport whose layout is missing or 30 days old; the airports. */
-  async scheduleDue(): Promise<string[]> {
-    if (!this.enabled) {
-      return [];
-    }
-    const now = this.clock.now();
-    const stored = await this.database.db
-      .select({ icao: airportLayouts.icao, fetchedAt: airportLayouts.fetchedAt })
-      .from(airportLayouts)
-      .where(inArray(airportLayouts.icao, [...LAYOUT_AIRPORTS]));
-    const due = LAYOUT_AIRPORTS.filter((icao) => {
-      const fetchedAt = stored.find((row) => row.icao === icao)?.fetchedAt;
-      return (
-        fetchedAt === undefined || now.getTime() - fetchedAt.getTime() >= REFRESH_AFTER_DAYS * DAY
-      );
-    });
-    // A few minutes apart, one at a time (their queue): Overpass is shared.
-    for (const [index, icao] of due.entries()) {
-      const at = new Date(now.getTime() + index * FETCH_SPACING_MS);
-      await scheduleLayoutRefresh(this.database.db, icao, at);
-    }
-    return due;
-  }
-
-  /** The job: the airport's layout fetched and stored. Throws when the fetch fails (the job tries again; the old one stays). */
+  /**
+   * The job: the airport's layout fetched, judged and stored. One that isn't
+   * good enough is stored as checked, with why, and not served, even if the
+   * one before was: the map got worse. Throws when the fetch fails (the job
+   * tries again; what's stored stays).
+   */
   async refresh(icao: string): Promise<boolean> {
-    if (!this.enabled || !LAYOUT_AIRPORTS.includes(icao)) {
+    if (!this.enabled) {
       return false;
     }
     const { layout, dataAsOf } = await fetchLayout(this.fetcher, this.url, icao);
-    const row: StoredLayout = { icao, layout, dataAsOf, fetchedAt: this.clock.now() };
+    const { usable, why, gates, placed } = verdictOf(layout);
+    const row: StoredLayout = { icao, layout, dataAsOf, fetchedAt: this.clock.now(), usable, why };
+    const [was] = await this.database.db
+      .select({ usable: airportLayouts.usable })
+      .from(airportLayouts)
+      .where(eq(airportLayouts.icao, icao));
     await this.database.db
       .insert(airportLayouts)
       .values(row)
       .onConflictDoUpdate({
         target: airportLayouts.icao,
-        set: { layout, dataAsOf, fetchedAt: row.fetchedAt },
+        set: { layout, dataAsOf, fetchedAt: row.fetchedAt, usable, why },
       });
-    this.kept.set(icao, { at: this.clock.now().getTime(), row: Promise.resolve(row) });
-    this.logger.log(
-      `${icao}'s layout fetched: ${String(layout.terminals.length)} terminal outline(s), ${String(layout.gates.length)} gate(s)`,
-    );
+    this.kept.set(icao, {
+      at: this.clock.now().getTime(),
+      row: Promise.resolve(usable ? row : null),
+    });
+    const counts = `${String(gates)} gate(s), ${String(placed)} in a terminal`;
+    if (usable) {
+      this.logger.log(`${icao}'s layout fetched: ${counts}`);
+    } else if (was !== undefined && was.usable) {
+      this.logger.warn(`${icao}'s layout isn't served any more (${counts}): ${why ?? ''}`);
+    } else {
+      this.logger.log(`${icao}'s layout checked, not served (${counts}): ${why ?? ''}`);
+    }
     return true;
   }
 
-  /** An airport's stored layout (the API's), or null: none, not in the list, or AIRPORT_LAYOUTS=off. */
+  /** An airport's layout as the API serves it, or null: none, not good enough, or AIRPORT_LAYOUTS=off. */
   layout(icao: string): Promise<StoredLayout | null> {
-    if (!this.enabled || !LAYOUT_AIRPORTS.includes(icao)) {
+    if (!this.enabled) {
       return Promise.resolve(null);
     }
     const now = this.clock.now().getTime();
@@ -113,11 +112,26 @@ export class AirportLayouts implements LayoutJobs {
     return row;
   }
 
+  /** Every checked airport, usable or not, for `cli layouts list`. */
+  async list(): Promise<Checked[]> {
+    const rows = await this.database.db
+      .select()
+      .from(airportLayouts)
+      .orderBy(asc(airportLayouts.icao));
+    return rows.map((row) => ({
+      icao: row.icao,
+      usable: row.usable,
+      why: row.why,
+      gates: row.layout.gates.length,
+      fetchedAt: row.fetchedAt,
+    }));
+  }
+
   private async read(icao: string): Promise<StoredLayout | null> {
     const [row] = await this.database.db
       .select()
       .from(airportLayouts)
       .where(eq(airportLayouts.icao, icao));
-    return row ?? null;
+    return row !== undefined && row.usable ? row : null;
   }
 }
