@@ -24,7 +24,6 @@ function server(updates: unknown) {
           data: {
             server: {
               image: '0.1.0',
-              version: '0.1.0',
               runningAs: 'Docker',
               database: 'PGlite',
               openAccess: true,

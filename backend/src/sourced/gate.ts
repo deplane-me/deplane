@@ -48,7 +48,7 @@ export {
 } from './across/start.js';
 export { mockClock } from '../aeroapi-mock/aeroapi-mock.table.js';
 export { auditEvents } from '../audit/audit.table.js';
-export { airportConditions, searchCache } from '../flights/caches.table.js';
+export { searchCache } from '../flights/caches.table.js';
 export {
   aircraft,
   flightChanges,

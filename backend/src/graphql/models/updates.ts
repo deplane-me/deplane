@@ -24,9 +24,6 @@ export class ServerRelease {
 
   @Field({ description: 'Its page on GitHub, with what changed and how to upgrade.' })
   url: string;
-
-  @Field(() => Date, { nullable: true, description: 'When it was published.' })
-  publishedAt: Date | null;
 }
 
 @ObjectType({
@@ -36,11 +33,6 @@ export class ServerRelease {
 export class ServerUpdates {
   @Field(() => UpdateStatusEnum)
   status: UpdateStatusEnum;
-
-  @Field({
-    description: 'This server’s release, as serverInfo.release: “0.1.0”, or “0.1.1-dev” from main.',
-  })
-  current: string;
 
   @Field(() => ServerRelease, {
     nullable: true,
@@ -55,9 +47,6 @@ export class ServerUpdates {
       'How many releases (vX.Y.Z on GitHub, never merges to main) are newer than this server’s: 0 when UP_TO_DATE or AHEAD, 2 when two have come out since. Null when not known (OFF, CHECKING, UNKNOWN).',
   })
   releasesBehind: number | null;
-
-  @Field(() => Date, { nullable: true, description: 'When a check last worked.' })
-  checkedAt: Date | null;
 
   @Field(() => String, {
     nullable: true,

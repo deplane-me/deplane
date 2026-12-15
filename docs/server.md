@@ -198,9 +198,10 @@ is the contract; the code is `backend/src/iroh/`.
   made on first start: the endpoint id and the ticket never change, and
   there's nothing to configure.
 - The **ticket** is the endpoint id alone (`endpoint…`, about 62 characters).
-  GraphQL's `iroh { enabled endpointId ticket }` (any `flights` key) gives
-  it, for an app on HTTPS to switch. `iroh { connections { direct relay } }`
-  counts the connections open now by their path, for a status display.
+  Pairing links and `serverInfo { routes }` (its `IROH` route) carry it.
+  GraphQL's `iroh { enabled endpointId connections { direct relay } }` (any
+  `flights` key) says whether it's on and counts the connections open now by
+  their path, for a status display.
 - The **pairing link**, `deplane://pair?code=…&ticket=…&url=…`, carries a
   one-time code and the ticket, and no key: the phone trades the code for a
   key of its own ("Pair your phone", below).
@@ -514,7 +515,7 @@ when it's received; a daily job (and one at each start) clears it after
 `FLIGHTAWARE_RETENTION_DAYS`, 25 by default and at most 30, and keeps each
 user's own flight record: which flight, its times and phase, and numbers
 worked out from them. Gates, terminals, the belt, tail numbers, aircraft
-types, codeshares, AeroAPI's answers as they came and airports' delays go.
+types, codeshares and AeroAPI's answers as they came go.
 Keep database backups and collected logs no longer than 30 days as well.
 
 `node dist/cli.js flightaware purge --dry-run` says what a purge would
@@ -568,7 +569,7 @@ per day) and `latestAuditEvents` sum it up for a status page.
 | `AEROAPI_KEY`                          |                                           | Optional: a key saved in Settings is used over it. Never in git                                            |
 | `AEROAPI_BASE_URL`                     | `https://aeroapi.flightaware.com/aeroapi` | The tests point it at a stub                                                                               |
 | `AEROAPI_MONTHLY_CAP_USD`              | `5`                                       | The most a (UTC) month may cost; past it, only stored data is served                                       |
-| `AEROAPI_SEARCH_SHARE`                 | `0.8`                                     | What searches and airports' conditions may use; the rest is kept for tracking                              |
+| `AEROAPI_SEARCH_SHARE`                 | `0.8`                                     | What searches may use; the rest is kept for tracking                                                       |
 | `AEROAPI_HOURLY_CAP_USD`               | `0.5`                                     | The most any 60 minutes may cost, tracking included; `0` turns it off                                      |
 | `AEROAPI_DAILY_CAP_USD`                | `2`                                       | The most any 24 hours may cost, tracking included; `0` turns it off                                        |
 | `AEROAPI_ALLOW_LOCAL`                  |                                           | `1` to use FlightAware outside production (below)                                                          |
@@ -645,7 +646,7 @@ a page of up to 15 records; its prices are in
 | `/flights/{ident}`                    | $0.005         | a number's legs near the day, polling, a tail's day   |
 | `/flights/{id}/position`              | $0.010         | nothing now (the app estimates it from the times)     |
 | `/schedules/{date_start}/{date_end}`  | $0.020         | far-out flights, routes, codeshares                   |
-| `/airports/{id}/delays`               | $0.010         | nothing as shipped (airports' conditions, below, off) |
+| `/airports/{id}/delays`               | $0.010         | nothing since 2026-12-07 (priced for the audit trail) |
 | `/airports/{id}/weather/observations` | $0.002         | nothing since 2026-11-29 (priced for the audit trail) |
 | `/operators/{id}`, `/airports/{id}`   | $0.015         | an airline or airport the seed lacks, once            |
 | `/account/usage`                      | free           | testing a key (`testFlightAwareKey`, below)           |
@@ -660,56 +661,44 @@ the key's calls and cost this month as FlightAware counts them. The key
 itself is never logged, recorded or answered with.
 
 **A read never calls the provider.** `myFlights`, `flight`,
-`airportConditions`, `position` and everything else a page asks for answer
+`position` and everything else a page asks for answer
 from what's stored. Only three things ask: the poller, on the schedule
 below; `addFlight` (one lookup by number, unless a search just stored the
 flight's live record); and the two searches, `flightsByNumber` and
 `flightsByRoute`, whose answers are kept 6 hours, so the same search again
 within that costs nothing (and a flight opened from it shows what it found).
 An airline or airport the seed lacks is looked up once and kept for good.
-Searches and airports' conditions stop at 80% of the cap; the last 20% is
+Searches stop at 80% of the cap; the last 20% is
 only for tracking saved flights.
 
 Only saved flights are polled, by one plain function of the phase and the
 best times known at that poll (estimated over scheduled, worked out again at
 every poll, so a delay moves a flight back into a sparser band and an earlier
 time tightens it), reading one table, `backend/src/flights/poll-schedule.ts`.
-A poll is never planned past the start of the next band. The "also
-fetches" column is airports' conditions (their delays), which ship switched
-off (below):
+A poll is never planned past the start of the next band:
 
-| When                                | Polls                                                          | Also fetches                   |
-| ----------------------------------- | -------------------------------------------------------------- | ------------------------------ |
-| More than 47 h out                  | the timetable 30 and 7 days before ($0.020), then 47 h         |                                |
-| 47 h to 6 h before                  | one look at 47 h, the next at 6 h                              | both airports' conditions, 6 h |
-| 6 h to 2 h before                   | hourly (an early notice of a delay is what the app is for)     | the origin's, at 2 h           |
-| 2 h to 1 h before                   | every 30 min                                                   | the origin's, at 1 h           |
-| The last hour                       | every 10 min                                                   |                                |
-| Due out and not gone                | every 10 min; every 30 after 2 h; hourly after 12; stops at 24 |                                |
-| Taxiing out                         | every 5 min                                                    |                                |
-| In the air                          | nothing, but one look halfway on a flight over 3 h             |                                |
-| 45 to 20 min before landing         | every 10 min                                                   | the destination's, at 45 min   |
-| The last 20 min, landed, taxiing in | every 5 min                                                    |                                |
-| Past its landing time, not down     | every 10 min; every 30 after 2 h; stops at 24                  |                                |
-| In the air with no landing estimate | hourly                                                         |                                |
-| Down 1 h and still no gate time     | stop (some flights never get one); it counts as finished       |                                |
-| At the gate                         | once more 15 min later (the belt), then stop; none past 2 h    |                                |
-| Diverted                            | every 10 min until it's in                                     |                                |
-| Cancelled                           | stop                                                           |                                |
+| When                                | Polls                                                          |
+| ----------------------------------- | -------------------------------------------------------------- |
+| More than 47 h out                  | the timetable 30 and 7 days before ($0.020), then 47 h         |
+| 47 h to 6 h before                  | one look at 47 h, the next at 6 h                              |
+| 6 h to 2 h before                   | hourly (an early notice of a delay is what the app is for)     |
+| 2 h to 1 h before                   | every 30 min                                                   |
+| The last hour                       | every 10 min                                                   |
+| Due out and not gone                | every 10 min; every 30 after 2 h; hourly after 12; stops at 24 |
+| Taxiing out                         | every 5 min                                                    |
+| In the air                          | nothing, but one look halfway on a flight over 3 h             |
+| 45 to 20 min before landing         | every 10 min                                                   |
+| The last 20 min, landed, taxiing in | every 5 min                                                    |
+| Past its landing time, not down     | every 10 min; every 30 after 2 h; stops at 24                  |
+| In the air with no landing estimate | hourly                                                         |
+| Down 1 h and still no gate time     | stop (some flights never get one); it counts as finished       |
+| At the gate                         | once more 15 min later (the belt), then stop; none past 2 h    |
+| Diverted                            | every 10 min until it's in                                     |
+| Cancelled                           | stop                                                           |
 
 The halfway look is for the landing estimate, which moves most in the air:
 the approach looks are planned from it, so a landing 40 minutes early still
 gets them. Each poll is $0.005 (a `/flights` page).
-
-Airports' conditions are switched off as shipped
-(`AIRPORT_CONDITIONS_ENABLED` in `backend/src/flights/airport-conditions.ts`): no
-screen of the iPhone app shows them, so polls don't pay for them, and
-`airportConditions` and a flight list's `conditions` answer empty lists.
-Switched on (that constant, or `POLL_SCHEDULE_JSON`
-`{"conditions":{"enabled":true}}`), the bands above fetch them: an airport's
-are $0.010 (its delays; weather isn't fetched), one fetched for another saved
-flight in the last 30 minutes is used again, and `airportConditions` shows
-what's stored for 3 hours, nothing older; a flight costs about $0.05 more.
 
 From 6 hours before departure the poll also
 follows the inbound plane: the aircraft's day once (the inbound flight and
@@ -737,8 +726,7 @@ saved days ahead):
 | 12 h (or 5.5 h), 10 days out | 30    | 37    | $0.20  |
 
 The 3-hour one saved 10 days out: the timetable once ($0.02), 28 looks at the
-flight ($0.14), and its plane's day and inbound flight ($0.035). With
-airports' conditions switched on, five of them add $0.05 ($0.245). Opening
+flight ($0.14), and its plane's day and inbound flight ($0.035). Opening
 it, however often, costs nothing. At $5 a month that's about 20 tracked
 flights with room for searching.
 
@@ -756,7 +744,7 @@ guarantee of a $0 bill.
 
 Where it went is in the `usage` query (the app's Settings shows it), from
 `provider_calls` and the audit trail, free like any read: `byPurpose`
-(tracking, airport delays, searches, …, each with a label), `byEndpoint`
+(tracking, searches, …, each with a label), `byEndpoint`
 (with each one's price), `byFlight` (per saved flight, the calls tied to no
 flight as one row), `byDay` (in the phone's zone, `timeZone`), `refusals`
 (the calls the caps or the rate limit stopped, by window), and
@@ -785,13 +773,11 @@ breakdown starts at the month's start unless given a `since`:
 ### Changing the schedule
 
 Every interval is in that one table (minutes): the departure bands (each
-`from`/`until` minutes before departure, polled `every` minutes, the airports
-its first poll fetches conditions for), the overdue steps, taxiing, how long
-after wheels on a flight with no gate time is given up on (`taxiInStopAfter`), the
-halfway look (`minFlight`, `at`), the approach bands, the belt, diversions,
-the safety net, whether airports' conditions are fetched at all
-(`conditions.enabled`, off as shipped) and their reuse window and age, and how long a search
-is kept. It's checked when the app starts (positive durations, bands meeting
+`from`/`until` minutes before departure, polled `every` minutes), the
+overdue steps, taxiing, how long after wheels on a flight with no gate time
+is given up on (`taxiInStopAfter`), the halfway look (`minFlight`, `at`),
+the approach bands, the belt, diversions, the safety net, and how long a
+search is kept. It's checked when the app starts (positive durations, bands meeting
 end to end down to the departure or landing), and a bad one stops it.
 
 - To try one without a release, set `POLL_SCHEDULE_JSON` to a partial table,

@@ -62,7 +62,7 @@ export class ActivityResolver {
 
   @Query(() => [AuditEvent], {
     description:
-      'Added: the latest events in the trail, newest first, of the kinds given (every kind when none are): “what just happened”. No raw provider bodies.',
+      'Added: the latest events in the trail, newest first, of the kinds given (every kind when none are): “what just happened”. No raw provider bodies, and no Live Activity redraws (every 10 minutes in the air, the state again: their push.queued and sent apns.attempt); one that wasn’t sent is in.',
   })
   async latestAuditEvents(
     @Args('limit', {
@@ -77,13 +77,6 @@ export class ActivityResolver {
       description: 'poll.finished, apns.attempt, client.app_opened …',
     })
     kinds: string[],
-    @Args('redraws', {
-      type: () => Boolean,
-      defaultValue: false,
-      description:
-        'Added: include Live Activity redraws (every 10 minutes in the air, the state again: their push.queued and sent apns.attempt), left out by default. One that wasn’t sent is always in.',
-    })
-    redraws: boolean,
     @Context() context: GraphqlContext,
   ): Promise<AuditEvent[]> {
     if (limit < 1 || limit > MAX_LATEST) {
@@ -92,7 +85,7 @@ export class ActivityResolver {
     if (kinds.length > MAX_KINDS) {
       throw badInput(`At most ${String(MAX_KINDS)} kinds.`);
     }
-    const rows = await this.activity.latest(context.dataSource, limit, kinds, redraws);
+    const rows = await this.activity.latest(context.dataSource, limit, kinds);
     return rows.map((row) => asEvent(row));
   }
 }

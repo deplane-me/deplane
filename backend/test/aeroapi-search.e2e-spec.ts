@@ -62,7 +62,6 @@ describe('the AeroAPI adapter’s searches (e2e, against a stub)', () => {
     expect(data.flightsByNumber).toMatchObject([
       {
         id: 'UAL60-KSFO-2026-11-27',
-        source: 'aeroapi',
         phase: 'SCHEDULED',
         codeshares: ['NZ 9060'],
         distanceMiles: 7856,
@@ -228,16 +227,21 @@ describe('the AeroAPI adapter’s searches (e2e, against a stub)', () => {
       },
     });
     const first = await t.gql<{ flightsByNumber: { airline: unknown }[] }>(
-      '{ flightsByNumber(airline: "SKW", number: "5212", on: "2026-11-27") { airline { icao iata name callsign alliance phone website } } }',
+      '{ flightsByNumber(airline: "SKW", number: "5212", on: "2026-11-27") { airline { icao iata name } } }',
     );
-    // The codes and name only: the deprecated details answer null, and the
-    // operator's callsign, phone and website aren't stored.
-    const none = { callsign: null, phone: null, website: null };
-    const airline = { icao: 'SKW', iata: 'OO', name: 'SkyWest Airlines', ...none };
-    expect(first.data.flightsByNumber[0]?.airline).toEqual({ ...airline, alliance: null });
+    // The codes and name only: the operator's callsign, phone and website
+    // aren't stored.
+    const airline = { icao: 'SKW', iata: 'OO', name: 'SkyWest Airlines' };
+    expect(first.data.flightsByNumber[0]?.airline).toEqual(airline);
     const db = t.app.get(Database).db;
     const [stored] = await db.select().from(airlines).where(eq(airlines.icao, 'SKW'));
-    expect(stored).toMatchObject({ ...airline, country: 'US' });
+    expect(stored).toMatchObject({
+      ...airline,
+      country: 'US',
+      callsign: null,
+      phone: null,
+      website: null,
+    });
     await t.gql('mutation { addFlight(id: "SKW5212-KSFO-2026-11-27") { id } }');
     expect(stub.paths().filter((path) => path === '/operators/SKW')).toHaveLength(1);
   });

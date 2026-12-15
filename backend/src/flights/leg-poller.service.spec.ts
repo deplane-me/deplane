@@ -3,12 +3,7 @@ import { Test } from '@nestjs/testing';
 import { PollAudit } from '../audit/poll-audit.service.js';
 import { Clock } from '../clock.js';
 import { FlightsError } from '../errors.js';
-import {
-  ConditionsFetcher,
-  FlightFollowUps,
-  InboundService,
-  LegPoller,
-} from './polling.providers.js';
+import { FlightFollowUps, InboundService, LegPoller } from './polling.providers.js';
 import { RefreshService } from './refresh.service.js';
 import { FlightStore } from './store.js';
 import { TrackingService } from './tracking.service.js';
@@ -21,8 +16,6 @@ const MINUTE = 60_000;
 const DUE = { dueAt: NOW, reason: 'hourly' };
 const done = () => Promise.resolve();
 
-const LAST = new Date(NOW.getTime() - 60 * MINUTE);
-
 async function legPoller(refresh: () => Promise<boolean>) {
   const tracker = {
     plan: vi.fn<(dataSource: string, legId: string, at: Date) => Promise<void>>(() =>
@@ -31,15 +24,11 @@ async function legPoller(refresh: () => Promise<boolean>) {
     putOff: vi.fn<(dataSource: string, legId: string, ms: number, reason: string) => Promise<void>>(
       () => Promise.resolve(),
     ),
-    lastPolledAt: () => Promise.resolve(LAST),
   };
   type Found = { id: string; legId: string; dataSource: string } | undefined;
   const record = vi.fn<(dataSource: string, legId: string) => Promise<Found>>((dataSource, legId) =>
     Promise.resolve({ id: 'X', legId, dataSource }),
   );
-  const conditions = {
-    fetchDue: vi.fn<(record: unknown, now: Date, last: Date | null) => Promise<void>>(done),
-  };
   const audit = {
     poll: (_leg: unknown, fn: () => Promise<void>) => fn(),
     skipped: vi.fn<(dataSource: string, legId: string, due: unknown) => Promise<void>>(done),
@@ -58,12 +47,11 @@ async function legPoller(refresh: () => Promise<boolean>) {
       { provide: InboundService, useValue: { follow: () => Promise.resolve() } },
       { provide: TrackingService, useValue: tracker },
       { provide: PollAudit, useValue: audit },
-      { provide: ConditionsFetcher, useValue: conditions },
     ],
   })
     .setLogger({ log: quiet, error: quiet, warn: quiet })
     .compile();
-  return { service: moduleRef.get(LegPoller), tracker, record, audit, conditions, followUps };
+  return { service: moduleRef.get(LegPoller), tracker, record, audit, followUps };
 }
 
 describe('one poll', () => {
@@ -84,17 +72,6 @@ describe('one poll', () => {
     const { service, followUps } = await legPoller(() => Promise.resolve(true));
     await service.poll('preview', 'leg-2', DUE);
     expect(followUps.after).toHaveBeenCalledWith(expect.objectContaining({ legId: 'leg-2' }), NOW);
-  });
-
-  it('fetches the airports’ conditions the schedule wants, from the leg as just fetched', async () => {
-    const { service, conditions } = await legPoller(() => Promise.resolve(true));
-    await service.poll('preview', 'leg-2', DUE);
-    // The poll before this one is what says which bands it's the first in.
-    expect(conditions.fetchDue).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'X' }),
-      NOW,
-      LAST,
-    );
   });
 
   it('skips a claimed leg that is gone, saying so', async () => {

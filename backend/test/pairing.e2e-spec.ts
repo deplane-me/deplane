@@ -17,7 +17,7 @@ vi.hoisted(() => {
 });
 
 const CREATE = `mutation ($name: String) {
-  createPairing(name: $name) { id code link ticket url expiresAt }
+  createPairing(name: $name) { id code link expiresAt }
 }`;
 const STATUS = 'query ($id: ID!) { pairing(id: $id) { id expiresAt redeemedAt deviceName } }';
 const DEVICES = '{ pairedDevices { keyId name createdAt lastUsedAt current paired } }';
@@ -27,8 +27,6 @@ interface Pairing {
   id: string;
   code: string;
   link: string;
-  ticket: string | null;
-  url: string | null;
   expiresAt: string;
 }
 interface Device {
@@ -86,8 +84,7 @@ describe('pairing (e2e)', () => {
   it('makes a code and link, redeemed once for a phone’s own key, which then works', async () => {
     const pairing = await create('Dale’s iPhone');
     expect(pairing.code).toMatch(/^[0-9A-HJKMNP-TV-Z]{4}(-[0-9A-HJKMNP-TV-Z]{4}){2}$/u);
-    expect(pairing.ticket).toBeNull();
-    expect(pairing.url).toBe('https://deplane.example.com');
+    // No ticket (IROH off), PUBLIC_URL's address: the link carries what it has.
     expect(pairing.link).toBe(
       `deplane://pair?code=${pairing.code}&url=https%3A%2F%2Fdeplane.example.com`,
     );
@@ -107,9 +104,9 @@ describe('pairing (e2e)', () => {
     const paired = pairedOf(response);
     expect(paired).toMatchObject({ ticket: null, url: 'https://deplane.example.com' });
     expect(paired.apiKey).toMatch(/^sk_/u);
-    // What it paired with (SERVERS-CONTRACT.md): serverInfo, enums as strings, API version and all.
+    // What it paired with (SERVERS-CONTRACT.md): serverInfo, enums as strings, and the API version.
     const info = await t.gql<{ serverInfo: unknown }>(
-      '{ serverInfo { id name platform version apiVersion oldestApiVersion release dataSources routes { kind address label } } }',
+      '{ serverInfo { id name platform version release dataSources routes { kind address label } } }',
     );
     expect(response.body).toMatchObject({ server: info.data.serverInfo });
     expect(response.body).toMatchObject({
@@ -121,6 +118,9 @@ describe('pairing (e2e)', () => {
         routes: [{ kind: 'URL', address: 'https://deplane.example.com', label: 'Local network' }],
       },
     });
+    // The API versions too, which GraphQL leaves to /api/info.
+    expect(response.body).toHaveProperty('server.apiVersion');
+    expect(response.body).toHaveProperty('server.oldestApiVersion');
     const after = await t.gql<{ pairing: unknown }>(STATUS, { id: pairing.id });
     expect(after.data.pairing).toMatchObject({
       redeemedAt: '2026-11-27T20:00:00Z',

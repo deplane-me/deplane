@@ -79,7 +79,7 @@ export class InviteInfo {
   })
   name: string | null;
 
-  @Field(() => String, { nullable: true, description: 'A share’s flight id.' })
+  @Field(() => ID, { nullable: true, description: 'A share’s flight id.' })
   flightId: string | null;
 
   @Field(() => PersonRef)

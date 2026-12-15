@@ -44,14 +44,13 @@ function github(tagged: string): { fetcher: Fetcher; asked: string[] } {
   return { fetcher, asked };
 }
 
-const UPDATES = '{ serverInfo { release updates { status current releasesBehind problem } } }';
+const UPDATES = '{ serverInfo { release updates { status releasesBehind problem } } }';
 
 interface Answer {
   serverInfo: {
     release: string;
     updates: {
       status: string;
-      current: string;
       releasesBehind: number | null;
       problem: string | null;
     };
@@ -85,7 +84,7 @@ describe('serverInfo.updates for a build of a release’s commit (e2e)', () => {
     ]);
     expect(await ask()).toEqual({
       release: '0.1.1-dev',
-      updates: { status: 'UP_TO_DATE', current: '0.1.1-dev', releasesBehind: 0, problem: null },
+      updates: { status: 'UP_TO_DATE', releasesBehind: 0, problem: null },
     });
   });
 

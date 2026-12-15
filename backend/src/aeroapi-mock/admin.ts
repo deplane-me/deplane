@@ -17,8 +17,6 @@ const KINDS: readonly AnnouncementKind[] = [
   'gate_destination',
 ];
 
-const COLORS = ['green', 'yellow', 'red'] as const;
-
 /** A field read as text (String()), or null and undefined as they come. */
 const text = z.coerce.string().nullish();
 /** A field as it comes, or absent. */
@@ -31,17 +29,6 @@ const AnnouncementBodySchema = z.object({
   minutes: field,
   gate: field,
   to: text,
-});
-
-/** POST /airports/:code/delays. */
-const DelayBodySchema = z.object({
-  color: text,
-  category: field,
-  delayMinutes: field,
-  reasons: field,
-  reason: text,
-  from: text,
-  until: text,
 });
 
 /** POST /faults. */
@@ -97,31 +84,6 @@ export function announcementFrom(
   }
   const refusal = refusalOf(flight, announcements, announcement);
   return refusal === null ? announcement : `Too late for that: ${refusal}`;
-}
-
-/** An instant, or null for none (or one that isn't). */
-const instantOrNull = (value: string | null | undefined) => parseInstant(value)?.getTime() ?? null;
-
-/** An airport's delays the admin API asks for. */
-export function delayFrom(code: string, body: unknown) {
-  const airport = airportOf(code);
-  const input = parsed(DelayBodySchema, body);
-  const color = COLORS.find((item) => item === (input.color ?? 'yellow'));
-  if (airport === undefined) {
-    throw new BadRequest(`No airport ${code} in the catalogue`);
-  }
-  if (color === undefined) {
-    throw new BadRequest('color: green, yellow or red');
-  }
-  return {
-    airport: airport.icao,
-    color,
-    category: typeof input.category === 'string' ? input.category : 'weather',
-    delaySecs: Number(input.delayMinutes ?? 30) * 60,
-    reasons: Array.isArray(input.reasons) ? input.reasons.map(String) : [input.reason ?? 'Delays'],
-    starts: instantOrNull(input.from),
-    ends: instantOrNull(input.until),
-  };
 }
 
 /** A fault the admin API asks for: the next `count` calls whose path has `match` in it. */

@@ -1,18 +1,17 @@
 import { Args, Context, ID, Query, Resolver } from '@nestjs/graphql';
 
 import { FlightsService } from '../flights/flights.service.js';
-import { LiveService } from '../flights/live.service.js';
 import { MyFlightsService } from '../flights/my-flights.service.js';
 import { SearchService } from '../flights/search.service.js';
 import { ServerId } from '../server/server-id.service.js';
 import type { GraphqlContext } from './loaders.js';
 import { Flight } from './models/flight.js';
-import { AirportConditions, MyFlights } from './models/lists.js';
+import { MyFlights } from './models/lists.js';
 import { LocalDate } from './scalars.js';
 
 /**
- * The queries (CONTRACT.md): my flights, one flight, searches, airports
- * (usage: usage.resolver.ts). Each in the request's data source (context.dataSource).
+ * The queries (CONTRACT.md): my flights, one flight, searches (usage:
+ * usage.resolver.ts). Each in the request's data source (context.dataSource).
  */
 @Resolver()
 export class QueryResolver {
@@ -20,7 +19,6 @@ export class QueryResolver {
     private readonly flights: FlightsService,
     private readonly mine: MyFlightsService,
     private readonly search: SearchService,
-    private readonly live: LiveService,
     private readonly server: ServerId,
   ) {}
 
@@ -71,16 +69,5 @@ export class QueryResolver {
     @Context() context: GraphqlContext,
   ) {
     return this.search.byRoute(context.dataSource, origin, destination ?? null, on);
-  }
-
-  @Query(() => [AirportConditions], {
-    description:
-      'How airports are running (their delays), as the saved flights’ polls last stored them (within 3 hours). An airport with nothing recent is left out. Asks the provider nothing. Empty while the server has airports’ conditions switched off, as it ships.',
-  })
-  airportConditions(
-    @Args('codes', { type: () => [String] }) codes: string[],
-    @Context() context: GraphqlContext,
-  ) {
-    return this.live.conditions(context.dataSource, codes);
   }
 }

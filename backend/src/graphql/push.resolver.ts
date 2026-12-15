@@ -34,7 +34,6 @@ const asDevice = (row: DeviceRow): Device => ({
     row.environment === 'production' ? ApnsEnvironment.PRODUCTION : ApnsEnvironment.DEVELOPMENT,
   notifications: row.notifications,
   liveActivities: row.liveActivities,
-  notify: row.notify,
   hasApnsToken: row.apnsToken !== null,
   hasStartToken: row.startToken !== null,
   updatedAt: row.updatedAt,
@@ -78,7 +77,6 @@ export class PushResolver {
     return {
       mode: MODES[this.apns.mode],
       topic: this.apns.topic,
-      topics: this.apns.topics,
       relayUrl,
       ours: relayUrl !== null && isOurRelay(relayUrl),
       relay: await this.apns.relayHealth(),

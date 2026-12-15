@@ -47,18 +47,15 @@ describe('preview mode with AeroAPI configured (e2e, against a stub)', () => {
     await ask('{ flightsByRoute(origin: "SFO", destination: "LAX", on: "2026-11-27") { id } }');
     // Saving one, and the seeded list.
     await ask('mutation { addFlight(id: "UAL2113-KSFO-2026-11-27") { id saved } }');
-    const mine = await ask(
-      '{ myFlights { flights { id phase source } past { id } notices { text } } }',
-    );
-    expect(mine).toHaveProperty('myFlights.flights.0.source', 'fake');
+    const mine = await ask('{ myFlights { flights { id phase } past { id } } }');
+    expect(mine).toHaveProperty('myFlights.flights.0.id');
     // A flight's page, in the air (no position: nothing asks for one); and the diverted one.
     const page = await ask(
-      '{ flight(id: "UAL60-KSFO-2026-11-26") { phase source position { latitude longitude } inbound { id } earlierLegs { id } history { delays } changes { text } } }',
+      '{ flight(id: "UAL60-KSFO-2026-11-26") { phase position { latitude longitude } inbound { id } earlierLegs { id } history { delays } changes { text } } }',
     );
-    expect(page).toMatchObject({ flight: { phase: 'EN_ROUTE', source: 'fake', position: null } });
+    expect(page).toMatchObject({ flight: { phase: 'EN_ROUTE', position: null } });
     await ask('{ flight(id: "ASA330-KSEA-2026-11-26") { divertedTo { iata } } }');
-    // Airports, and what it cost.
-    await ask('{ airportConditions(codes: ["SFO", "JFK"]) { airport { iata } operations } }');
+    // What it cost.
     const usage = await ask('{ usage { provider spentUsd calls recentCalls { endpoint } } }');
     expect(usage).toMatchObject({ usage: { provider: 'fake', spentUsd: 0 } });
     // Taking one off; the poller working through the preview's flights.
@@ -91,10 +88,10 @@ describe('preview mode with AeroAPI configured (e2e, against a stub)', () => {
     stub.on('/flights/UAL60', flights(aeroFlight()));
     await t.preview('{ myFlights { flights { id } } }');
     expect(stub.requests).toEqual([]);
-    const { data } = await t.gql<{ flightsByNumber: { id: string; source: string }[] }>(
-      '{ flightsByNumber(airline: "UA", number: "60", on: "2026-11-27") { id source } }',
+    const { data } = await t.gql<{ flightsByNumber: { id: string }[] }>(
+      '{ flightsByNumber(airline: "UA", number: "60", on: "2026-11-27") { id } }',
     );
-    expect(data.flightsByNumber).toEqual([{ id: 'UAL60-KSFO-2026-11-27', source: 'aeroapi' }]);
+    expect(data.flightsByNumber).toEqual([{ id: 'UAL60-KSFO-2026-11-27' }]);
     expect(stub.paths()).toEqual(['/flights/UAL60']);
   });
 });

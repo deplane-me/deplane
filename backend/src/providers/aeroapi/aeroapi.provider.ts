@@ -1,18 +1,10 @@
 import { addDays, isoSeconds, utcWindowOf, zonedToUtc } from '../../time.js';
 import type { Observed } from '../observation.js';
-import type {
-  AirlineInfo,
-  AirportInfo,
-  CallContext,
-  Conditions,
-  FlightProvider,
-  LegRef,
-} from '../provider.js';
+import type { AirlineInfo, AirportInfo, CallContext, FlightProvider, LegRef } from '../provider.js';
 import type { AeroApiClient } from './client.js';
-import { fromConditions, fromFlight, fromTimetable, withPlannedDestinations } from './mapping.js';
+import { fromFlight, fromTimetable, withPlannedDestinations } from './mapping.js';
 import {
   AirportResponse,
-  DelaysResponse,
   FlightsResponse,
   OperatorResponse,
   SchedulesResponse,
@@ -225,18 +217,6 @@ export class AeroApiProvider implements FlightProvider {
       { ident_type: 'registration', start: isoSeconds(from), end: isoSeconds(to) },
       context,
     );
-  }
-
-  async conditions(airportIcao: string, context: CallContext): Promise<Conditions | null> {
-    const code = encodeURIComponent(airportIcao);
-    const delays = await this.client.get({
-      endpoint: '/airports/{id}/delays',
-      path: `/airports/${code}/delays`,
-      schema: DelaysResponse,
-      context,
-      about: { airportIcao },
-    });
-    return fromConditions(delays);
   }
 
   async airline(icao: string, context: CallContext): Promise<AirlineInfo | null> {

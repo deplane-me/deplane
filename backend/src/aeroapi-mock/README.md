@@ -20,8 +20,7 @@ different: the call is answered in this process (`mock.service.ts`'s
 The mock's own data is in a Postgres schema of its own, **`aeroapi_mock`**
 (`aeroapi-mock.table.ts`, migration `drizzle/0008_aeroapi_mock.sql`): its
 flights and their plans, the announcements, every answer it served and the
-status transitions between them, its request log, airports' delays and
-injected faults.
+status transitions between them, its request log and injected faults.
 
 The flights: a timetable of about 25 lines (`catalog.ts`) flies every day
 (some on set days), each day's scenario rolled from a fixed seed, so every
@@ -71,13 +70,13 @@ data source's time gets there.
 
 Over GraphQL (any key; always the mock data source's):
 
-| Field                                                                 | What                                                                                                    |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `mockClock`                                                           | Its time now, speed, and anchors (a client keeps the time itself between asks)                          |
-| `setMockClock(speed, jumpTo, jumpMinutes)`                            | Speed 0 (paused) to 600, and/or a jump ahead; what came due runs at once                                |
-| `startMockJourney(scenario, origin, destination, speed, leadMinutes)` | A flight leaving 2 h 50 from the mock's now, saved in the mock data source, and the clock going at 60×  |
-| `resetMockWorld`                                                      | The mock data source's flights, saves, polls, pushes, spend and trail gone; the clock back on real time |
-| `mockScenarios`                                                       | The scenarios a journey can fly                                                                         |
+| Field                               | What                                                                                                                   |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `mockClock`                         | Its time now, speed, and anchors (a client keeps the time itself between asks)                                         |
+| `setMockClock(speed, jumpMinutes)`  | Speed 0 (paused) to 600, and/or a jump ahead; what came due runs at once                                               |
+| `startMockJourney(scenario, speed)` | A flight from SFO to LAX leaving 2 h 50 from the mock's now, saved in the mock data source, and the clock going at 60× |
+| `resetMockWorld`                    | The mock data source's flights, saves, polls, pushes, spend and trail gone; the clock back on real time                |
+| `mockScenarios`                     | The scenarios a journey can fly                                                                                        |
 
 `backend/test/aeroapi-mock-timelapse.e2e-spec.ts` flies a delayed journey at
 60× through the job queue, with an APNs stub: push-started Live Activity,
@@ -96,7 +95,6 @@ or at `X-Mock-Now` (an ISO instant) when it sends one.
 | `POST flights`                       | A flight of your own: `{airline, number, origin, destination, departure \| departInMinutes, taxiOutMinutes, airMinutes, taxiInMinutes, scenario, jitter}`                           |
 | `GET flights/{fa_flight_id}`         | Its plan, what really happens when, the announcements, its records now, what was served and the transitions                                                                         |
 | `POST flights/{fa_flight_id}/events` | Something happens: `{kind: delay, minutes}`, `{kind: cancel}`, `{kind: gate_origin \| gate_destination, gate}`, `{kind: divert, to}`, at `at` (default now). 409 when it's too late |
-| `POST airports/{code}/delays`        | An airport's delays: `{color, reason, delayMinutes, from, until}`                                                                                                                   |
 | `POST faults`                        | The next `count` calls whose path has `match` answer `status` (429, 500…) or wait `delayMs`                                                                                         |
 | `GET requests?limit=100`             | The AeroAPI calls it answered, with their `now`                                                                                                                                     |
 | `GET transitions[?bad]`              | Every status change served; `bad` for those that broke the allowed order                                                                                                            |

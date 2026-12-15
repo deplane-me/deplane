@@ -48,8 +48,8 @@ const as =
   };
 
 const setNotify = (gql: TestApp['gql'], notify: boolean) =>
-  gql<{ setDeviceNotify: { notify: boolean } | null }>(
-    'mutation($d: ID!, $n: Boolean!) { setDeviceNotify(deviceId: $d, notify: $n) { notify } }',
+  gql<{ setDeviceNotify: { id: string } | null }>(
+    'mutation($d: ID!, $n: Boolean!) { setDeviceNotify(deviceId: $d, notify: $n) { id } }',
     { d: PHONE, n: notify },
   );
 const removeDevice = (gql: TestApp['gql']) =>
@@ -122,7 +122,7 @@ describe('devices and their keys (e2e)', () => {
     // Still the first key's, as it was.
     expect(await ownerOfPhone()).toBe(owner);
     expect((await pushStatus(t.gql)).data.pushStatus.device).toMatchObject({ id: PHONE });
-    expect((await setNotify(t.gql, false)).data.setDeviceNotify).toEqual({ notify: false });
+    expect((await setNotify(t.gql, false)).data.setDeviceNotify).toEqual({ id: PHONE });
     expect((await reportActivity(t.gql, SHUTTLE)).data.registerLiveActivity).toBe(true);
     expect((await removeDevice(t.gql)).data.removeDevice).toBe(true);
   });
@@ -130,7 +130,7 @@ describe('devices and their keys (e2e)', () => {
   it('gives a device with no owner to the first key that writes it', async () => {
     await register(t.gql);
     await t.app.get(Database).db.execute(sql`update devices set api_key_id = null`);
-    expect((await setNotify(other.gql, false)).data.setDeviceNotify).toEqual({ notify: false });
+    expect((await setNotify(other.gql, false)).data.setDeviceNotify).toEqual({ id: PHONE });
     expect(await ownerOfPhone()).toBe(other.id);
     expect((await register(t.gql)).errors).toEqual([expect.objectContaining(OTHERS)]);
   });
@@ -141,7 +141,7 @@ describe('devices and their keys (e2e)', () => {
     const db = t.app.get(Database).db;
     await db.execute(sql`update devices set api_key_id = null`);
     // notify is already on: nothing changes but the owner.
-    expect((await setNotify(other.gql, true)).data.setDeviceNotify).toEqual({ notify: true });
+    expect((await setNotify(other.gql, true)).data.setDeviceNotify).toEqual({ id: PHONE });
     expect(await ownerOfPhone()).toBe(other.id);
     await db.execute(sql`update devices set api_key_id = null`);
     expect((await reportActivity(t.gql, SHUTTLE)).data.registerLiveActivity).toBe(true);
@@ -161,7 +161,7 @@ describe('devices and their keys (e2e)', () => {
     expect(await ownerOfPhone()).toBeNull();
     await register(other.gql);
     expect(await ownerOfPhone()).toBe(other.id);
-    expect((await setNotify(open, false)).data.setDeviceNotify).toEqual({ notify: false });
+    expect((await setNotify(open, false)).data.setDeviceNotify).toEqual({ id: PHONE });
     expect((await pushStatus(open)).data.pushStatus.device).toMatchObject({ id: PHONE });
     expect(await ownerOfPhone()).toBe(other.id);
     expect((await removeDevice(open)).data.removeDevice).toBe(true);

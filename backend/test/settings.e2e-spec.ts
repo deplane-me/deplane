@@ -23,15 +23,14 @@ const { port } = vi.hoisted(() => {
 });
 
 const SAVED = 'saved-key-from-settings-8Q2c';
-const SETTINGS = `{ flightAwareSettings {
-  provider keySet keyHint keySource environmentKeySet monthlyCapUsd dailyCapUsd hourlyCapUsd } }`;
+const SETTINGS = `{ flightAwareSettings { keySet keyHint keySource environmentKeySet }
+  spendCaps { monthlyCapUsd dailyCapUsd hourlyCapUsd } }`;
 const SET_KEY = `mutation ($key: String) { setFlightAwareKey(key: $key) { keyHint keySource environmentKeySet } }`;
 const SET_CAPS = `mutation ($monthly: Float, $daily: Float, $hourly: Float) {
-  setSpendCaps(monthlyUsd: $monthly, dailyUsd: $daily, hourlyUsd: $hourly) {
+  setSpendCaps(monthlyCapUsd: $monthly, dailyCapUsd: $daily, hourlyCapUsd: $hourly) {
     monthlyCapUsd dailyCapUsd hourlyCapUsd } }`;
 
 interface Settings {
-  provider: string;
   keySet: boolean;
   keyHint: string | null;
   keySource: string | null;
@@ -59,8 +58,14 @@ describe('Settings’ key and caps (e2e)', () => {
     await t.close();
   });
 
-  const settings = async () =>
-    (await t.gql<{ flightAwareSettings: Settings }>(SETTINGS)).data.flightAwareSettings;
+  /** Settings' key and its caps, together. */
+  const settings = async (): Promise<Settings> => {
+    const { data } = await t.gql<{
+      flightAwareSettings: Omit<Settings, 'monthlyCapUsd' | 'dailyCapUsd' | 'hourlyCapUsd'>;
+      spendCaps: Pick<Settings, 'monthlyCapUsd' | 'dailyCapUsd' | 'hourlyCapUsd'>;
+    }>(SETTINGS);
+    return { ...data.flightAwareSettings, ...data.spendCaps };
+  };
   const events = async () =>
     (
       await t.app.get(Database).db.execute<{
@@ -75,10 +80,9 @@ describe('Settings’ key and caps (e2e)', () => {
 
   it('starts as the environment says, the key shown only by its last 4', async () => {
     expect(await settings()).toEqual({
-      provider: 'aeroapi',
       keySet: true,
       keyHint: '…0b5e',
-      keySource: 'environment',
+      keySource: 'ENVIRONMENT',
       environmentKeySet: true,
       monthlyCapUsd: 5,
       dailyCapUsd: 2,
@@ -109,16 +113,16 @@ describe('Settings’ key and caps (e2e)', () => {
     // The environment's key is still there to fall back to (Settings' Remove Key says so).
     expect(saved.data.setFlightAwareKey).toEqual({
       keyHint: '…8Q2c',
-      keySource: 'saved',
+      keySource: 'SAVED',
       environmentKeySet: true,
     });
     await search();
     expect(stub.requests.map((each) => each.apiKey)).toContain(SAVED);
-    // Each call says whose it was, named as the API names it.
-    const calls = await t.gql<{ usage: { recentCalls: { flightData: { name: string } }[] } }>(
-      '{ usage { recentCalls { flightData { name } } } }',
+    // The calls are FlightAware's, named as the API names it.
+    const calls = await t.gql<{ usage: { flightData: { name: string } } }>(
+      '{ usage { flightData { name } } }',
     );
-    expect(calls.data.usage.recentCalls[0]?.flightData.name).toBe('FlightAware');
+    expect(calls.data.usage.flightData.name).toBe('FlightAware');
     expect(stub.requests.map((each) => each.apiKey)).not.toContain('environment-key-0b5e');
 
     // Test Key with no key tests the one in use.
@@ -131,7 +135,7 @@ describe('Settings’ key and caps (e2e)', () => {
     });
     expect(forgotten.data.setFlightAwareKey).toEqual({
       keyHint: '…0b5e',
-      keySource: 'environment',
+      keySource: 'ENVIRONMENT',
       environmentKeySet: true,
     });
     // In the trail: never the key.
@@ -147,7 +151,7 @@ describe('Settings’ key and caps (e2e)', () => {
   it('refuses something that can’t be a key', async () => {
     const answer = await t.gql(SET_KEY, { key: 'two words' });
     expect(answer.errors?.[0]).toMatchObject({ extensions: { code: 'BAD_INPUT' } });
-    expect((await settings()).keySource).toBe('environment');
+    expect((await settings()).keySource).toBe('ENVIRONMENT');
   });
 
   it('changes the caps, which usage and the ledger hold to at once', async () => {
@@ -197,7 +201,7 @@ describe('Settings’ key and caps (e2e)', () => {
     await t.app.get(ServerSettings).load();
     expect(await settings()).toMatchObject({
       keyHint: '…8Q2c',
-      keySource: 'saved',
+      keySource: 'SAVED',
       monthlyCapUsd: 7.5,
       dailyCapUsd: 2,
     });

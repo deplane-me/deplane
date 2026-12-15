@@ -27,7 +27,6 @@ const CLEARED: Record<string, [string, string]> = {
   providerRefs: ['FlightAware flight id', 'FlightAware flight ids'],
   aircraft: ['aircraft', 'aircraft'],
   positions: ['position', 'positions'],
-  airportConditions: ['airport delay report', 'airport delay reports'],
   searchCache: ['cached search', 'cached searches'],
   pushOutbox: ['sent notification', 'sent notifications'],
   liveActivities: ['Live Activity’s last state', 'Live Activities’ last states'],

@@ -14,7 +14,7 @@ import { ensureTimetable } from './flights.js';
 import { recordsAt, timetableEntry, visibleAt } from './lifecycle.js';
 import type { Flight } from './model.js';
 import type { AeroFlightRecord } from './record.js';
-import { airportInfo, delays, operator } from './reference.js';
+import { airportInfo, operator } from './reference.js';
 import { DAY, parseInstant } from './time.js';
 
 // AeroAPI v4's endpoints that the backend calls, answered from the database
@@ -196,9 +196,6 @@ function route(path: string, query: Query, context: Context): Answer | Promise<A
   }
   if (first === 'schedules' && second !== undefined && third !== undefined && parts.length === 3) {
     return schedules(second, third, query, context);
-  }
-  if (first === 'airports' && second !== undefined && third === 'delays' && parts.length === 3) {
-    return delays(second, context);
   }
   if (first === 'airports' && second !== undefined && parts.length === 2) {
     return airportInfo(second);

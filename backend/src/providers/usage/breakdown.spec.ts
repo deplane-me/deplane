@@ -11,8 +11,9 @@ import { unitPriceOf } from './prices.js';
 describe('where the spend goes', () => {
   it('names each purpose as the app shows it, and an unknown one as itself', () => {
     expect(purposeLabel('track').label).toBe('Tracking saved flights');
-    expect(purposeLabel('conditions').label).toBe('Airport delays');
     expect(purposeLabel('search').label).toBe('Searches');
+    // Airports' conditions are gone; a month's old calls for them still show.
+    expect(purposeLabel('conditions').label).toBe('conditions');
     expect(purposeLabel('teleport')).toEqual({
       label: 'teleport',
       description: 'Calls made for “teleport”.',

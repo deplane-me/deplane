@@ -82,10 +82,6 @@ it. The proxy drops a local socket after
   never older than it says.
 - `serverId: ID!`: `serverInfo.id`, the same in every data source. A copy whose
   `serverId` isn't the selected server's isn't shown.
-- `conditions: [AirportConditions!]!`: how the airports of `flights` are
-  running (as `airportConditions` answers for them, `observedAt` included),
-  so a copy has them without a second query. Empty while the server has
-  airports' conditions switched off, as it ships (docs/server.md).
 
 ## In every push
 

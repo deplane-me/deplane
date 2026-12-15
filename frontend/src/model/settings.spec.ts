@@ -71,7 +71,7 @@ describe('the caps in their fields', () => {
 
   it('send only what changed', () => {
     const before = { monthly: 5, daily: 2, hourly: 0.5 };
-    expect(capsChange(before, { ...before, daily: 3 })).toEqual({ dailyUsd: 3 });
+    expect(capsChange(before, { ...before, daily: 3 })).toEqual({ dailyCapUsd: 3 });
     expect(capsChange(before, before)).toEqual({});
   });
 });

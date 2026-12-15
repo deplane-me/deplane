@@ -16,13 +16,6 @@ export interface StartOptions {
   overpass?: Fetcher;
 }
 
-/**
- * The shipped poll schedule with airports' conditions switched on (they ship
- * off: AIRPORT_CONDITIONS_ENABLED), for the tests of fetching them: as a
- * server with POLL_SCHEDULE_JSON `{"conditions":{"enabled":true}}` runs.
- */
-export const CONDITIONS_ON: StartOptions = { schedule: { conditions: { enabled: true } } };
-
 /** The app's module, compiled with `clock` and `options`' schedule. */
 export function appModule(clock: Clock, options: StartOptions): Promise<TestingModule> {
   let builder = Test.createTestingModule({ imports: [AppModule] })

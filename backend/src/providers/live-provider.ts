@@ -101,7 +101,6 @@ export class SwitchingProvider implements FlightProvider {
   recentByNumber: FlightProvider['recentByNumber'] = (...args) =>
     this.current.recentByNumber(...args);
   aircraftLegs: FlightProvider['aircraftLegs'] = (...args) => this.current.aircraftLegs(...args);
-  conditions: FlightProvider['conditions'] = (...args) => this.current.conditions(...args);
   airline: FlightProvider['airline'] = (...args) => this.current.airline(...args);
   airport: FlightProvider['airport'] = (...args) => this.current.airport(...args);
 }

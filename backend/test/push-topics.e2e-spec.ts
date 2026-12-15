@@ -62,11 +62,8 @@ describe('pushing to more than one app (e2e, APNS_TOPICS, APNs stub)', () => {
   }
 
   it('says every app it pushes to, APNS_TOPIC first', async () => {
-    expect(await t.gql('{ pushRegistration { topic topics } pushSettings { topics } }')).toEqual({
-      data: {
-        pushRegistration: { topic: 'me.deplane.app', topics: ['me.deplane.app', DEV] },
-        pushSettings: { topics: ['me.deplane.app', DEV] },
-      },
+    expect(await t.gql('{ pushRegistration { topic topics } }')).toEqual({
+      data: { pushRegistration: { topic: 'me.deplane.app', topics: ['me.deplane.app', DEV] } },
     });
   });
 

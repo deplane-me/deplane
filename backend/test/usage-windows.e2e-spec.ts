@@ -44,7 +44,7 @@ describe('the usage breakdown over time (e2e)', () => {
       { at: '2026-11-25T12:00:00Z', purpose: 'track', costUsd: 0.1 },
       { at: '2026-11-27T03:00:00Z', purpose: 'track', costUsd: 0.2 },
       { at: '2026-11-27T03:00:00Z', purpose: 'search', costUsd: 0.05 },
-      { at: '2026-11-27T19:00:00Z', purpose: 'conditions', costUsd: 0.01 },
+      { at: '2026-11-27T19:00:00Z', purpose: 'position', costUsd: 0.01 },
     ]);
     const the25th = {
       date: '2026-11-25',
@@ -62,7 +62,7 @@ describe('the usage breakdown over time (e2e)', () => {
         purposes: [
           { purpose: 'track', spentUsd: 0.2 },
           { purpose: 'search', spentUsd: 0.05 },
-          { purpose: 'conditions', spentUsd: 0.01 },
+          { purpose: 'position', spentUsd: 0.01 },
         ],
       },
     ]);
@@ -81,7 +81,7 @@ describe('the usage breakdown over time (e2e)', () => {
         date: '2026-11-27',
         calls: 1,
         spentUsd: 0.01,
-        purposes: [{ purpose: 'conditions', spentUsd: 0.01 }],
+        purposes: [{ purpose: 'position', spentUsd: 0.01 }],
       },
     ]);
   });
@@ -114,23 +114,14 @@ describe('the usage breakdown over time (e2e)', () => {
     const { data } = await t.gql<{
       usage: {
         refusals: { reason: string; count: number; lastAt: string }[];
-        later: { reason: string; count: number }[];
       };
-    }>(`{ usage {
-      refusals { reason count lastAt }
-      later: refusals(since: "2026-11-27T12:30:00Z") { reason count }
-    } }`);
+    }>('{ usage { refusals { reason count lastAt } } }');
     expect(data.usage.refusals).toEqual([
       { reason: 'RATE_LIMITED', count: 2, lastAt: '2026-11-27T11:00:00Z' },
       { reason: 'DAY_CAP', count: 1, lastAt: '2026-11-27T13:00:00Z' },
       { reason: 'HOUR_CAP', count: 1, lastAt: '2026-11-27T12:00:00Z' },
       { reason: 'MONTH_CAP', count: 1, lastAt: '2026-11-27T14:00:00Z' },
       { reason: 'SEARCH_SHARE', count: 1, lastAt: '2026-11-27T15:00:00Z' },
-    ]);
-    expect(data.usage.later).toEqual([
-      { reason: 'DAY_CAP', count: 1 },
-      { reason: 'MONTH_CAP', count: 1 },
-      { reason: 'SEARCH_SHARE', count: 1 },
     ]);
   });
 

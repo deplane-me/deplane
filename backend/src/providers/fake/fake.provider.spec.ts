@@ -61,15 +61,6 @@ describe('the fake provider', () => {
     expect(await provider.airline('SKW', search)).toBeNull();
   });
 
-  it('has conditions only for its airports', async () => {
-    const { provider } = fake('2026-11-27T20:00:00Z');
-    expect(await provider.conditions('KJFK', search)).toEqual({
-      operations: 'normal',
-      notices: [],
-    });
-    expect(await provider.conditions('ZZZZ', search)).toBeNull();
-  });
-
   it('finds a leg by its number when its id finds nothing', async () => {
     const { provider } = fake('2026-11-27T20:00:00Z');
     const found = await provider.leg(

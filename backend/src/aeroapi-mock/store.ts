@@ -1,9 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, between, eq, gt, inArray, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, asc, between, eq, inArray, or, sql } from 'drizzle-orm';
 
 import { Database } from '../core/database/index.js';
 import {
-  mockAirportDelays,
   mockAnnouncements,
   mockFaults,
   mockFlights,
@@ -13,19 +12,9 @@ import type { Made } from './flights.js';
 import type { Announcement, Flight } from './model.js';
 
 // The mock's queries, on its own schema (aeroapi-mock.table.ts): its flights
-// and what's announced about them, airports' delays and faults to inject
+// and what's announced about them, and faults to inject
 // (what it answered is log.ts's). Times go in and out as ms, as the rest of
 // the mock keeps them.
-
-interface AirportDelay {
-  airport: string;
-  color: 'green' | 'yellow' | 'red';
-  category: string | null;
-  delaySecs: number;
-  reasons: string[];
-  starts: number | null;
-  ends: number | null;
-}
 
 interface Fault {
   match: string;
@@ -48,7 +37,7 @@ export class MockStore {
   /** Empties every table of the mock's (the app's own are untouched). */
   async reset(): Promise<void> {
     await this.db.execute(
-      sql`truncate aeroapi_mock.flights, aeroapi_mock.announcements, aeroapi_mock.generated_dates, aeroapi_mock.served, aeroapi_mock.transitions, aeroapi_mock.requests, aeroapi_mock.airport_delays, aeroapi_mock.faults cascade`,
+      sql`truncate aeroapi_mock.flights, aeroapi_mock.announcements, aeroapi_mock.generated_dates, aeroapi_mock.served, aeroapi_mock.transitions, aeroapi_mock.requests, aeroapi_mock.faults cascade`,
     );
   }
 
@@ -160,40 +149,6 @@ export class MockStore {
       byFlight.get(row.faFlightId)?.push({ ...row.data, at: row.at.getTime(), kind: row.kind });
     }
     return byFlight;
-  }
-
-  // Airports' delays.
-
-  async addAirportDelay(delay: AirportDelay): Promise<void> {
-    await this.db.insert(mockAirportDelays).values({
-      ...delay,
-      starts: delay.starts === null ? null : date(delay.starts),
-      ends: delay.ends === null ? null : date(delay.ends),
-    });
-  }
-
-  async airportDelays(airport: string, now: number): Promise<AirportDelay[]> {
-    const at = date(now);
-    const rows = await this.db
-      .select()
-      .from(mockAirportDelays)
-      .where(
-        and(
-          eq(mockAirportDelays.airport, airport),
-          or(isNull(mockAirportDelays.starts), lte(mockAirportDelays.starts, at)),
-          or(isNull(mockAirportDelays.ends), gt(mockAirportDelays.ends, at)),
-        ),
-      )
-      .orderBy(asc(mockAirportDelays.id));
-    return rows.map((row) => ({
-      airport: row.airport,
-      color: row.color,
-      category: row.category,
-      delaySecs: row.delaySecs,
-      reasons: row.reasons,
-      starts: row.starts?.getTime() ?? null,
-      ends: row.ends?.getTime() ?? null,
-    }));
   }
 
   // Faults.

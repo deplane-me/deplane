@@ -41,7 +41,7 @@ async function startIrohApp(): Promise<NestExpressApplication> {
 }
 
 const IROH_QUERY = JSON.stringify({
-  query: '{ iroh { enabled endpointId ticket connections { direct relay } } }',
+  query: '{ iroh { enabled endpointId connections { direct relay } } }',
 });
 
 /** A pairing code's redeem (POST /api/pair), as the phone sends it: no key. */
@@ -56,7 +56,6 @@ interface IrohAnswer {
     iroh: {
       enabled: boolean;
       endpointId: string;
-      ticket: string;
       connections: { direct: number; relay: number };
     };
   };
@@ -105,21 +104,22 @@ describe('the app over Iroh (e2e)', () => {
     expect(info).toHaveProperty('release');
   });
 
-  it('answers GraphQL with the API key, as over HTTPS, with the ticket it is reached by', async () => {
+  it('answers GraphQL with the API key, as over HTTPS; its ticket is the endpoint id alone', async () => {
     const response = parseResponse(await exchange(connection, graphql(IROH_QUERY)));
     expect(response.status).toBe(200);
     // The answer is what the server parsed from JSON.
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     const { data } = JSON.parse(response.body) as IrohAnswer;
-    expect(data.iroh).toEqual(app.get(IrohService).info());
+    const { ticket, ...answered } = app.get(IrohService).info();
+    expect(data.iroh).toEqual(answered);
     expect(data.iroh.enabled).toBe(true);
-    expect(data.iroh.ticket).toMatch(/^endpoint[a-z0-9]+$/u);
+    expect(ticket).toMatch(/^endpoint[a-z0-9]+$/u);
     // This test's own connection, on 127.0.0.1 with no relay: direct.
     expect(data.iroh.connections.direct).toBeGreaterThanOrEqual(1);
     expect(data.iroh.connections.relay).toBe(0);
     // The ticket is the id alone (no relay, no addresses): what discovery finds.
     const { EndpointTicket } = await iroh();
-    const addr = EndpointTicket.fromString(data.iroh.ticket).endpointAddr();
+    const addr = EndpointTicket.fromString(String(ticket)).endpointAddr();
     expect(addr.id().toString()).toBe(data.iroh.endpointId);
     expect(addr.directAddresses()).toEqual([]);
     expect(addr.relayUrl()).toBeNull();

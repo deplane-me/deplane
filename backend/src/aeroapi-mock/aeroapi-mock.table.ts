@@ -15,7 +15,7 @@ import type { Announcement, AnnouncementKind, Flight } from './model.js';
 // The AeroAPI mock's own data (README.md beside this), in a Postgres schema of
 // its own, apart from the app's: its flights and their plans, the
 // announcements, what it served and the transitions between answers, its
-// request log, airports' delays and faults to inject. Nothing outside
+// request log and faults to inject. Nothing outside
 // src/aeroapi-mock/ reads these; dropping the schema drops the mock's data.
 // (What the backend itself stores of the mock data source's flights is in the
 // app's tables, as data source `mock`, like the preview's.)
@@ -109,18 +109,6 @@ export const mockRequests = aeroapiMock.table('requests', {
   status: integer().notNull(),
   resultSets: integer().notNull(),
   faFlightIds: text().array().notNull(),
-});
-
-/** An airport's delays, between two instants (either open). */
-export const mockAirportDelays = aeroapiMock.table('airport_delays', {
-  id: bigint({ mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
-  airport: text().notNull(),
-  color: text().$type<'green' | 'yellow' | 'red'>().notNull(),
-  category: text(),
-  delaySecs: integer().notNull(),
-  reasons: text().array().notNull(),
-  starts: timestamp({ withTimezone: true }),
-  ends: timestamp({ withTimezone: true }),
 });
 
 /** Answers to inject: the next `remaining` calls whose path has `match` in it. */

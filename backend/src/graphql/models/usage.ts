@@ -8,7 +8,7 @@ import { Field, Float, ID, Int, ObjectType } from '@nestjs/graphql';
   description: 'Added: what calls for one purpose cost, with what the app calls it.',
 })
 export class UsagePurpose {
-  @Field({ description: 'track, conditions, search, position, reference, refresh, …' })
+  @Field({ description: 'track, search, position, reference, refresh, …' })
   purpose: string;
 
   @Field({
@@ -31,7 +31,7 @@ export class UsageEndpoint {
   @Field({ description: 'The endpoint, as its price list names it: /flights/{ident}.' })
   endpoint: string;
 
-  @Field({ description: 'Why: track, conditions, search, …' })
+  @Field({ description: 'Why: track, search, refresh, …' })
   purpose: string;
 
   @Field(() => Int)

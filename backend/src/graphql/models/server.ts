@@ -17,12 +17,6 @@ export class ServerProcess {
   })
   openAccess: boolean;
 
-  @Field(() => String, {
-    nullable: true,
-    description: 'Added: the backend’s package version, 0.1.0; null when unknown.',
-  })
-  version: string | null;
-
   @Field({
     description:
       'Added: what it runs as, in words: “Kubernetes · pod deplane-7c9d4b-x2k8q”, “macOS · home-mini”.',
@@ -91,18 +85,6 @@ export class ServerInfo {
 
   @Field({ description: 'The build, as `server { image }` reports it (IMAGE).' })
   version: string;
-
-  @Field(() => Int, {
-    description:
-      'Added: the API this server speaks, a whole number bumped only by a change that would break an app (docs/api-versioning.md). A server without it is API 0.',
-  })
-  apiVersion: number;
-
-  @Field(() => Int, {
-    description:
-      'Added: the oldest app API this server still answers. An app built for an API below it must be updated (APP_TOO_OLD).',
-  })
-  oldestApiVersion: number;
 
   @Field({
     description:

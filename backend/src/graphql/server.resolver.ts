@@ -8,7 +8,7 @@ import { Database } from '../core/database/index.js';
 import type { Env } from '../env.js';
 import { ServerInfoService } from '../server/server-info.service.js';
 import { DataSourceEnum, RouteKind, ServerInfo, ServerProcess } from './models/server.js';
-import { databaseIn, packageVersion, runningAs } from './runtime.js';
+import { databaseIn, runningAs } from './runtime.js';
 
 /**
  * The server (added): the process (since when it's up, its build, whether
@@ -18,7 +18,6 @@ import { databaseIn, packageVersion, runningAs } from './runtime.js';
 @Resolver()
 export class ServerResolver {
   private readonly startedAt: Date;
-  private readonly version = packageVersion();
   private readonly runningAs = runningAs(process.env);
 
   constructor(
@@ -41,7 +40,6 @@ export class ServerResolver {
       startedAt: this.startedAt,
       image: this.config.get('IMAGE', { infer: true }),
       openAccess: this.access.open,
-      version: this.version,
       runningAs: this.runningAs,
       database: databaseIn(await this.databaseVersion(), {
         pglite: this.config.get('DATABASE', { infer: true }) === 'pglite',

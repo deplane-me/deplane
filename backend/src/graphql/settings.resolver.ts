@@ -1,13 +1,21 @@
-import { Inject } from '@nestjs/common';
 import { Args, Float, Mutation, Query, Resolver } from '@nestjs/graphql';
 
-import { LIVE } from '../data-source.js';
-import { PROVIDERS, type Providers } from '../providers/provider.js';
-import { ServerSettings } from '../providers/settings/settings.service.js';
+import {
+  type FlightAwareSettings as KeySettings,
+  ServerSettings,
+} from '../providers/settings/settings.service.js';
 import { runningTelemetry } from '../telemetry/config.js';
 import { SpendCaps } from './models/provider.js';
-import { FlightAwareSettings } from './models/settings.js';
+import { FlightAwareSettings, KeySource } from './models/settings.js';
 import { Telemetry } from './models/telemetry.js';
+
+const KEY_SOURCE = { saved: KeySource.SAVED, environment: KeySource.ENVIRONMENT } as const;
+
+/** Settings' key as the schema has it. */
+const shown = (settings: KeySettings): FlightAwareSettings => ({
+  ...settings,
+  keySource: settings.keySource === null ? null : KEY_SOURCE[settings.keySource],
+});
 
 /**
  * Settings (added): the spend caps every provider call is held to, and
@@ -18,15 +26,7 @@ import { Telemetry } from './models/telemetry.js';
  */
 @Resolver()
 export class SettingsResolver {
-  constructor(
-    private readonly settings: ServerSettings,
-    @Inject(PROVIDERS) private readonly providers: Providers,
-  ) {}
-
-  /** Settings' key, and live's provider now (with FLIGHT_PROVIDER=auto it follows the key). */
-  private withProvider<T>(settings: T): T & { provider: string } {
-    return { ...settings, provider: this.providers.for(LIVE).name };
-  }
+  constructor(private readonly settings: ServerSettings) {}
 
   @Query(() => SpendCaps, {
     description: 'Added: the caps in force, which every flight data provider call is held to.',
@@ -36,11 +36,10 @@ export class SettingsResolver {
   }
 
   @Query(() => FlightAwareSettings, {
-    description:
-      'Added: the FlightAware key (its last 4 only). Its caps and provider fields are deprecated: spendCaps and serverInfo.flightData.',
+    description: 'Added: the FlightAware key (its last 4 only), and where it’s from.',
   })
   flightAwareSettings(): FlightAwareSettings {
-    return this.withProvider(this.settings.flightAware());
+    return shown(this.settings.flightAware());
   }
 
   @Mutation(() => FlightAwareSettings, {
@@ -50,7 +49,7 @@ export class SettingsResolver {
   async setFlightAwareKey(
     @Args('key', { type: () => String, nullable: true }) key: string | null,
   ): Promise<FlightAwareSettings> {
-    return this.withProvider(await this.settings.setKey(key));
+    return shown(await this.settings.setKey(key));
   }
 
   @Mutation(() => SpendCaps, {
@@ -58,11 +57,15 @@ export class SettingsResolver {
       'Added: changes the caps, in dollars; one not given stays. The monthly is over $0; the daily and hourly 0 (off) or up to the one above them; none over $1000. BAD_INPUT saying what’s wrong otherwise.',
   })
   setSpendCaps(
-    @Args('monthlyUsd', { type: () => Float, nullable: true }) monthlyUsd: number | null,
-    @Args('dailyUsd', { type: () => Float, nullable: true }) dailyUsd: number | null,
-    @Args('hourlyUsd', { type: () => Float, nullable: true }) hourlyUsd: number | null,
+    @Args('monthlyCapUsd', { type: () => Float, nullable: true }) monthlyCapUsd: number | null,
+    @Args('dailyCapUsd', { type: () => Float, nullable: true }) dailyCapUsd: number | null,
+    @Args('hourlyCapUsd', { type: () => Float, nullable: true }) hourlyCapUsd: number | null,
   ): Promise<SpendCaps> {
-    return this.settings.setCaps({ monthlyUsd, dailyUsd, hourlyUsd });
+    return this.settings.setCaps({
+      monthlyUsd: monthlyCapUsd,
+      dailyUsd: dailyCapUsd,
+      hourlyUsd: hourlyCapUsd,
+    });
   }
 
   @Query(() => Telemetry, {

@@ -9,8 +9,6 @@ import { Database } from '../../src/core/database/index.js';
 import { JobWorker } from '../../src/jobs/worker.service.js';
 import { appModule, type StartOptions } from './app-module.js';
 
-export { CONDITIONS_ON } from './app-module.js';
-
 /** A clock that only moves when told. */
 class FixedClock extends Clock {
   constructor(private instant: Date) {
@@ -99,7 +97,7 @@ export interface TestApp {
 /** Each test starts with no flights, calls, caches, keys or jobs (the seed stays). */
 async function emptied(database: Database): Promise<void> {
   await database.db.execute(
-    sql`truncate flight_legs, provider_calls, search_cache, airport_conditions, flight_positions, aircraft, preview_seeds, preview_sandboxes, api_keys, api_key_users, invites, invite_redemptions, invite_flights, devices, audit_events, pairing_codes, server_settings, airport_layouts, airport_layout_requests, layout_match_stats cascade`,
+    sql`truncate flight_legs, provider_calls, search_cache, flight_positions, aircraft, preview_seeds, preview_sandboxes, api_keys, api_key_users, invites, invite_redemptions, invite_flights, devices, audit_events, pairing_codes, server_settings, airport_layouts, airport_layout_requests, layout_match_stats cascade`,
   );
   // The owner stays (the migration made it), as it named them; members a test made go.
   await database.db.execute(sql`delete from users where role <> 'owner'`);

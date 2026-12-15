@@ -34,10 +34,18 @@ afterAll(async () => {
 const SHUTTLE = 'UAL2113-KSFO-2026-11-27';
 
 const setNotify = (gql: TestApp['gql'], notify: boolean, deviceId = PHONE) =>
-  gql<{ setDeviceNotify: { id: string; notify: boolean } | null }>(
-    'mutation($d: ID!, $n: Boolean!) { setDeviceNotify(deviceId: $d, notify: $n) { id notify } }',
+  gql<{ setDeviceNotify: { id: string } | null }>(
+    'mutation($d: ID!, $n: Boolean!) { setDeviceNotify(deviceId: $d, notify: $n) { id } }',
     { d: deviceId, n: notify },
   );
+
+/** The device's notify, as stored (the API doesn't answer it: no app reads it back). */
+const notifyOf = async (t: TestApp, deviceId = PHONE) =>
+  (
+    await t.app
+      .get(Database)
+      .db.execute<{ notify: boolean }>(sql`select notify from devices where id = ${deviceId}`)
+  ).rows[0]?.notify;
 
 describe('notify (e2e, fake provider, APNs stub)', () => {
   let t: TestApp;
@@ -70,26 +78,12 @@ describe('notify (e2e, fake provider, APNs stub)', () => {
 
   it('is on for a device registered without it, and kept when it registers again without it', async () => {
     expect((await register(t.gql)).data.registerDevice).toMatchObject({ id: PHONE });
-    expect((await setNotify(t.gql, false)).data.setDeviceNotify).toEqual({
-      id: PHONE,
-      notify: false,
-    });
+    expect((await setNotify(t.gql, false)).data.setDeviceNotify).toEqual({ id: PHONE });
+    expect(await notifyOf(t)).toBe(false);
     await register(t.gql);
-    const status = await t.gql<{ pushStatus: { device: { notify: boolean } } }>(
-      'query($d: ID!) { pushStatus(deviceId: $d) { device { notify } } }',
-      { d: PHONE },
-    );
-    expect(status.data.pushStatus.device.notify).toBe(false);
+    expect(await notifyOf(t)).toBe(false);
     await register(t.gql, { notify: true });
-    expect(
-      (
-        await t.gql(`query($d: ID!) { pushStatus(deviceId: $d) { device { notify } } }`, {
-          d: PHONE,
-        })
-      ).data,
-    ).toEqual({
-      pushStatus: { device: { notify: true } },
-    });
+    expect(await notifyOf(t)).toBe(true);
   });
 
   it('says null for a device it doesn’t know', async () => {

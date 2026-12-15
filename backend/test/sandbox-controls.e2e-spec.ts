@@ -96,7 +96,7 @@ describe('the mock’s controls in a sandbox (e2e)', () => {
       .db.execute<{ data_source: string }>(sql`select data_source from aeroapi_mock.clock`);
     expect(rows.rows).toEqual([{ data_source: SANDBOX_A }]);
     // Only forward, and no faster than an hour a minute.
-    const back = 'mutation { setMockClock(jumpTo: "2026-11-27T20:00:00Z") { speed } }';
+    const back = 'mutation { setMockClock(jumpMinutes: -30) { speed } }';
     expect(codeOf(await asDevice(t, DEVICE_A, back))).toBe('BAD_INPUT');
     const fast = 'mutation { setMockClock(speed: 61) { speed } }';
     expect(codeOf(await asDevice(t, DEVICE_A, fast))).toBe('BAD_INPUT');

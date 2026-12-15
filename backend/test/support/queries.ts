@@ -4,8 +4,8 @@ import type { TestApp } from './app.js';
 
 /** The fields of a flight the tests look at. */
 const FLIGHT = `
-  id number localDepartureDate phase codeshares saved source observedAt nextPollAt distanceMiles progress
-  airline { icao iata name alliance }
+  id number localDepartureDate phase codeshares saved observedAt nextPollAt distanceMiles progress
+  airline { icao iata name }
   origin { icao iata timeZone } destination { icao iata } divertedTo { icao iata }
   aircraft { type typeCode registration }
   departure { gate gateWas gateChangedAt terminal scheduledOut estimatedOut actualOut scheduledOff actualOff }

@@ -70,7 +70,7 @@ describe('a Preview Server (e2e, PREVIEW_ONLY=1)', () => {
       'mutation { setFlightAwareKey(key: null) { keySet } }',
       'mutation { testFlightAwareKey { ok } }',
       'mutation { testFlightAwareKey(key: "a-key-of-sixteen-chars") { ok } }',
-      'mutation { setSpendCaps(monthlyUsd: 3) { monthlyCapUsd } }',
+      'mutation { setSpendCaps(monthlyCapUsd: 3) { monthlyCapUsd } }',
       'mutation { revokePairedDevice(keyId: "00000000-0000-4000-8000-000000000000") }',
       'mutation { createPairing(name: "a visitor") { code } }',
       '{ pairedDevices { keyId name lastUsedAt } }',

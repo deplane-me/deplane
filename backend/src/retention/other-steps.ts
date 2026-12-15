@@ -2,7 +2,6 @@ import { and, eq, inArray, isNotNull, lt, ne, notInArray } from 'drizzle-orm';
 
 import { LIVE } from '../data-source.js';
 import {
-  airportConditions,
   auditEvents,
   flightLegs,
   flightPositions,
@@ -16,7 +15,7 @@ import { type Counts, inBatches, type Writer } from './batch.js';
 import { KINDS_WITHOUT_FLIGHT_DATA } from './rules.js';
 
 // The retention job's steps over what hangs off the flights, in the live
-// data source only: positions, airports' delays, searches, pushes, Live
+// data source only: positions, searches, pushes, Live
 // Activities, the audit trail and the ledger's messages. And the purge's
 // --flights. docs/flightaware-data.md, "What is stored".
 
@@ -42,26 +41,6 @@ export function clearPositions(db: Writer, before: Date): Promise<number> {
           );
       }
     },
-  );
-}
-
-/** Airports' delays fetched before `before`. */
-export function clearConditions(db: Writer, before: Date): Promise<number> {
-  const live = sourced(db, LIVE);
-  return inBatches(
-    (limit) =>
-      live
-        .select({ icao: airportConditions.icao })
-        .from(airportConditions)
-        .where(lt(airportConditions.fetchedAt, before))
-        .limit(limit),
-    (rows) =>
-      live.delete(airportConditions).where(
-        inArray(
-          airportConditions.icao,
-          rows.map((row) => row.icao),
-        ),
-      ),
   );
 }
 

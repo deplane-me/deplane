@@ -148,29 +148,7 @@ describe('the AeroAPI mock over HTTP (e2e)', () => {
     );
   });
 
-  it('gives airports’ delays, operators and airports (H10, H11)', async () => {
-    expect((await get('/aeroapi/airports/KSFO/delays')).body).toEqual({
-      airport: 'KSFO',
-      category: null,
-      color: 'green',
-      delay_secs: 0,
-      reasons: [],
-    });
-    await post('/airports/SFO/delays', {
-      color: 'red',
-      reason: 'Ground stop, low ceilings',
-      delayMinutes: 90,
-      from: '2026-11-27T19:00:00Z',
-      until: '2026-11-27T21:00:00Z',
-    });
-    expect((await get('/aeroapi/airports/KSFO/delays')).body).toMatchObject({
-      color: 'red',
-      delay_secs: 5400,
-      reasons: [{ reason: 'Ground stop, low ceilings', color: 'red' }],
-    });
-    expect((await get('/aeroapi/airports/KSFO/delays', '2026-11-27T21:00:00Z')).body.color).toBe(
-      'green',
-    );
+  it('gives operators and airports (H11)', async () => {
     expect((await get('/aeroapi/operators/UAL')).body).toMatchObject({
       icao: 'UAL',
       name: 'United Airlines',

@@ -1,8 +1,4 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-
-import { databaseIn, packageVersion, runningAs } from './runtime.js';
+import { databaseIn, runningAs } from './runtime.js';
 
 describe('what the server runs as', () => {
   it('is its pod on Kubernetes', () => {
@@ -39,16 +35,5 @@ describe('the database in words', () => {
     );
     expect(databaseIn(null, { pglite: true, url: undefined })).toBe('PGlite in this process');
     expect(databaseIn(null, { pglite: false, url: undefined })).toBe('None (DATABASE_URL unset)');
-  });
-});
-
-describe('the package version', () => {
-  it('is package.json’s, or null', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'deplane-version-'));
-    writeFileSync(join(dir, 'package.json'), '{"version":"0.1.0"}');
-    writeFileSync(join(dir, 'other.json'), '{"name":"x"}');
-    expect(packageVersion(join(dir, 'package.json'))).toBe('0.1.0');
-    expect(packageVersion(join(dir, 'other.json'))).toBeNull();
-    expect(packageVersion(join(dir, 'missing.json'))).toBeNull();
   });
 });

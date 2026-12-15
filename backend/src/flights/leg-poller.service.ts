@@ -3,7 +3,6 @@ import { Injectable, Logger } from '@nestjs/common';
 import { type Due, PollAudit } from '../audit/poll-audit.service.js';
 import { Clock } from '../clock.js';
 import { FlightsError } from '../errors.js';
-import { ConditionsFetcher } from './conditions.service.js';
 import { FlightFollowUps } from './follow-ups.service.js';
 import { InboundService } from './inbound.service.js';
 import { RefreshService } from './refresh.service.js';
@@ -37,8 +36,7 @@ function backoffFor(error: unknown): number | undefined {
 
 /**
  * One poll of one saved leg, in its own data source with that data source's provider:
- * ask, record, follow its inbound plane, fetch its airports' conditions where
- * the schedule says, decide once whether to look up its usual terminals and
+ * ask, record, follow its inbound plane, decide once whether to look up its usual terminals and
  * queue its airports' layouts if due (follow-ups.service.ts), plan the next poll; after a refusal
  * or an error, put it off. The leg's poll job (poller.service.ts) says when. Every
  * poll is in the audit trail under one correlation id (PollAudit):
@@ -55,7 +53,6 @@ export class LegPoller {
     private readonly inbound: InboundService,
     private readonly tracker: TrackingService,
     private readonly audit: PollAudit,
-    private readonly conditions: ConditionsFetcher,
     private readonly followUps: FlightFollowUps,
   ) {}
 
@@ -82,11 +79,9 @@ export class LegPoller {
     const { dataSource } = record;
     const legId = record.legId ?? '';
     try {
-      const lastPolledAt = await this.tracker.lastPolledAt(dataSource, legId);
       const found = await this.refresher.refresh(record, 'track', 'poll');
       const fresh = (await this.store.record(dataSource, legId)) ?? record;
       await this.inbound.follow(fresh, now);
-      await this.conditions.fetchDue(fresh, now, lastPolledAt);
       // Once per leg, whether to look up its usual terminals; its airports' layouts, if due.
       await this.followUps.after(fresh, now);
       await this.tracker.plan(dataSource, legId, now);

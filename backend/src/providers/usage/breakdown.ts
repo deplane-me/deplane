@@ -16,10 +16,6 @@ const PURPOSE_LABELS: Record<string, PurposeLabel> = {
     label: 'Tracking saved flights',
     description: 'Polling the flights you’ve saved, and the planes flying in to them.',
   },
-  conditions: {
-    label: 'Airport delays',
-    description: 'Delays at a saved flight’s airports.',
-  },
   search: {
     label: 'Searches',
     description: 'Looking flights up by number or route.',

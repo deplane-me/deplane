@@ -15,14 +15,14 @@ The template's REST routes for keys stay
 under `/api/api-keys` (`/api/docs`).
 
 Which API a server speaks: `GET /api/info` (no key, over any route),
-`serverInfo { apiVersion oldestApiVersion release }`, the same in
-`POST /api/pair`'s `server`, and `apiVersion` on `/health`. An app may say
+`POST /api/pair`'s `server`, and `apiVersion` on `/health` (GraphQL's
+`serverInfo { release }` is the release people see). An app may say
 which it is in `X-Deplane-App`, and one too old for the server is refused
 with `APP_TOO_OLD`. docs/api-versioning.md is the whole of it: what the
 numbers mean, when they change and what the app does about them.
 
 Whether a newer release of the server is out: `serverInfo { updates { status
-current latest { version url publishedAt } releasesBehind checkedAt problem } }`. The
+latest { version url } releasesBehind problem } }`. The
 server asks GitHub itself every hour (`UPDATE_CHECK=off`: never) and
 keeps the last answer that worked; `status` is `UP_TO_DATE` (the latest
 release, or a build of main from the commit its tag points at), `AVAILABLE`
@@ -293,7 +293,7 @@ and requests with no key (`OPEN_ACCESS`), are the owner's.
   their own changes), and a member nothing else: `usage`, `phones`, `iroh`
   and `audit` are the owner's.
 - **What a member may use:** `myFlights`, `flight`, `flightsByNumber`,
-  `flightsByRoute`, `airportConditions`, `addFlight`, `removeFlight`,
+  `flightsByRoute`, `addFlight`, `removeFlight`,
   `serverInfo`, `viewer`, `pushRegistration`, `pushStatus`,
   `registerDevice`, `setDeviceNotify`, `removeDevice`,
   `registerLiveActivity`, `endLiveActivity`, `sendTestNotification`,
@@ -598,7 +598,7 @@ flights only (Preview's made-up ones), for anyone to try, at no cost.
   answered `PREVIEW_ONLY`; an app that read that code should read
   `extensions.previewOnly` now.)
 - A phone's fields still answer: `myFlights`, `flight`, `flightsByNumber`,
-  `flightsByRoute`, `airportConditions`, `addFlight`, `removeFlight`,
+  `flightsByRoute`, `addFlight`, `removeFlight`,
   `serverInfo`, `viewer`, `setupStatus` (counts only), `pushRegistration`,
   `pushStatus`, `registerDevice`, `setDeviceNotify`, `removeDevice`,
   `registerLiveActivity`, `endLiveActivity`, `sendTestNotification` and
@@ -665,17 +665,16 @@ Preview or the mock data source:
 
 - `mockClock`: the sandbox's own clock (its time, speed, `ownTime`). Every
   sandbox starts on the real one.
-- `setMockClock(speed, jumpTo, jumpMinutes)`: sets the sandbox's clock
+- `setMockClock(speed, jumpMinutes)`: sets the sandbox's clock
   going at `speed` (0 paused to 60, an hour a minute; more is `BAD_INPUT`)
   and/or jumps it ahead, only forward. Everything in the sandbox runs on it:
   its flights move with it, and its polls and pushes come due by it.
-- `startMockJourney(scenario, origin, destination, speed, leadMinutes)`:
+- `startMockJourney(scenario, speed)`:
   the next of Preview's flights (its timetable is the same every day)
   flying `scenario` (`on-time`, `delayed`, `cancelled` or `diverted`;
-  `mockScenarios` lists them there; others are `BAD_INPUT`), on
-  `origin`–`destination` if one flies it (SFO to LAX by default: hourly),
-  else on any route; the sandbox's clock jumps to `leadMinutes` (0 to 1440,
-  170 by default) before its scheduled departure and goes at `speed` (60),
+  `mockScenarios` lists them there; others are `BAD_INPUT`), SFO to LAX if
+  one flies it (hourly), else on any route; the sandbox's clock jumps to 2 h
+  50 before its scheduled departure and goes at `speed` (60),
   and the flight is saved in the sandbox, so its Live Activity starts and it
   flies through its phases in minutes.
 - `resetMockWorld`: the sandbox emptied (flights, saved flights, polls,

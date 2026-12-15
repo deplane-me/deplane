@@ -1,13 +1,7 @@
 import { arrivalOf, departureOf, type Times } from '../providers/observation.js';
 import { hours, minutes } from '../time.js';
 import { isDownWithoutGate, isFinished, LANDED_NO_GATE, type Phase } from './phase.js';
-import {
-  type Airport,
-  type Band,
-  type Overdue,
-  type PollSchedule,
-  SHIPPED_SCHEDULE,
-} from './poll-schedule.js';
+import { type Band, type Overdue, type PollSchedule, SHIPPED_SCHEDULE } from './poll-schedule.js';
 
 // When to ask the provider about a saved flight next: one plain function of
 // its phase and times, read through the schedule table (poll-schedule.ts),
@@ -238,36 +232,6 @@ function beforeDeparture(times: Times, now: Date, schedule: PollSchedule): PollP
   return overdue(plan.overdue, plan.stopAfter, departure, -left, now, 'due out');
 }
 
-/**
- * Which airports' conditions this poll fetches: those of each band it is the
- * first poll in (its start passed since the poll before, `lastPolledAt`), by
- * the times as they are now, while the flight is still to leave (departure's
- * bands) or in the air (landing's). None while `conditions.enabled` is off.
- */
-export function conditionsDue(
-  input: PollInput,
-  schedule: PollSchedule = SHIPPED_SCHEDULE,
-): Airport[] {
-  const { phase, times, now, lastPolledAt } = input;
-  const [mark, bands] =
-    phase === 'scheduled'
-      ? [departureOf(times), schedule.departure.bands]
-      : phase === 'en_route'
-        ? [landingOf(times), schedule.enRoute.bands]
-        : [null, []];
-  const due = new Set<Airport>();
-  if (mark !== null && schedule.conditions.enabled) {
-    for (const band of bands) {
-      const start = new Date(mark.getTime() - minutes(band.from));
-      const crossed = start <= now && (lastPolledAt === null || lastPolledAt < start);
-      for (const airport of crossed ? band.conditions : []) {
-        due.add(airport);
-      }
-    }
-  }
-  return (['origin', 'destination'] as const).filter((airport) => due.has(airport));
-}
-
 /** Whether the next poll should fetch the timetable (far out, no live data yet). */
 export const isFarOut = (
   times: Times,
@@ -297,4 +261,4 @@ export function aircraftDayOf(times: Times): { from: Date; to: Date } | null {
 }
 
 export { isFinished, LANDED_NO_GATE } from './phase.js';
-export { type Airport, POLL_SCHEDULE, type PollSchedule } from './poll-schedule.js';
+export { POLL_SCHEDULE, type PollSchedule } from './poll-schedule.js';

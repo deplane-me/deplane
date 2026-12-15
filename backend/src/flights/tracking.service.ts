@@ -276,15 +276,6 @@ export class TrackingService {
     );
   }
 
-  /** When the leg was last polled (before the poll under way), or null. */
-  async lastPolledAt(dataSource: DataSource, legId: string): Promise<Date | null> {
-    const [row] = await sourced(this.database.db, dataSource)
-      .select({ at: tracking.lastPolledAt })
-      .from(tracking)
-      .where(eq(tracking.legId, legId));
-    return row?.at ?? null;
-  }
-
   /** Puts off a leg's next poll, after the provider refused or failed. */
   async putOff(dataSource: DataSource, legId: string, ms: number, reason: string): Promise<void> {
     const at = new Date(this.clock.at(dataSource).getTime() + ms);

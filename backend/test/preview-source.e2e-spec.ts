@@ -3,7 +3,7 @@ import request from 'supertest';
 
 import { Database } from '../src/core/database/index.js';
 import { days, hours, minutes } from '../src/time.js';
-import { CONDITIONS_ON, startApp, type TestApp } from './support/app.js';
+import { startApp, type TestApp } from './support/app.js';
 import { addFlight, byNumber, flight } from './support/queries.js';
 
 // Preview mode, end to end on the fake provider: X-Flights-Mode picks the data source,
@@ -14,9 +14,9 @@ vi.hoisted(() => {
   process.env.RATE_LIMIT_PER_MINUTE = '1000';
 });
 
-const MINE = '{ myFlights { flights { id saved source } past { id } } }';
+const MINE = '{ myFlights { flights { id saved } past { id } } }';
 interface Mine {
-  myFlights: { flights: { id: string; saved: boolean; source: string }[]; past: { id: string }[] };
+  myFlights: { flights: { id: string; saved: boolean }[]; past: { id: string }[] };
 }
 
 /** The seed at noon (providers/fake/preview.spec.ts says why each). */
@@ -42,7 +42,7 @@ describe('preview mode (e2e, fake provider)', () => {
   let t: TestApp;
 
   beforeEach(async () => {
-    t = await startApp(undefined, CONDITIONS_ON);
+    t = await startApp();
   });
 
   afterEach(async () => {
@@ -135,22 +135,17 @@ describe('preview mode (e2e, fake provider)', () => {
       ]);
     });
 
-    it('caches searches and airports’ conditions per data source', async () => {
+    it('caches searches per data source', async () => {
       await byNumber(t, 'UA', '60');
       const live = await t.calls('live');
       await byNumber({ ...t, gql: t.preview }, 'UA', '60');
       // The preview asked its own provider: live's cached search wasn't its answer.
       expect(await t.calls('live')).toBe(live);
       expect(await t.calls('preview')).toBeGreaterThan(0);
-      // A preview flight's poll (with the seeded ones due) stores the preview's conditions at SFO.
+      // A preview flight's poll (with the seeded ones due) spends nothing of live's.
       await addFlight({ ...t, gql: t.preview }, 'UAL2118-KSFO-2026-11-27');
       t.clock.set('2026-11-27T21:00:00Z');
       await Promise.all([t.poll(), t.poll(), t.poll()]);
-      const sfo = '{ airportConditions(codes: ["SFO"]) { airport { iata } } }';
-      const preview = await t.preview<{ airportConditions: unknown[] }>(sfo);
-      expect(preview.data.airportConditions).toEqual([{ airport: { iata: 'SFO' } }]);
-      const real = await t.gql<{ airportConditions: unknown[] }>(sfo);
-      expect(real.data.airportConditions).toEqual([]);
       expect(await t.calls('live')).toBe(live);
     });
   });
@@ -158,11 +153,9 @@ describe('preview mode (e2e, fake provider)', () => {
   describe('the seed', () => {
     it('saves the fake’s interesting flights on the preview’s first request, once', async () => {
       expect(await ids(t.preview)).toEqual({ flights: SEEDED, past: SEEDED_PAST });
-      // Every one a stored, saved flight, from the fake.
+      // Every one a stored, saved flight (from the fake: the preview has no other provider).
       const { data } = await t.preview<Mine>(MINE);
-      expect(
-        new Set(data.myFlights.flights.map((each) => [each.saved, each.source].join())),
-      ).toEqual(new Set(['true,fake']));
+      expect(new Set(data.myFlights.flights.map((each) => each.saved))).toEqual(new Set([true]));
       const calls = await t.calls('preview');
       expect(await ids(t.preview)).toEqual({ flights: SEEDED, past: SEEDED_PAST });
       expect(await t.calls('preview')).toBe(calls);

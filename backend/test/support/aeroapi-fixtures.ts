@@ -145,18 +145,3 @@ export const DAL671 = aeroFlight({
   actual_in: '2026-11-27T19:10:00Z',
   status: 'Arrived / Gate Arrival',
 });
-
-export const SFO_DELAYS = {
-  airport: 'KSFO',
-  category: 'weather',
-  color: 'yellow',
-  delay_secs: 1800,
-  reasons: [
-    {
-      category: 'weather',
-      color: 'yellow',
-      delay_secs: 1800,
-      reason: 'Arrivals delayed 30 minutes, low ceilings',
-    },
-  ],
-};

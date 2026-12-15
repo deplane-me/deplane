@@ -5,10 +5,6 @@ type Airline {
   """IATA, as printed on tickets; not unique across airlines: UA."""
   iata: String
   name: String!
-  callsign: String @deprecated(reason: "Not kept: always null")
-  alliance: String @deprecated(reason: "Not kept: always null")
-  phone: String @deprecated(reason: "Not kept: always null")
-  website: String @deprecated(reason: "Not kept: always null")
 }
 
 """Added: a place, in degrees (WGS 84)."""
@@ -175,9 +171,6 @@ type Flight {
 
   """When the provider was last asked about this flight."""
   observedAt: DateTime
-
-  """provider name: aeroapi, fake."""
-  source: String!
 
   """
   Added: when the backend asks the provider next, for a saved flight being tracked.
@@ -362,237 +355,6 @@ type FlightSpend {
 
   """Calls still pending at their estimate."""
   spentUsd: Float!
-}
-
-"""
-Added: a flight data provider: where a data source’s flights, polls and spend come from. Show `name` where the provider has to be named, rather than writing one in.
-"""
-type FlightDataProvider {
-  """aeroapi, fake: as Usage.provider and Flight.source give it."""
-  id: String!
-
-  """The name to show: “FlightAware”, “Made-up flights”."""
-  name: String!
-
-  """
-  Whether its flights are made up (and free): the fake. False for real flight data.
-  """
-  madeUp: Boolean!
-}
-
-"""
-Added: the caps every flight data provider call is held to, in dollars.
-"""
-type SpendCaps {
-  """The most a (UTC) month may cost."""
-  monthlyCapUsd: Float!
-
-  """The most any 24 hours may cost; 0 is no cap."""
-  dailyCapUsd: Float!
-
-  """The most any 60 minutes may cost; 0 is no cap."""
-  hourlyCapUsd: Float!
-}
-
-"""An airport-wide notice (the provider’s delay information)."""
-type Notice {
-  text: String!
-  airport: Airport!
-}
-
-type MyFlights {
-  """
-  Not finished yet (or finished within the last 24 hours), by scheduled departure.
-  """
-  flights: [Flight!]!
-
-  """Finished flights, newest first."""
-  past: [Flight!]!
-  notices: [Notice!]!
-
-  """
-  Added: how the airports of `flights` are running, as airportConditions answers for them: so a copy the app keeps has them too. Empty while the server has airports’ conditions switched off, as it ships.
-  """
-  conditions: [AirportConditions!]!
-
-  """
-  Added: when the server built this answer, by its clock: how old a copy the app keeps is.
-  """
-  generatedAt: DateTime!
-
-  """
-  Added: the server that answered, as serverInfo.id: a copy kept from another server is not this one’s.
-  """
-  serverId: ID!
-}
-
-type AirportConditions {
-  temperatureF: Int @deprecated(reason: "Weather is no longer fetched")
-  sky: String @deprecated(reason: "Weather is no longer fetched")
-  raw: String @deprecated(reason: "Weather is no longer fetched")
-
-  """When the delays were fetched from the provider."""
-  observedAt: DateTime
-  airport: Airport!
-  operations: Operations
-}
-
-enum Operations {
-  NORMAL
-  MINOR
-  MAJOR
-}
-
-"""One call to the flight data provider (added: the status page’s)."""
-type ProviderCall {
-  at: DateTime!
-
-  """The endpoint, as its price list names it: /flights/{ident}."""
-  endpoint: String!
-
-  """Why: track (the saved flights’ share), search, refresh, …"""
-  purpose: String!
-
-  """pending, ok or error."""
-  status: String!
-
-  """Result sets: pages of up to 15 records."""
-  pages: Int!
-  costUsd: Float!
-
-  """
-  Added: the flight it was for, as Query.flight takes it: UAL60-KSFO-2026-11-27. null for a call tied to no flight, or one since removed.
-  """
-  flightId: ID
-
-  """
-  Added: the flight it was for: UA 60, or “A removed flight” when its leg is gone. null for a call tied to no flight.
-  """
-  flightName: String
-
-  """Added: the provider the call went to."""
-  flightData: FlightDataProvider!
-}
-
-type Usage {
-  """YYYY-MM"""
-  month: String!
-  spentUsd: Float!
-  capUsd: Float!
-  calls: Int!
-
-  """
-  True when the month’s cap is reached and only stored data is served. Only the month: the hourly and daily caps (hourSpentUsd, daySpentUsd) refuse calls for a while without making this true.
-  """
-  exhausted: Boolean!
-
-  """
-  Added: where searches stop, so the rest of the cap is kept for tracking.
-  """
-  searchCapUsd: Float!
-
-  """
-  Added: spent in the last 60 minutes, calls still pending at their estimate.
-  """
-  hourSpentUsd: Float!
-
-  """
-  Added: the most any 60 minutes may cost, every purpose alike; 0 is no cap.
-  """
-  hourCapUsd: Float!
-
-  """
-  Added: spent in the last 24 hours, calls still pending at their estimate.
-  """
-  daySpentUsd: Float!
-
-  """
-  Added: the most any 24 hours may cost, every purpose alike; 0 is no cap.
-  """
-  dayCapUsd: Float!
-
-  """Added: the provider these calls go to: aeroapi, fake."""
-  provider: String!
-
-  """
-  Added: the provider these calls and this spend are for, with the name to show for it.
-  """
-  flightData: FlightDataProvider!
-
-  """
-  Added: the month’s spend if it goes on as it has: spentUsd over the time the month has run (at least an hour), times the month’s length. Linear, from the month-to-date total only.
-  """
-  projectedMonthUsd: Float!
-
-  """
-  Added: when the month’s cap starts over: the next month’s start, in UTC.
-  """
-  monthResetsAt: DateTime!
-
-  """
-  Added: when daySpentUsd next goes down: the oldest call in the last 24 hours that cost anything, plus 24 hours. null when none did.
-  """
-  dayFreesAt: DateTime
-
-  """
-  Added: when hourSpentUsd next goes down: the oldest call in the last 60 minutes that cost anything, plus 60 minutes. null when none did.
-  """
-  hourFreesAt: DateTime
-
-  """Added: the latest calls, newest first."""
-  recentCalls: [ProviderCall!]!
-
-  """Added: calls and spend by purpose since `since`, most spent first."""
-  byPurpose(
-    """
-    From when; the start of the month (UTC, as spentUsd counts it) when not given.
-    """
-    since: DateTime
-  ): [UsagePurpose!]!
-
-  """
-  Added: calls, result sets and spend by endpoint and purpose since `since`, most spent first, with each endpoint’s price.
-  """
-  byEndpoint(
-    """
-    From when; the start of the month (UTC, as spentUsd counts it) when not given.
-    """
-    since: DateTime
-  ): [UsageEndpoint!]!
-
-  """
-  Added: calls and spend by flight since `since`, most spent first; the calls tied to no flight are one row, legId null.
-  """
-  byFlight(
-    """
-    From when; the start of the month (UTC, as spentUsd counts it) when not given.
-    """
-    since: DateTime
-
-    """At most this many rows, 1 to 100."""
-    limit: Int! = 20
-  ): [UsageFlight!]!
-
-  """
-  Added: calls and spend per local day, the last `days` days to today, oldest first, every day there even when nothing was spent.
-  """
-  byDay(
-    """How many days, today among them: 1 to 366."""
-    days: Int! = 31
-
-    """The IANA zone whose days to count in: the phone’s, America/New_York."""
-    timeZone: String! = "UTC"
-  ): [UsageDay!]!
-
-  """
-  Added: the calls the budget or the rate limit refused before they went out, since `since`, by reason, most first.
-  """
-  refusals(
-    """
-    From when; the start of the month (UTC, as spentUsd counts it) when not given.
-    """
-    since: DateTime
-  ): [UsageRefusal!]!
 }
 
 """
@@ -781,9 +543,6 @@ type IrohInfo {
   """The endpoint id (hex); null when off."""
   endpointId: String
 
-  """The pairing ticket (`endpoint…`, the id alone); null when off."""
-  ticket: String
-
   """
   Added: the connections open now, direct and relayed; zeros with IROH=off.
   """
@@ -908,7 +667,7 @@ type InviteInfo {
   name: String
 
   """A share’s flight id."""
-  flightId: String
+  flightId: ID
   createdBy: PersonRef!
   createdAt: DateTime!
   expiresAt: DateTime!
@@ -997,12 +756,6 @@ type Pairing {
   deplane://pair?code=…&ticket=…&url=…, for a QR code or a tap. Holds no key.
   """
   link: String!
-
-  """The Iroh ticket; null with IROH=off."""
-  ticket: String
-
-  """PUBLIC_URL; null when unset."""
-  url: String
   expiresAt: DateTime!
 }
 
@@ -1036,6 +789,36 @@ type PairedDevice {
   paired: Boolean!
 }
 
+"""
+Added: a flight data provider: where a data source’s flights, polls and spend come from. Show `name` where the provider has to be named, rather than writing one in.
+"""
+type FlightDataProvider {
+  """aeroapi, fake: as Usage.provider and Flight.source give it."""
+  id: String!
+
+  """The name to show: “FlightAware”, “Made-up flights”."""
+  name: String!
+
+  """
+  Whether its flights are made up (and free): the fake. False for real flight data.
+  """
+  madeUp: Boolean!
+}
+
+"""
+Added: the caps every flight data provider call is held to, in dollars.
+"""
+type SpendCaps {
+  """The most a (UTC) month may cost."""
+  monthlyCapUsd: Float!
+
+  """The most any 24 hours may cost; 0 is no cap."""
+  dailyCapUsd: Float!
+
+  """The most any 60 minutes may cost; 0 is no cap."""
+  hourlyCapUsd: Float!
+}
+
 """The server process answering: since when, which build, who may ask."""
 type ServerProcess {
   """When this process started answering."""
@@ -1048,9 +831,6 @@ type ServerProcess {
   OPEN_ACCESS=on: a request with no API key is let in, with full access (anyone who can reach the server).
   """
   openAccess: Boolean!
-
-  """Added: the backend’s package version, 0.1.0; null when unknown."""
-  version: String
 
   """
   Added: what it runs as, in words: “Kubernetes · pod deplane-7c9d4b-x2k8q”, “macOS · home-mini”.
@@ -1099,16 +879,6 @@ type ServerInfo {
 
   """The build, as `server { image }` reports it (IMAGE)."""
   version: String!
-
-  """
-  Added: the API this server speaks, a whole number bumped only by a change that would break an app (docs/api-versioning.md). A server without it is API 0.
-  """
-  apiVersion: Int!
-
-  """
-  Added: the oldest app API this server still answers. An app built for an API below it must be updated (APP_TOO_OLD).
-  """
-  oldestApiVersion: Int!
 
   """
   Added: the release people see, where version is the build: “0.1.0” from a release, “0.1.1-dev” from a build of main (docs/releasing.md), backend/package.json’s version from a build by hand; `unknown` if it can’t be read.
@@ -1193,9 +963,6 @@ type ServerRelease {
 
   """Its page on GitHub, with what changed and how to upgrade."""
   url: String!
-
-  """When it was published."""
-  publishedAt: DateTime
 }
 
 """
@@ -1203,11 +970,6 @@ Added: whether a newer release of the server is out. The server asks GitHub itse
 """
 type ServerUpdates {
   status: UpdateStatus!
-
-  """
-  This server’s release, as serverInfo.release: “0.1.0”, or “0.1.1-dev” from main.
-  """
-  current: String!
 
   """
   The newest release on GitHub, from the last check that worked; null before one has, or with none out.
@@ -1218,9 +980,6 @@ type ServerUpdates {
   How many releases (vX.Y.Z on GitHub, never merges to main) are newer than this server’s: 0 when UP_TO_DATE or AHEAD, 2 when two have come out since. Null when not known (OFF, CHECKING, UNKNOWN).
   """
   releasesBehind: Int
-
-  """When a check last worked."""
-  checkedAt: DateTime
 
   """
   Why the status is UNKNOWN, or why the last check failed while an older answer stands (GitHub offline or rate-limited), in words.
@@ -1240,15 +999,8 @@ enum UpdateStatus {
   UNKNOWN
 }
 
-"""
-Settings’ FlightAware key (never whole). Its caps and provider were here first: they’re spendCaps and serverInfo.flightData now.
-"""
+"""Settings’ FlightAware key (never whole)."""
 type FlightAwareSettings {
-  """
-  Where live flight data comes from now: aeroapi, fake (FLIGHT_PROVIDER; with auto, aeroapi while there is a key).
-  """
-  provider: String! @deprecated(reason: "Not FlightAware’s: use serverInfo { flightData { id name madeUp } }.")
-
   """Whether there’s a key to call FlightAware with."""
   keySet: Boolean!
 
@@ -1257,24 +1009,21 @@ type FlightAwareSettings {
   """
   keyHint: String
 
-  """
-  Where the key is from: saved (Settings, setFlightAwareKey) or environment (AEROAPI_KEY); null with none.
-  """
-  keySource: String
+  """Where the key is from; null with none."""
+  keySource: KeySource
 
   """
   Added: whether the server has AEROAPI_KEY in its environment, which forgetting a saved key (setFlightAwareKey(null)) falls back to. Always false on a Preview Server.
   """
   environmentKeySet: Boolean!
+}
 
-  """The most a (UTC) month may cost."""
-  monthlyCapUsd: Float! @deprecated(reason: "Not FlightAware’s: use the spendCaps query (setSpendCaps answers it too).")
-
-  """The most any 24 hours may cost; 0 is no cap."""
-  dailyCapUsd: Float! @deprecated(reason: "Not FlightAware’s: use the spendCaps query (setSpendCaps answers it too).")
-
-  """The most any 60 minutes may cost; 0 is no cap."""
-  hourlyCapUsd: Float! @deprecated(reason: "Not FlightAware’s: use the spendCaps query (setSpendCaps answers it too).")
+"""
+Where the FlightAware key is from: SAVED in Settings (setFlightAwareKey), or the ENVIRONMENT’s AEROAPI_KEY.
+"""
+enum KeySource {
+  SAVED
+  ENVIRONMENT
 }
 
 """
@@ -1296,17 +1045,161 @@ type Telemetry {
   metrics: String
 }
 
+type MyFlights {
+  """
+  Not finished yet (or finished within the last 24 hours), by scheduled departure.
+  """
+  flights: [Flight!]!
+
+  """Finished flights, newest first."""
+  past: [Flight!]!
+
+  """
+  Added: when the server built this answer, by its clock: how old a copy the app keeps is.
+  """
+  generatedAt: DateTime!
+
+  """
+  Added: the server that answered, as serverInfo.id: a copy kept from another server is not this one’s.
+  """
+  serverId: ID!
+}
+
+"""One call to the flight data provider (added: the status page’s)."""
+type ProviderCall {
+  at: DateTime!
+
+  """The endpoint, as its price list names it: /flights/{ident}."""
+  endpoint: String!
+
+  """Why: track (the saved flights’ share), search, refresh, …"""
+  purpose: String!
+
+  """pending, ok or error."""
+  status: String!
+
+  """Result sets: pages of up to 15 records."""
+  pages: Int!
+  costUsd: Float!
+
+  """
+  Added: the flight it was for, as Query.flight takes it: UAL60-KSFO-2026-11-27. null for a call tied to no flight, or one since removed.
+  """
+  flightId: ID
+
+  """
+  Added: the flight it was for: UA 60, or “A removed flight” when its leg is gone. null for a call tied to no flight.
+  """
+  flightName: String
+}
+
+type Usage {
+  """YYYY-MM"""
+  month: String!
+  spentUsd: Float!
+  capUsd: Float!
+  calls: Int!
+
+  """
+  True when the month’s cap is reached and only stored data is served. Only the month: the hourly and daily caps (hourSpentUsd, daySpentUsd) refuse calls for a while without making this true.
+  """
+  exhausted: Boolean!
+
+  """
+  Added: where searches stop, so the rest of the cap is kept for tracking.
+  """
+  searchCapUsd: Float!
+
+  """
+  Added: spent in the last 60 minutes, calls still pending at their estimate.
+  """
+  hourSpentUsd: Float!
+
+  """
+  Added: the most any 60 minutes may cost, every purpose alike; 0 is no cap.
+  """
+  hourCapUsd: Float!
+
+  """
+  Added: spent in the last 24 hours, calls still pending at their estimate.
+  """
+  daySpentUsd: Float!
+
+  """
+  Added: the most any 24 hours may cost, every purpose alike; 0 is no cap.
+  """
+  dayCapUsd: Float!
+
+  """Added: the provider these calls go to: aeroapi, fake."""
+  provider: String!
+
+  """
+  Added: the provider these calls and this spend are for, with the name to show for it.
+  """
+  flightData: FlightDataProvider!
+
+  """
+  Added: the month’s spend if it goes on as it has: spentUsd over the time the month has run (at least an hour), times the month’s length. Linear, from the month-to-date total only.
+  """
+  projectedMonthUsd: Float!
+
+  """
+  Added: when the month’s cap starts over: the next month’s start, in UTC.
+  """
+  monthResetsAt: DateTime!
+
+  """
+  Added: when daySpentUsd next goes down: the oldest call in the last 24 hours that cost anything, plus 24 hours. null when none did.
+  """
+  dayFreesAt: DateTime
+
+  """
+  Added: when hourSpentUsd next goes down: the oldest call in the last 60 minutes that cost anything, plus 60 minutes. null when none did.
+  """
+  hourFreesAt: DateTime
+
+  """Added: the latest calls, newest first."""
+  recentCalls: [ProviderCall!]!
+
+  """Added: calls and spend by purpose this month, most spent first."""
+  byPurpose: [UsagePurpose!]!
+
+  """
+  Added: calls, result sets and spend by endpoint and purpose this month, most spent first, with each endpoint’s price.
+  """
+  byEndpoint: [UsageEndpoint!]!
+
+  """
+  Added: calls and spend by flight this month, most spent first; the calls tied to no flight are one row, legId null.
+  """
+  byFlight(
+    """At most this many rows, 1 to 100."""
+    limit: Int! = 20
+  ): [UsageFlight!]!
+
+  """
+  Added: calls and spend per local day, the last `days` days to today, oldest first, every day there even when nothing was spent.
+  """
+  byDay(
+    """How many days, today among them: 1 to 366."""
+    days: Int! = 31
+
+    """The IANA zone whose days to count in: the phone’s, America/New_York."""
+    timeZone: String! = "UTC"
+  ): [UsageDay!]!
+
+  """
+  Added: the calls the budget or the rate limit refused before they went out, this month, by reason, most first.
+  """
+  refusals: [UsageRefusal!]!
+}
+
 type Device {
   id: ID!
   name: String
   environment: ApnsEnvironment!
   notifications: Boolean!
   liveActivities: Boolean!
-
-  """
-  Added: false when this server is silenced on the device (setDeviceNotify).
-  """
-  notify: Boolean!
   hasApnsToken: Boolean!
   hasStartToken: Boolean!
   updatedAt: DateTime!
@@ -1334,11 +1227,6 @@ type PushRelayHealth {
   """Its build."""
   version: String
 
-  """
-  Added: it takes raw device tokens as well as handles (its ALLOW_RAW_TOKENS, for apps from before handles); null from a relay before handles, which takes only raw tokens.
-  """
-  rawTokens: Boolean
-
   """Why it isn’t reachable."""
   error: String
 }
@@ -1351,11 +1239,6 @@ type PushSettings {
 
   """The bundle id pushes go to (APNS_TOPIC)."""
   topic: String!
-
-  """
-  Added: every bundle id this server pushes to: `topic` first, then APNS_TOPICS.
-  """
-  topics: [String!]!
 
   """PUSH_RELAY_URL in RELAY mode, else null."""
   relayUrl: String
@@ -1447,7 +1330,7 @@ type PushStatus {
 
 """Added: what calls for one purpose cost, with what the app calls it."""
 type UsagePurpose {
-  """track, conditions, search, position, reference, refresh, …"""
+  """track, search, position, reference, refresh, …"""
   purpose: String!
 
   """
@@ -1468,7 +1351,7 @@ type UsageEndpoint {
   """The endpoint, as its price list names it: /flights/{ident}."""
   endpoint: String!
 
-  """Why: track, conditions, search, …"""
+  """Why: track, search, refresh, …"""
   purpose: String!
   calls: Int!
 
@@ -1640,11 +1523,6 @@ type Query {
     on: LocalDate!
   ): [Flight!]!
 
-  """
-  How airports are running (their delays), as the saved flights’ polls last stored them (within 3 hours). An airport with nothing recent is left out. Asks the provider nothing. Empty while the server has airports’ conditions switched off, as it ships.
-  """
-  airportConditions(codes: [String!]!): [AirportConditions!]!
-
   """This month’s provider spend against the cap."""
   usage: Usage!
 
@@ -1688,7 +1566,7 @@ type Query {
   ): [ActivityDay!]!
 
   """
-  Added: the latest events in the trail, newest first, of the kinds given (every kind when none are): “what just happened”. No raw provider bodies.
+  Added: the latest events in the trail, newest first, of the kinds given (every kind when none are): “what just happened”. No raw provider bodies, and no Live Activity redraws (every 10 minutes in the air, the state again: their push.queued and sent apns.attempt); one that wasn’t sent is in.
   """
   latestAuditEvents(
     """At most this many, 1 to 200."""
@@ -1696,15 +1574,10 @@ type Query {
 
     """poll.finished, apns.attempt, client.app_opened …"""
     kinds: [String!]! = []
-
-    """
-    Added: include Live Activity redraws (every 10 minutes in the air, the state again: their push.queued and sent apns.attempt), left out by default. One that wasn’t sent is always in.
-    """
-    redraws: Boolean! = false
   ): [AuditEvent!]!
 
   """
-  Whether the backend answers over Iroh, its endpoint id and pairing ticket.
+  Whether the backend answers over Iroh, its endpoint id and its connections now.
   """
   iroh: IrohInfo!
 
@@ -1776,9 +1649,7 @@ type Query {
   """
   spendCaps: SpendCaps!
 
-  """
-  Added: the FlightAware key (its last 4 only). Its caps and provider fields are deprecated: spendCaps and serverInfo.flightData.
-  """
+  """Added: the FlightAware key (its last 4 only), and where it’s from."""
   flightAwareSettings: FlightAwareSettings!
 
   """
@@ -1911,14 +1782,14 @@ type Mutation {
   ): KeyTestResult!
 
   """
-  Added: sets the mock data source’s clock going at `speed` (0 paused, 1 real time, up to 600), and/or jumps it ahead, to `jumpTo` or by `jumpMinutes`. Only forward (BAD_INPUT otherwise). Polls and pushes due by the new time happen at once. In a sandbox on a Preview Server, the sandbox’s own clock (up to 60).
+  Added: sets the mock data source’s clock going at `speed` (0 paused, 1 real time, up to 600), and/or jumps it ahead by `jumpMinutes`. Only forward (BAD_INPUT otherwise). Polls and pushes due by the new time happen at once. In a sandbox on a Preview Server, the sandbox’s own clock (up to 60).
   """
-  setMockClock(speed: Float, jumpTo: DateTime, jumpMinutes: Int): MockClock!
+  setMockClock(speed: Float, jumpMinutes: Int): MockClock!
 
   """
-  Added: a whole journey in minutes. Makes a mock flight leaving `leadMinutes` from the mock data source’s now (2 h 50 by default: inside the Live Activity’s start), flying `scenario`, saves it in the mock data source (as addFlight with X-Flights-Mode: mock), and sets the clock going at `speed` (60 by default: an hour a minute). In a sandbox on a Preview Server: the next preview flight flying `scenario` (on that route if one does), saved in the sandbox, whose clock jumps to `leadMinutes` before it leaves and goes at `speed` (up to 60).
+  Added: a whole journey in minutes. Makes a mock flight from SFO to LAX leaving 2 h 50 from the mock data source’s now (inside the Live Activity’s start), flying `scenario`, saves it in the mock data source (as addFlight with X-Flights-Mode: mock), and sets the clock going at `speed` (60 by default: an hour a minute). In a sandbox on a Preview Server: the next preview flight flying `scenario` (SFO to LAX if one does), saved in the sandbox, whose clock jumps to 2 h 50 before it leaves and goes at `speed` (up to 60).
   """
-  startMockJourney(scenario: String! = "on-time", origin: String! = "SFO", destination: String! = "LAX", speed: Float! = 60, leadMinutes: Int! = 170): MockJourney!
+  startMockJourney(scenario: String! = "on-time", speed: Float! = 60): MockJourney!
 
   """
   Added: the mock data source from nothing: its saved flights, polls, pushes, spend and trail gone, the mock’s flights made again, and its clock back on real time. Phones stay registered. In a sandbox on a Preview Server: the sandbox emptied the same way (its phone stays), back on real time, and seeded again.
@@ -1933,7 +1804,7 @@ type Mutation {
   """
   Added: changes the caps, in dollars; one not given stays. The monthly is over $0; the daily and hourly 0 (off) or up to the one above them; none over $1000. BAD_INPUT saying what’s wrong otherwise.
   """
-  setSpendCaps(monthlyUsd: Float, dailyUsd: Float, hourlyUsd: Float): SpendCaps!
+  setSpendCaps(monthlyCapUsd: Float, dailyCapUsd: Float, hourlyCapUsd: Float): SpendCaps!
 }
 
 input RegisterDeviceInput {

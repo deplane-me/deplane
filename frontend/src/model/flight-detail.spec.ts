@@ -195,7 +195,7 @@ describe('a flight’s page', () => {
       ],
       [
         { at: '2026-11-29T21:10:00Z', purpose: 'track', status: 'ok', costUsd: 0.005 },
-        { at: '2026-11-29T21:11:00Z', purpose: 'conditions', status: 'ok', costUsd: 0 },
+        { at: '2026-11-29T21:11:00Z', purpose: 'position', status: 'ok', costUsd: 0 },
         { at: '2026-11-29T21:30:00Z', purpose: 'track', status: 'error', costUsd: 0.12 },
         { at: '2026-11-29T21:35:00Z', purpose: 'refresh', status: 'pending', costUsd: 0.005 },
         { at: '2026-11-29T21:36:00Z', purpose: 'new', status: 'ok', costUsd: 0.005 },
@@ -207,7 +207,7 @@ describe('a flight’s page', () => {
       ['Refreshed the flight…', 'neutral', '$0.005', false],
       ['Polled the flight: it failed', 'broken', '$0.12', true],
       ['Delayed to 5:30 PM', 'late', '', true],
-      ['Looked up airport delays', 'neutral', 'free', false],
+      ['Looked up where it is', 'neutral', 'free', false],
       // The change first, then the poll that found it.
       ['Gate changed from C71 to C93', 'air', '', true],
       ['Polled the flight', 'neutral', '$0.005', false],

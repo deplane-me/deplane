@@ -1,7 +1,6 @@
 import { splitIdent } from '../../flights/flight-id.js';
 import { type AirportRef, emptyTimes, type Observed, type Times } from '../observation.js';
-import type { Conditions } from '../provider.js';
-import type { AeroDelays, AeroFlight, AeroScheduled } from './schemas.js';
+import type { AeroFlight, AeroScheduled } from './schemas.js';
 
 // AeroAPI's flights and timetable entries, read into our observations. The
 // only place (with aeroapi.provider.ts) that knows AeroAPI's field names.
@@ -79,19 +78,6 @@ export function fromFlight(flight: AeroFlight): Observed | undefined {
       progressPercent: flight.progress_percent ?? null,
       status: orNull(flight.status),
     },
-  };
-}
-
-/** An airport's delays, as its conditions. */
-export function fromConditions(delays: AeroDelays | null): Conditions | null {
-  if (delays === null) {
-    return null;
-  }
-  const worst = delays.color ?? null;
-  return {
-    // No delay colour for an airport is taken as running normally.
-    operations: worst === 'red' ? 'major' : worst === 'yellow' ? 'minor' : 'normal',
-    notices: (delays.reasons ?? []).map((reason) => reason.reason),
   };
 }
 

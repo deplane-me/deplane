@@ -78,7 +78,7 @@ describe('the AeroAPI mock’s admin API (e2e)', () => {
       status: 429,
       reason: 'TOO_MANY_REQUESTS',
     });
-    expect((await get('/aeroapi/airports/KSFO/delays')).status).toBe(200);
+    expect((await get('/aeroapi/airports/KSFO')).status).toBe(200);
     expect((await get('/aeroapi/flights/UAL500')).status).toBe(429);
     expect((await get('/aeroapi/flights/UAL500')).status).toBe(200);
   });

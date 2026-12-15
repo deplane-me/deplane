@@ -21,14 +21,14 @@ const KEY = 'saved-in-settings-0a1b2c3d';
 const STATE = `{
   serverInfo { dataSources flightData { id madeUp } }
   setupStatus { keySet }
-  flightAwareSettings { keySet keySource provider }
+  flightAwareSettings { keySet keySource }
   usage { flightData { id } }
 }`;
 
 interface State {
   serverInfo: { dataSources: string[]; flightData: { id: string; madeUp: boolean } };
   setupStatus: { keySet: boolean };
-  flightAwareSettings: { keySet: boolean; keySource: string | null; provider: string };
+  flightAwareSettings: { keySet: boolean; keySource: string | null };
   usage: { flightData: { id: string } };
 }
 
@@ -66,7 +66,7 @@ describe('FLIGHT_PROVIDER=auto: live follows the key saved in Settings (e2e, aga
     expect(await state()).toEqual({
       serverInfo: { dataSources: ['PREVIEW', 'MOCK'], flightData: { id: 'fake', madeUp: true } },
       setupStatus: { keySet: false },
-      flightAwareSettings: { keySet: false, keySource: null, provider: 'fake' },
+      flightAwareSettings: { keySet: false, keySource: null },
       usage: { flightData: { id: 'fake' } },
     });
     expect((await search()).errors).toBeUndefined();
@@ -81,7 +81,7 @@ describe('FLIGHT_PROVIDER=auto: live follows the key saved in Settings (e2e, aga
         flightData: { id: 'aeroapi', madeUp: false },
       },
       setupStatus: { keySet: true },
-      flightAwareSettings: { keySet: true, keySource: 'saved', provider: 'aeroapi' },
+      flightAwareSettings: { keySet: true, keySource: 'SAVED' },
       usage: { flightData: { id: 'aeroapi' } },
     });
     // A search asks AeroAPI, with the saved key, through the ledger.
@@ -90,10 +90,13 @@ describe('FLIGHT_PROVIDER=auto: live follows the key saved in Settings (e2e, aga
     expect(stub.requests.map((each) => [each.path, each.apiKey])).toEqual([
       ['/flights/UAL60', KEY],
     ]);
-    const calls = await t.gql<{ usage: { recentCalls: { flightData: { id: string } }[] } }>(
-      '{ usage { recentCalls { flightData { id } } } }',
+    const calls = await t.gql<{ usage: { provider: string; recentCalls: { endpoint: string }[] } }>(
+      '{ usage { provider recentCalls { endpoint } } }',
     );
-    expect(calls.data.usage.recentCalls.map((each) => each.flightData.id)).toEqual(['aeroapi']);
+    expect(calls.data.usage).toEqual({
+      provider: 'aeroapi',
+      recentCalls: [{ endpoint: '/flights/{ident}' }],
+    });
 
     // A saved flight's poll asks AeroAPI too.
     await t.gql('mutation { addFlight(id: "UAL60-KSFO-2026-11-27") { id } }');
@@ -108,7 +111,7 @@ describe('FLIGHT_PROVIDER=auto: live follows the key saved in Settings (e2e, aga
     expect(await state()).toEqual({
       serverInfo: { dataSources: ['PREVIEW', 'MOCK'], flightData: { id: 'fake', madeUp: true } },
       setupStatus: { keySet: false },
-      flightAwareSettings: { keySet: false, keySource: null, provider: 'fake' },
+      flightAwareSettings: { keySet: false, keySource: null },
       usage: { flightData: { id: 'fake' } },
     });
     stub.reset();

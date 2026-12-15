@@ -26,7 +26,8 @@ type Say = (state: string) => void;
 interface KeySettings {
   keySet: boolean;
   keyHint?: string | null;
-  keySource?: string | null;
+  /** SAVED in Settings, or the ENVIRONMENT's AEROAPI_KEY. */
+  keySource?: 'SAVED' | 'ENVIRONMENT' | null;
   environmentKeySet: boolean;
 }
 
@@ -67,7 +68,7 @@ function KeyActions({
         <Button type="submit" disabled={saving}>
           Save Key
         </Button>
-      ) : settings.keySource === 'saved' ? (
+      ) : settings.keySource === 'SAVED' ? (
         <RemoveKey
           environmentKeySet={settings.environmentKeySet}
           onRemoved={(said) => {
@@ -150,7 +151,7 @@ export function FlightAwareGroup() {
           {data?.madeUp === true && data.keySet
             ? ' This server still makes up its flights with a key: FLIGHT_PROVIDER=fake, or it runs outside production without AEROAPI_ALLOW_LOCAL=1.'
             : null}
-          {data?.keySource === 'environment'
+          {data?.keySource === 'ENVIRONMENT'
             ? ' This key is from the server’s environment (AEROAPI_KEY): change it there, or save one here over it.'
             : null}
           {state === null ? null : <output className="ml-1 text-text">{state}</output>}

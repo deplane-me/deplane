@@ -23,7 +23,7 @@ import { IrohIdentity } from './identity.service.js';
 import { ALPN, IrohBinder, ticketFor } from './native.js';
 import { proxyStream } from './proxy.js';
 
-/** What `iroh` answers in GraphQL. */
+/** Iroh's state: GraphQL's `iroh`, and the ticket pairing links carry. */
 export interface IrohInfo {
   enabled: boolean;
   endpointId: string | null;
@@ -114,7 +114,7 @@ export class IrohService implements OnApplicationBootstrap, BeforeApplicationShu
     await endpoint?.close();
   }
 
-  /** For GraphQL's `iroh`: whether it's on, and the id and ticket to pair with. */
+  /** Whether it's on, its id and ticket, and its connections (GraphQL's `iroh` answers all but the ticket). */
   info(): IrohInfo {
     const { direct, relay } = this.openByPath();
     return {
