@@ -1,5 +1,16 @@
 import { normalizeRef } from './gates.js';
-import { areaOf, distanceTo, isClosed, ringWithin, stitch, within } from './geometry.js';
+import {
+  areaOf,
+  centreOf,
+  distanceTo,
+  gapBetween,
+  isClosed,
+  metresBetween,
+  ringWithin,
+  sharedEdge,
+  stitch,
+  within,
+} from './geometry.js';
 import type { Layout, LayoutArea, LayoutGate, LayoutLine, LonLat } from './layout.js';
 import type { OverpassElement, OverpassJson } from './overpass.js';
 
@@ -11,6 +22,9 @@ import type { OverpassElement, OverpassJson } from './overpass.js';
 
 /** A gate outside every terminal is put in the nearest one this near, in metres. */
 const NEAREST_TERMINAL_METRES = 150;
+
+/** An unnamed terminal this near a named one is part of it (nameUnnamed), in metres. */
+const TOUCHING_TERMINAL_METRES = 10;
 
 type Aeroway =
   | 'terminal'
@@ -59,6 +73,8 @@ interface Terminal {
   element: OverpassElement;
   polygons: LonLat[][][];
   area: number;
+  /** As tagged, or a touching terminal's (nameUnnamed). */
+  name: string | null;
 }
 
 /**
@@ -72,7 +88,7 @@ function terminalsOf(elements: OverpassElement[]): Terminal[] {
     .map((element) => {
       const polygons = polygonsOf(element);
       const area = polygons.reduce((sum, [outline]) => sum + areaOf(outline ?? []), 0);
-      return { element, polygons, area };
+      return { element, polygons, area, name: tagOf(element, 'name') ?? null };
     })
     .filter((terminal) => terminal.polygons.length > 0);
   const rank = (terminal: Terminal) => (terminal.element.type === 'relation' ? 0 : 1);
@@ -92,18 +108,78 @@ function terminalsOf(elements: OverpassElement[]): Terminal[] {
   return all.filter((terminal) => kept.includes(terminal));
 }
 
+const outlinesOf = (terminal: Terminal): LonLat[][] =>
+  terminal.polygons.map(([outline]) => outline ?? []);
+
+/** Metres between two terminals' nearest outlines: 0 when they touch or overlap. */
+const gapOf = (a: Terminal, b: Terminal): number =>
+  Math.min(...outlinesOf(a).flatMap((one) => outlinesOf(b).map((other) => gapBetween(one, other))));
+
+/** Metres of `a`'s outlines along (or inside) `b`'s. */
+const sharedOf = (a: Terminal, b: Terminal): number =>
+  outlinesOf(a).reduce(
+    (sum, one) =>
+      sum +
+      outlinesOf(b).reduce(
+        (each, other) => each + sharedEdge(one, other, TOUCHING_TERMINAL_METRES),
+        0,
+      ),
+    0,
+  );
+
+const centreOfTerminal = (terminal: Terminal): LonLat => centreOf(outlinesOf(terminal).flat());
+
+/**
+ * Names unnamed terminals after the named one they touch (overlap, share an
+ * edge or corner, or come within 10 m of): a terminal's piers or wings
+ * mapped as outlines of their own, untagged (Melbourne's international
+ * piers, beside T2), so their gates are the terminal's. Round by round, so a
+ * pier touching only a pier that took a name takes it too, and a nearer
+ * name wins over one further along a chain. Touching several: the one it
+ * shares the most edge with, then the nearest centre, then the lower id.
+ */
+function nameUnnamed(terminals: Terminal[]): void {
+  for (let named = true; named;) {
+    const before = new Map(terminals.map((terminal) => [terminal, terminal.name]));
+    named = false;
+    for (const terminal of terminals.filter((each) => before.get(each) === null)) {
+      const centre = centreOfTerminal(terminal);
+      const [best] = terminals
+        .filter(
+          (other) =>
+            before.get(other) !== null && gapOf(terminal, other) <= TOUCHING_TERMINAL_METRES,
+        )
+        .map((other) => ({
+          other,
+          shared: Math.round(sharedOf(terminal, other)),
+          metres: Math.round(metresBetween(centre, centreOfTerminal(other))),
+        }))
+        .toSorted(
+          (a, b) =>
+            b.shared - a.shared || a.metres - b.metres || a.other.element.id - b.other.element.id,
+        );
+      if (best !== undefined) {
+        terminal.name = before.get(best.other) ?? null;
+        named = true;
+      }
+    }
+  }
+}
+
 /** One area per polygon (a multipolygon of several outlines is several, with its id). */
-const areasOf = (element: OverpassElement, polygons: LonLat[][][]): LayoutArea[] =>
-  polygons.map((rings) => ({ id: idOf(element), name: tagOf(element, 'name') ?? null, rings }));
+const areasOf = (
+  element: OverpassElement,
+  polygons: LonLat[][][],
+  name: string | null = tagOf(element, 'name') ?? null,
+): LayoutArea[] => polygons.map((rings) => ({ id: idOf(element), name, rings }));
 
 /** The terminal a point is in, or the nearest within 150 m; else null. */
 function terminalAt(point: LonLat, terminals: Terminal[]): string | null {
-  const name = (terminal: Terminal) => tagOf(terminal.element, 'name') ?? null;
   const around = terminals.find((terminal) =>
     terminal.polygons.some(([outline]) => within(point, outline ?? [])),
   );
   if (around !== undefined) {
-    return name(around);
+    return around.name;
   }
   let nearest: { terminal: Terminal; metres: number } | undefined;
   for (const terminal of terminals) {
@@ -114,7 +190,7 @@ function terminalAt(point: LonLat, terminals: Terminal[]): string | null {
       }
     }
   }
-  return nearest === undefined ? null : name(nearest.terminal);
+  return nearest === undefined ? null : nearest.terminal.name;
 }
 
 /** Where a gate or stand is: a node's point, or a way's first. */
@@ -170,6 +246,7 @@ export function normalizeLayout(answer: OverpassJson): { layout: Layout; dataAsO
   const of = (aeroway: Aeroway) =>
     answer.elements.filter((element) => tagOf(element, 'aeroway') === aeroway);
   const terminals = terminalsOf(of('terminal').filter((element) => element.type !== 'node'));
+  nameUnnamed(terminals);
   const gates = placesOf(
     of('gate').filter((element) => element.type === 'node'),
     terminals,
@@ -177,7 +254,9 @@ export function normalizeLayout(answer: OverpassJson): { layout: Layout; dataAsO
   const stands = placesOf(of('parking_position'), terminals);
   const aprons = of('apron').flatMap((element) => areasOf(element, polygonsOf(element)));
   const layout: Layout = {
-    terminals: terminals.flatMap((terminal) => areasOf(terminal.element, terminal.polygons)),
+    terminals: terminals.flatMap((terminal) =>
+      areasOf(terminal.element, terminal.polygons, terminal.name),
+    ),
     gates,
     stands,
     jetBridges: linesOf(of('jet_bridge')),

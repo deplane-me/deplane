@@ -90,10 +90,20 @@ beside it):
   twice (at JFK, Terminal 8 is a multipolygon and its two buildings are also
   mapped as ways of their own). A multipolygon of several separate outlines
   is served as one area per outline, each with the relation's `id`.
+  An unnamed terminal that touches a named one (overlaps it, shares an edge
+  or a corner, or comes within 10 m of it) takes its name: a terminal's
+  piers or wings mapped as outlines of their own, untagged (Melbourne's
+  international piers, beside T2 - International), so their gates are the
+  terminal's. Round by round, so a pier touching only a pier that took a
+  name takes it too, and the nearest name along a chain wins. One touching
+  several named ones takes the name of the one it shares the most edge with
+  (its outline inside or within 10 m of the other's), then the one whose
+  centre is nearest, then the lower id. One touching none stays unnamed.
 - **Gates**: nodes with a `ref`, the ref trimmed, a leading "Gate " taken
   off, upper case, no spaces; of two with the same ref, the lower OpenStreetMap
   id is kept. Each gate's terminal is the one it's inside, else the nearest
-  within 150 m, else none.
+  within 150 m, else none, by the names above (a pier's gates are its
+  terminal's).
 - **Stands** (`parking_position` with a `ref`, a node or a way's first point):
   kept only to place a gate no gate has (below), never drawn.
 - **Jet bridges, runways, taxiways** as lines, with `width` in metres when

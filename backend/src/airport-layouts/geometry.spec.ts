@@ -1,4 +1,15 @@
-import { areaOf, distanceTo, isClosed, ringWithin, stitch, within } from './geometry.js';
+import {
+  areaOf,
+  centreOf,
+  distanceTo,
+  gapBetween,
+  isClosed,
+  metresBetween,
+  ringWithin,
+  sharedEdge,
+  stitch,
+  within,
+} from './geometry.js';
 import type { LonLat } from './layout.js';
 
 const square: LonLat[] = [
@@ -90,6 +101,42 @@ describe('measuring', () => {
     expect(ringWithin(inner, square)).toBe(true);
     expect(ringWithin(square, inner)).toBe(false);
     expect(ringWithin(square, square)).toBe(true);
+  });
+
+  it('measures the gap between two outlines: 0 touching, overlapping or crossing', () => {
+    const beside: LonLat[] = square.map(([x, y]) => [x + 0.001, y]);
+    const apart: LonLat[] = square.map(([x, y]) => [x + 0.0011, y]);
+    expect(gapBetween(square, beside)).toBe(0);
+    expect(gapBetween(square, apart)).toBeCloseTo(11.1, 0);
+    // A cross: neither has a corner inside the other, but their edges cross.
+    const wide: LonLat[] = [
+      [-0.001, 0.0004],
+      [0.002, 0.0004],
+      [0.002, 0.0006],
+      [-0.001, 0.0006],
+      [-0.001, 0.0004],
+    ];
+    expect(gapBetween(square, wide)).toBe(0);
+  });
+
+  it('measures how much of an outline runs along another', () => {
+    const beside: LonLat[] = square.map(([x, y]) => [x + 0.001, y]);
+    // The shared side, 110.5 m, and 10 m of each side running off it.
+    expect(sharedEdge(beside, square, 10)).toBeCloseTo(130.5, -1);
+    expect(sharedEdge(beside, square, 0)).toBeCloseTo(110.5, -1);
+    expect(
+      sharedEdge(
+        square.map(([x, y]) => [x + 0.005, y]),
+        square,
+        10,
+      ),
+    ).toBe(0);
+  });
+
+  it('finds a ring’s centre, and metres between points', () => {
+    expect(centreOf(square)).toEqual([0.0005, 0.0005]);
+    expect(centreOf([])).toEqual([0, 0]);
+    expect(metresBetween([0, 0], [0, 0.001])).toBeCloseTo(110.54, 1);
   });
 
   it('measures an area in square metres', () => {
