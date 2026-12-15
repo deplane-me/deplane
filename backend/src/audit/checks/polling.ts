@@ -150,14 +150,14 @@ export const pollOutcome: Check = {
   },
 };
 
-// The purposes only a poll may spend on: a flight's own state, its airports'
-// conditions, its position. Searches and reference lookups are the user's
-// own asking, and a save's first look is a search.
-const POLL_ONLY = new Set(['track', 'refresh', 'conditions', 'position']);
+// The purposes only a poll may spend on: a flight's own state, its position.
+// Searches and reference lookups are the user's own asking, and a save's
+// first look is a search.
+const POLL_ONLY = new Set(['track', 'refresh', 'position']);
 
 export const readPaid: Check = {
   name: 'read-paid',
-  rule: 'Reads answer only from what is stored: a provider call for a flight’s state, an airport’s conditions or a position is made by a poll (or a saved leg’s one look for its usual terminals, a job of its own), so it names its leg and shares that poll’s or look’s correlation id. One that doesn’t was a page load that paid.',
+  rule: 'Reads answer only from what is stored: a provider call for a flight’s state or a position is made by a poll (or a saved leg’s one look for its usual terminals, a job of its own), so it names its leg and shares that poll’s or look’s correlation id. One that doesn’t was a page load that paid.',
   run(events) {
     const polls = new Set(
       [...ofKind(events, 'poll.started'), ...ofKind(events, 'usual.looked')].map(

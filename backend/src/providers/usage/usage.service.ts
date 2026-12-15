@@ -92,9 +92,9 @@ export class UsageService {
     return this.clock.at(dataSource);
   }
 
-  /** From when a breakdown counts: `since`, else the data source's month's start, as spentUsd counts it. */
-  since(dataSource: DataSource, since: Date | null): Date {
-    return since ?? monthStart(this.clock.at(dataSource));
+  /** From when a breakdown counts: the data source's month's start, as spentUsd counts it. */
+  monthStart(dataSource: DataSource): Date {
+    return monthStart(this.clock.at(dataSource));
   }
 
   /**

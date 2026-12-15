@@ -94,9 +94,7 @@ export const EnvSchema = CoreEnvSchema.extend({
     .min(0)
     .max(1)
     .default(0.8)
-    .describe(
-      "The share of the cap searches and airports' conditions may use; the rest is kept for tracking saved flights",
-    ),
+    .describe('The share of the cap searches may use; the rest is kept for tracking saved flights'),
   AEROAPI_HOURLY_CAP_USD: z.coerce
     .number()
     .min(0)

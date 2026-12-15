@@ -2,8 +2,8 @@ import { departureOf, type Times } from '../providers/observation.js';
 import { type Endpoint, priceOf } from '../providers/usage/prices.js';
 import { hours, minutes } from '../time.js';
 import { type Phase, phaseOf } from './phase.js';
-import { type Airport, type PollSchedule, SHIPPED_SCHEDULE } from './poll-schedule.js';
-import { conditionsDue, followsInbound, isFarOut, nextPoll } from './polling.js';
+import { type PollSchedule, SHIPPED_SCHEDULE } from './poll-schedule.js';
+import { followsInbound, isFarOut, nextPoll } from './polling.js';
 
 // A flight's whole life under a schedule, poll by poll, as the poller would
 // make it: what each poll asks for and what it costs. The spec, docs/server.md's
@@ -39,21 +39,12 @@ export interface LifeOptions {
   observe?: (now: Date) => Observed;
 }
 
-/** One airport's conditions: its delays. */
-const CONDITIONS: [Endpoint, string][] = [['/airports/{id}/delays', 'delays']];
-
 const round = (usd: number) => Math.round(usd * 10_000) / 10_000;
 
 type Call = LifePoll['calls'][number];
 
 const TIMETABLE: Call = { endpoint: '/schedules/{date_start}/{date_end}', what: 'the timetable' };
 const FLIGHT: Call = { endpoint: '/flights/{ident}', what: 'the flight' };
-
-/** These airports' conditions: one call each. */
-const conditionsCalls = (airports: Airport[]): Call[] =>
-  airports.flatMap((airport) =>
-    CONDITIONS.map(([endpoint, what]) => ({ endpoint, what: `${airport} ${what}` })),
-  );
 
 /** The plane flying in, from 6 hours out: its day once, then its flight at each poll until it's in. */
 function inboundCalls(inboundIn: Date | null) {
@@ -104,8 +95,8 @@ export function onTime(scheduled: Times, schedule: PollSchedule = SHIPPED_SCHEDU
 /**
  * Every poll of a flight from when it's saved until polling stops, with its
  * calls: the timetable far out, the flight after, the inbound plane from
- * 6 hours out (its day once, then its flight until it's in), and the
- * airports' conditions where a band says. `times` are its scheduled times.
+ * 6 hours out (its day once, then its flight until it's in). `times` are
+ * its scheduled times.
  */
 export function lifeOf(
   times: Times,
@@ -124,18 +115,15 @@ export function lifeOf(
   let state = observe(now);
   // Saving it from a search result asks nothing more; its first poll is planned.
   let plan = nextPoll({ ...state, now, lastPolledAt: null }, schedule);
-  let lastPolledAt: Date | null = null;
   const polls: LifePoll[] = [];
   while (plan.at !== null && polls.length < 1000) {
     now = plan.at;
     // The poll asks what the plan before it expects: the timetable far out, the live flight after.
     const asked = isFarOut(state.times, now, schedule) ? TIMETABLE : FLIGHT;
     state = observe(now);
-    const airports = conditionsDue({ ...state, now, lastPolledAt }, schedule);
-    const calls = [asked, ...inbound(state, now), ...conditionsCalls(airports)];
+    const calls = [asked, ...inbound(state, now)];
     const costUsd = round(calls.reduce((sum, call) => sum + priceOf(call.endpoint, 1), 0));
     polls.push({ at: now, band: plan.band, reason: plan.reason, calls, costUsd });
-    lastPolledAt = now;
     plan = nextPoll({ ...state, now, lastPolledAt: now }, schedule);
   }
   return {

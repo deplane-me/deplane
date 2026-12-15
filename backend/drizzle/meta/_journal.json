@@ -211,6 +211,13 @@
       "when": 1797252751126,
       "tag": "0029_layout_match_stats",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797339543888,
+      "tag": "0030_drop_airport_conditions",
+      "breakpoints": true
     }
   ]
 }

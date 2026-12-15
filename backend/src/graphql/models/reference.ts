@@ -15,15 +15,6 @@ export enum FlightPhase {
 }
 registerEnumType(FlightPhase, { name: 'FlightPhase' });
 
-export enum Operations {
-  NORMAL = 'NORMAL',
-  MINOR = 'MINOR',
-  MAJOR = 'MAJOR',
-}
-registerEnumType(Operations, { name: 'Operations' });
-
-const NOT_KEPT = 'Not kept: always null';
-
 @ObjectType()
 export class Airline {
   @Field({ description: 'ICAO, the key: UAL.' })
@@ -37,21 +28,6 @@ export class Airline {
 
   @Field()
   name: string;
-
-  // Deplane keeps an airline's codes, name and country only: these four
-  // are always null, kept so apps that still ask for them (1.0.0) aren't
-  // refused. Take them out once those apps are gone (docs/api-versioning.md).
-  @Field(() => String, { nullable: true, deprecationReason: NOT_KEPT })
-  callsign: null;
-
-  @Field(() => String, { nullable: true, deprecationReason: NOT_KEPT })
-  alliance: null;
-
-  @Field(() => String, { nullable: true, deprecationReason: NOT_KEPT })
-  phone: null;
-
-  @Field(() => String, { nullable: true, deprecationReason: NOT_KEPT })
-  website: null;
 }
 
 const UNKNOWN_IS_ZERO = 'Use coordinates: this is 0 where it isn’t known.';

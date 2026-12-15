@@ -98,11 +98,11 @@ export const capsText = (settings: {
 export function capsChange(
   before: Caps,
   after: Caps,
-): { monthlyUsd?: number; dailyUsd?: number; hourlyUsd?: number } {
+): { monthlyCapUsd?: number; dailyCapUsd?: number; hourlyCapUsd?: number } {
   return {
-    ...(before.monthly === after.monthly ? {} : { monthlyUsd: after.monthly }),
-    ...(before.daily === after.daily ? {} : { dailyUsd: after.daily }),
-    ...(before.hourly === after.hourly ? {} : { hourlyUsd: after.hourly }),
+    ...(before.monthly === after.monthly ? {} : { monthlyCapUsd: after.monthly }),
+    ...(before.daily === after.daily ? {} : { dailyCapUsd: after.daily }),
+    ...(before.hourly === after.hourly ? {} : { hourlyCapUsd: after.hourly }),
   };
 }
 

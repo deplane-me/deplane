@@ -2,6 +2,9 @@
 # written, copied here so test/schema.spec.ts can check the served schema
 # still has all of it: every type, field and argument with the same type.
 # The served schema may add to it (backend/schema.graphql), never take away.
+# Except (2026-12-15, before the app's first release): what the app no
+# longer asks for is gone from it, and from here: airportConditions, MyFlights.notices, Flight.source and Airline's
+# callsign, alliance, phone and website.
 #
 # Added to CONTRACT.md since (no schema change: a header):
 #
@@ -27,8 +30,6 @@ type Query {
   flightsByNumber(airline: String!, number: String!, on: LocalDate!): [Flight!]!
   "Flights leaving an airport on a local date, to another or anywhere. Codes are IATA or ICAO."
   flightsByRoute(origin: String!, destination: String, on: LocalDate!): [Flight!]!
-  "How airports are running and their weather now. An airport with nothing known is left out."
-  airportConditions(codes: [String!]!): [AirportConditions!]!
   "This month's provider spend against the cap."
   usage: Usage!
 }
@@ -45,7 +46,6 @@ type MyFlights {
   flights: [Flight!]!
   "Finished flights, newest first."
   past: [Flight!]!
-  notices: [Notice!]!
 }
 
 enum FlightPhase {
@@ -92,8 +92,6 @@ type Flight {
   saved: Boolean!
   "When the provider was last asked about this flight."
   observedAt: DateTime
-  "provider name: aeroapi, fake."
-  source: String!
 }
 
 type Airline {
@@ -102,10 +100,6 @@ type Airline {
   "IATA, as printed on tickets; not unique across airlines: UA."
   iata: String
   name: String!
-  callsign: String
-  alliance: String
-  phone: String
-  website: String
 }
 
 type Airport {
@@ -185,29 +179,6 @@ type Change {
   old: String
   new: String
   "A plain sentence: Gate changed from G98 to G94."
-  text: String!
-}
-
-enum Operations {
-  NORMAL
-  MINOR
-  MAJOR
-}
-
-type AirportConditions {
-  airport: Airport!
-  operations: Operations
-  temperatureF: Int
-  "low cloud"
-  sky: String
-  "The raw report (METAR) it came from."
-  raw: String
-  observedAt: DateTime
-}
-
-"An airport-wide notice (the provider's delay information)."
-type Notice {
-  airport: Airport!
   text: String!
 }
 

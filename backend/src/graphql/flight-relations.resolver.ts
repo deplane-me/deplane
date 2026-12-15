@@ -2,7 +2,6 @@ import { Context, Parent, ResolveField, Resolver } from '@nestjs/graphql';
 
 import { LiveService } from '../flights/live.service.js';
 import { type FlightRecord, FlightStore } from '../flights/store.js';
-import { aboutProvider } from '../providers/about.js';
 import type { GraphqlContext } from './loaders.js';
 import { Change, Flight, FlightSpend, History, Position } from './models/flight.js';
 import { ProviderCall } from './models/lists.js';
@@ -116,7 +115,6 @@ export class FlightRelationsResolver {
       costUsd: row.costUsd,
       flightId: flight.id,
       flightName,
-      flightData: aboutProvider(row.provider),
     }));
   }
 

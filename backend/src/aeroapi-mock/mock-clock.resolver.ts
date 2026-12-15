@@ -10,8 +10,11 @@ import { MockClock } from './mock-clock.model.js';
 import { MockJourney } from './mock-journey.model.js';
 import { SCENARIOS } from './scenarios.js';
 
-/** How long before departure a journey's flight is made: inside the Live Activity's 3-hour start. */
-const LEAD_MINUTES = 170;
+/**
+ * Every journey's route, and how long before departure its flight is made:
+ * inside the Live Activity's 3-hour start.
+ */
+const JOURNEY = { origin: 'SFO', destination: 'LAX', leadMinutes: 170 } as const;
 
 /** The mock's BadRequest as the API's BAD_INPUT. */
 async function asBadInput<T>(work: () => Promise<T>): Promise<T> {
@@ -61,16 +64,15 @@ export class MockClockResolver {
 
   @Mutation(() => MockClock, {
     description:
-      'Added: sets the mock data source’s clock going at `speed` (0 paused, 1 real time, up to 600), and/or jumps it ahead, to `jumpTo` or by `jumpMinutes`. Only forward (BAD_INPUT otherwise). Polls and pushes due by the new time happen at once. In a sandbox on a Preview Server, the sandbox’s own clock (up to 60).',
+      'Added: sets the mock data source’s clock going at `speed` (0 paused, 1 real time, up to 600), and/or jumps it ahead by `jumpMinutes`. Only forward (BAD_INPUT otherwise). Polls and pushes due by the new time happen at once. In a sandbox on a Preview Server, the sandbox’s own clock (up to 60).',
   })
   setMockClock(
     @Context() context: GraphqlContext,
     @Args('speed', { type: () => Float, nullable: true }) speed: number | null,
-    @Args('jumpTo', { type: () => Date, nullable: true }) jumpTo: Date | null,
     @Args('jumpMinutes', { type: () => Int, nullable: true }) jumpMinutes: number | null,
   ): Promise<MockClock> {
     const sandbox = sandboxOf(context);
-    const change = { speed, jumpTo, jumpMinutes };
+    const change = { speed, jumpMinutes };
     return asBadInput(() =>
       sandbox === null ? this.clock.set(change) : this.sandboxes.setClock(sandbox, change),
     );
@@ -78,18 +80,15 @@ export class MockClockResolver {
 
   @Mutation(() => MockJourney, {
     description:
-      'Added: a whole journey in minutes. Makes a mock flight leaving `leadMinutes` from the mock data source’s now (2 h 50 by default: inside the Live Activity’s start), flying `scenario`, saves it in the mock data source (as addFlight with X-Flights-Mode: mock), and sets the clock going at `speed` (60 by default: an hour a minute). In a sandbox on a Preview Server: the next preview flight flying `scenario` (on that route if one does), saved in the sandbox, whose clock jumps to `leadMinutes` before it leaves and goes at `speed` (up to 60).',
+      'Added: a whole journey in minutes. Makes a mock flight from SFO to LAX leaving 2 h 50 from the mock data source’s now (inside the Live Activity’s start), flying `scenario`, saves it in the mock data source (as addFlight with X-Flights-Mode: mock), and sets the clock going at `speed` (60 by default: an hour a minute). In a sandbox on a Preview Server: the next preview flight flying `scenario` (SFO to LAX if one does), saved in the sandbox, whose clock jumps to 2 h 50 before it leaves and goes at `speed` (up to 60).',
   })
   startMockJourney(
     @Context() context: GraphqlContext,
     @Args('scenario', { defaultValue: 'on-time' }) scenario: string,
-    @Args('origin', { defaultValue: 'SFO' }) origin: string,
-    @Args('destination', { defaultValue: 'LAX' }) destination: string,
     @Args('speed', { type: () => Float, defaultValue: 60 }) speed: number,
-    @Args('leadMinutes', { type: () => Int, defaultValue: LEAD_MINUTES }) leadMinutes: number,
   ): Promise<MockJourney> {
     const sandbox = sandboxOf(context);
-    const ask = { scenario, origin, destination, speed, leadMinutes };
+    const ask = { scenario, ...JOURNEY, speed };
     return asBadInput(() =>
       sandbox === null
         ? this.journeys.start(context.userId, ask)

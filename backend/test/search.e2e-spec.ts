@@ -62,10 +62,8 @@ describe('auth and search (e2e, fake provider)', () => {
         localDepartureDate: '2026-11-27',
         phase: 'SCHEDULED',
         saved: false,
-        source: 'fake',
         codeshares: ['AC 5641', 'NZ 9060'],
-        // alliance is deprecated, still answered (null) for apps that ask.
-        airline: { icao: 'UAL', iata: 'UA', name: 'United', alliance: null },
+        airline: { icao: 'UAL', iata: 'UA', name: 'United' },
         origin: { icao: 'KSFO', iata: 'SFO', timeZone: 'America/Los_Angeles' },
         destination: { icao: 'YMML', iata: 'MEL' },
         aircraft: { type: 'Boeing 787-9', typeCode: 'B789', registration: 'N27965' },

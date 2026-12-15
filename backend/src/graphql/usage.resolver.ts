@@ -49,7 +49,6 @@ export class UsageResolver {
       costUsd: row.costUsd,
       flightId: row.flightId,
       flightName: row.flightName,
-      flightData: aboutProvider(row.provider),
     }));
   }
 }

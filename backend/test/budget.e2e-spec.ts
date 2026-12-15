@@ -1,4 +1,4 @@
-import { CONDITIONS_ON, startApp, type TestApp } from './support/app.js';
+import { startApp, type TestApp } from './support/app.js';
 
 // The spend budget and the provider's rate limit, on the fake provider
 // (which "spends" at AeroAPI's prices). A cap of 2 cents: searches may use
@@ -82,36 +82,6 @@ describe('the budget and rate limit (e2e)', () => {
       '{ flight(id: "UAL2113-KSFO-2026-11-27") { nextPollAt } }',
     );
     expect(next.data.flight.nextPollAt).toBe('2026-11-28T03:30:00Z');
-  });
-
-  it('polls a saved flight when the budget refuses its airports’ conditions, and serves none', async () => {
-    // The 1 o'clock shuttle, an hour out: its first poll asks for it and its
-    // plane (tracking: a cent), then wants both airports' conditions, which
-    // spend the search share. Saving it and a search (a cent) and that
-    // tracking make 2 cents, past the share's 1.6: the conditions are refused.
-    // (They ship switched off, AIRPORT_CONDITIONS_ENABLED: on here.)
-    await t.close();
-    t = await startApp(undefined, CONDITIONS_ON);
-    await t.gql('mutation { addFlight(id: "UAL2113-KSFO-2026-11-27") { id } }');
-    t.clock.advance(61_000);
-    await search('60');
-    t.clock.set('2026-11-27T20:10:00Z');
-    expect(await t.poll()).toBe(1);
-    const { data } = await t.gql<{
-      flight: { observedAt: string; nextPollAt: string; position: null };
-      airportConditions: unknown[];
-    }>(
-      '{ flight(id: "UAL2113-KSFO-2026-11-27") { observedAt nextPollAt position { at } } airportConditions(codes: ["SFO", "LAX"]) { operations } }',
-    );
-    // The poll itself went through, and planned the next as usual.
-    expect(data).toEqual({
-      flight: {
-        observedAt: '2026-11-27T20:10:00Z',
-        nextPollAt: '2026-11-27T20:20:00Z',
-        position: null,
-      },
-      airportConditions: [],
-    });
   });
 
   it('starts again next month', async () => {

@@ -12,14 +12,7 @@ export { isPreview, type DataSource } from '../data-source.js';
  * searching can't starve the flights being tracked. `account` is a test of
  * the key (free: it passes no budget, only the rate limit).
  */
-export type Purpose =
-  | 'track'
-  | 'search'
-  | 'refresh'
-  | 'position'
-  | 'conditions'
-  | 'reference'
-  | 'account';
+export type Purpose = 'track' | 'search' | 'refresh' | 'position' | 'reference' | 'account';
 
 export interface CallContext {
   purpose: Purpose;
@@ -35,12 +28,6 @@ export interface Position {
   altitudeFeet: number | null;
   groundSpeedMph: number | null;
   heading: number | null;
-}
-
-export interface Conditions {
-  /** null when the provider has nothing on delays there. */
-  operations: 'normal' | 'minor' | 'major' | null;
-  notices: string[];
 }
 
 export interface AirlineInfo {
@@ -123,7 +110,6 @@ export interface FlightProvider {
     to: Date,
     context: CallContext,
   ): Promise<Observed[]>;
-  conditions(airportIcao: string, context: CallContext): Promise<Conditions | null>;
   airline(icao: string, context: CallContext): Promise<AirlineInfo | null>;
   airport(code: string, context: CallContext): Promise<AirportInfo | null>;
 }

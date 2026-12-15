@@ -151,12 +151,11 @@ describe('FlightAware’s raw data past its time (e2e, against a stub)', () => {
     expect((await x.retention.sweep()).total).toBe(0);
   });
 
-  it('clears what hangs off the flight: delays, positions, searches, pushes, Live Activities, failed calls’ messages', async () => {
+  it('clears what hangs off the flight: positions, searches, pushes, Live Activities, failed calls’ messages', async () => {
     const old = new Date(POLLED);
-    await x.run(sql`insert into airport_conditions (data_source, icao, operations, notices, fetched_at)
-      values ('live', 'KSFO', 'minor', '["Arrivals delayed"]', ${old}), ('preview', 'KSFO', 'minor', '[]', ${old})`);
     await x.run(sql`insert into flight_positions (data_source, provider, external_id, at, latitude, longitude, fetched_at)
-      values ('live', 'aeroapi', ${UAL60_ID}, ${old}, 37, -122, ${old})`);
+      values ('live', 'aeroapi', ${UAL60_ID}, ${old}, 37, -122, ${old}),
+        ('preview', 'fake', ${UAL60_ID}, ${old}, 37, -122, ${old})`);
     await x.run(sql`insert into search_cache (data_source, key, value, fetched_at, expires_at)
       values ('live', 'test:an-old-search', '[]', ${old}, ${new Date(POLLED + days(40))})`);
     await x.run(sql`insert into devices (id, data_source, environment, notifications, live_activities)
@@ -172,17 +171,16 @@ describe('FlightAware’s raw data past its time (e2e, against a stub)', () => {
     x.at(POLLED + days(25) + minutes(1));
     const report = await x.retention.sweep();
     expect(report.counts).toMatchObject({
-      airportConditions: 1,
       positions: 1,
       pushOutbox: 1,
       liveActivities: 1,
       providerCallErrors: 1,
     });
     expect(report.counts.searchCache).toBeGreaterThan(0);
-    expect(await x.rows(sql`select data_source from airport_conditions`)).toEqual([
+    // Only the live data source's: the preview's are made up.
+    expect(await x.rows(sql`select data_source from flight_positions`)).toEqual([
       { data_source: 'preview' },
     ]);
-    expect(await x.count(sql`select 1 from flight_positions`)).toBe(0);
     expect(await x.count(sql`select 1 from search_cache where data_source = 'live'`)).toBe(0);
     expect(await x.count(sql`select 1 from push_outbox`)).toBe(0);
     expect(await x.rows(sql`select last_state from live_activities`)).toEqual([

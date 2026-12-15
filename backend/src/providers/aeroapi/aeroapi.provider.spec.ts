@@ -1,6 +1,5 @@
 import type { CallContext } from '../provider.js';
 import type { CallLedger } from '../usage/ledger.js';
-import { priceOf } from '../usage/prices.js';
 import { AeroApiProvider } from './aeroapi.provider.js';
 import { AeroApiClient } from './client.js';
 
@@ -71,37 +70,6 @@ describe('the AeroAPI adapter', () => {
       timeZone: 'America/Los_Angeles',
     });
     expect(await aero.airport('ZZZZ', context)).toBeNull();
-  });
-
-  it('has no conditions for an airport with no delays record', async () => {
-    expect(await provider({}).conditions('ZZZZ', context)).toBeNull();
-  });
-
-  it('fetches an airport’s conditions in one call, its delays, for $0.01', async () => {
-    const calls: { endpoint: string; costUsd: number }[] = [];
-    const pricing: CallLedger = {
-      call: async (spec, send) => {
-        const result = await send();
-        calls.push({ endpoint: spec.endpoint, costUsd: priceOf(spec.endpoint, result.pages) });
-        return result.value;
-      },
-    };
-    const aero = provider(
-      {
-        '/airports/KSFO/delays': {
-          airport: 'KSFO',
-          color: 'yellow',
-          reasons: [{ reason: 'Arrivals delayed 30 minutes, low ceilings' }],
-        },
-      },
-      pricing,
-    );
-    expect(await aero.conditions('KSFO', context)).toEqual({
-      operations: 'minor',
-      notices: ['Arrivals delayed 30 minutes, low ceilings'],
-    });
-    expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
-    expect(calls).toEqual([{ endpoint: '/airports/{id}/delays', costUsd: 0.01 }]);
   });
 
   it('asks no timetable for a suffixed number, or a day beyond it', async () => {

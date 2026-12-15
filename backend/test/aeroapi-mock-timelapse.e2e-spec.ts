@@ -203,7 +203,7 @@ describe('the mock data source’s time-lapse (e2e, APNs stub)', () => {
     expect(jumped.data).toEqual({
       setMockClock: { now: '2026-11-27T21:30:00Z', speed: 1, ownTime: true },
     });
-    const back = await mock(`mutation { setMockClock(jumpTo: "${NOW}") { now } }`);
+    const back = await mock('mutation { setMockClock(jumpMinutes: -120) { now } }');
     expect(back.errors?.[0]?.extensions.code).toBe('BAD_INPUT');
     await mock('mutation { setMockClock(speed: 0) { speed } }');
     t.clock.advance(seconds(600));

@@ -72,8 +72,12 @@ export const setFlightAwareKey = async (key: string | null): Promise<void> => {
 };
 
 const SET_CAPS = graphql(`
-  mutation SetSpendCaps($monthlyUsd: Float, $dailyUsd: Float, $hourlyUsd: Float) {
-    setSpendCaps(monthlyUsd: $monthlyUsd, dailyUsd: $dailyUsd, hourlyUsd: $hourlyUsd) {
+  mutation SetSpendCaps($monthlyCapUsd: Float, $dailyCapUsd: Float, $hourlyCapUsd: Float) {
+    setSpendCaps(
+      monthlyCapUsd: $monthlyCapUsd
+      dailyCapUsd: $dailyCapUsd
+      hourlyCapUsd: $hourlyCapUsd
+    ) {
       monthlyCapUsd
     }
   }
@@ -81,9 +85,9 @@ const SET_CAPS = graphql(`
 
 /** Changes the caps given; the rest stay. */
 export const setSpendCaps = async (change: {
-  monthlyUsd?: number;
-  dailyUsd?: number;
-  hourlyUsd?: number;
+  monthlyCapUsd?: number;
+  dailyCapUsd?: number;
+  hourlyCapUsd?: number;
 }): Promise<void> => {
   await request(SET_CAPS, { variables: change });
 };
@@ -109,7 +113,6 @@ const DETAILS = graphql(`
   query ServerDetails {
     server {
       image
-      version
       runningAs
       database
       openAccess

@@ -13,12 +13,12 @@ describe('the poll schedule table', () => {
 
   it('merges an override over it: objects key by key, arrays whole', () => {
     const schedule = scheduleFrom(
-      JSON.stringify({ version: 'trial', taxiOut: 3, conditions: { reuseWithin: 45 } }),
+      JSON.stringify({ version: 'trial', taxiOut: 3, belt: { after: 20 } }),
     );
     expect(schedule).toMatchObject({
       version: 'trial',
       taxiOut: 3,
-      conditions: { reuseWithin: 45, maxAge: 180 },
+      belt: { after: 20, within: 60, until: 120 },
       departure: SHIPPED_SCHEDULE.departure,
     });
     expect(deepMerge({ a: [1, 2], b: { c: 1, d: 2 } }, { a: [3], b: { d: 4 } })).toEqual({

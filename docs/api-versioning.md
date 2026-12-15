@@ -15,7 +15,7 @@ doesn't read it yet. The numbers live in one place,
 | `release`           | The release people see (docs/releasing.md): `0.1.0` from a release, `0.1.1-dev` from a build of main, `backend/package.json`'s version from a build by hand. `unknown` if it can't be read. |
 | `build` / `version` | The build: the image tag CI baked in (`IMAGE`): `0.1.0` from a release, such as `92-abc1234` from main, or `unknown` (a server built by hand). For showing, never for comparing.            |
 
-An app can ask in four places, before or after pairing:
+An app can ask in three places, before or after pairing:
 
 - **`GET /api/info`**, with no key, whatever `OPEN_ACCESS` says, over any
   route: the LAN, Tailscale or Iroh (which forwards any request to the HTTP
@@ -39,13 +39,11 @@ An app can ask in four places, before or after pairing:
 - **`POST /api/pair`**'s `server` (the same as `serverInfo`): `apiVersion`,
   `oldestApiVersion` and `release` beside `version`. The first thing a phone
   hears from a server it pairs with.
-- **GraphQL `serverInfo`**: `apiVersion: Int!`, `oldestApiVersion: Int!`,
-  `release: String!`, beside `version` (the build, as before).
 - **`GET /health`**: `{ "status": "ok", "apiVersion": 1 }`, for monitors and
   scripts.
 
 A server from before this, which says no `apiVersion` anywhere (`/api/info`
-is its 404, `serverInfo` has no such field), is a pre-versioning server:
+is its 404, `POST /api/pair`'s `server` has no such field), is a pre-versioning server:
 **API 0**.
 
 ## When the numbers change
@@ -144,10 +142,11 @@ refused for it: the app can always find out why.
 
 ## History
 
-| API | Server release | What changed                                                                                        |
-| --- | -------------- | --------------------------------------------------------------------------------------------------- |
-| 0   | before 0.1.0   | No `apiVersion` anywhere: the API as the app's contract had it before versioning.                   |
-| 1   | 0.1.0          | The first versioned API: the same as 0, plus the fields above, `GET /api/info` and `X-Deplane-App`. |
+| API | Server release | What changed                                                                                                                                                                                                                                                                                                                                                                                                   |
+| --- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0   | before 0.1.0   | No `apiVersion` anywhere: the API as the app's contract had it before versioning.                                                                                                                                                                                                                                                                                                                              |
+| 1   | 0.1.0          | The first versioned API: the same as 0, plus the fields above, `GET /api/info` and `X-Deplane-App`.                                                                                                                                                                                                                                                                                                            |
+| 1   | after 0.2.0    | Before the app's first release, what no app asks for any more was taken out with no bump (as no released app breaks): `airportConditions`, `MyFlights.notices` and `.conditions`, `Flight.source`, `Airline`'s always-null fields, GraphQL's `serverInfo { apiVersion oldestApiVersion }` (`/api/info` and `POST /api/pair` say them) and the other unused fields and arguments (the pull request lists them). |
 
 ## Deprecated, still answered
 
@@ -155,9 +154,7 @@ Fields (and ways of asking) kept so apps that still use them aren't refused,
 and taken out (with an `apiVersion` bump) once those apps are gone.
 Deprecating one doesn't bump anything; making an argument required does.
 
-| Field                                                 | Since API | Answers                                  | Why                                                                                                                                                                                                                                                                                                               |
-| ----------------------------------------------------- | --------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Airline.callsign`, `.alliance`, `.phone`, `.website` | 1         | always null                              | An airline is its codes, name and country only. The iPhone app 1.0.0 asks for them (and shows none); later builds don't.                                                                                                                                                                                          |
-| `AirportConditions.temperatureF`, `.sky`, `.raw`      | 0         | always null                              | Weather is no longer fetched.                                                                                                                                                                                                                                                                                     |
-| `Airport.latitude`, `.longitude`                      | 1         | 0 when unknown                           | Non-null, so an airport whose coordinates aren't known (one from FlightAware reduced to its codes, docs/flightaware-data.md) answered 0,0. Use `Airport.coordinates`, null then. The iPhone app 1.0.0 reads them as non-null; later builds read `coordinates`.                                                    |
-| `flightsByRoute` with no `destination`                | 1         | the origin's first 45 flights of the day | Only 3 pages of FlightAware's timetable, so a busy airport's day is cut short with nothing to say so (docs/api.md, "Searching"). The iPhone app 1.0.0 offers "anywhere" and leaves `destination` out; later builds always send it. `destination` becomes required, with an `apiVersion` bump, once 1.0.0 is gone. |
+| Field                                  | Since API | Answers                                  | Why                                                                                                                                                                                                                                                                                                               |
+| -------------------------------------- | --------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Airport.latitude`, `.longitude`       | 1         | 0 when unknown                           | Non-null, so an airport whose coordinates aren't known (one from FlightAware reduced to its codes, docs/flightaware-data.md) answered 0,0. Use `Airport.coordinates`, null then. The iPhone app 1.0.0 reads them as non-null; later builds read `coordinates`.                                                    |
+| `flightsByRoute` with no `destination` | 1         | the origin's first 45 flights of the day | Only 3 pages of FlightAware's timetable, so a busy airport's day is cut short with nothing to say so (docs/api.md, "Searching"). The iPhone app 1.0.0 offers "anywhere" and leaves `destination` out; later builds always send it. `destination` becomes required, with an `apiVersion` bump, once 1.0.0 is gone. |

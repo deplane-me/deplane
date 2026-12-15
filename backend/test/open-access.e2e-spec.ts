@@ -2,7 +2,6 @@ import request from 'supertest';
 
 import { ApiKeysService } from '../src/core/api-keys/index.js';
 import { ChangeFeed } from '../src/events/change-feed.js';
-import { packageVersion } from '../src/graphql/runtime.js';
 import { startApp, type TestApp } from './support/app.js';
 
 // OPEN_ACCESS=on (src/access/access.ts; off by default): the web UI sends no
@@ -53,7 +52,7 @@ describe('open access (e2e)', () => {
   it('answers GraphQL with no key, and says it is open', async () => {
     const response = await post(
       t,
-      '{ usage { month } server { openAccess image startedAt version runningAs database } }',
+      '{ usage { month } server { openAccess image startedAt runningAs database } }',
     );
     expect(response.status).toBe(200);
     expect(response.body).toMatchObject({
@@ -63,8 +62,6 @@ describe('open access (e2e)', () => {
           openAccess: true,
           image: 'unknown',
           startedAt: '2026-11-27T20:00:00Z',
-          // package.json's, whatever the release.
-          version: packageVersion(),
         },
       },
     });

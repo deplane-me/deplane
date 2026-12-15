@@ -1,10 +1,10 @@
 import { Field, Int, ObjectType } from '@nestjs/graphql';
 
 // Iroh (added; IROH-CONTRACT.md, not the app's CONTRACT.md): whether the
-// backend answers over Iroh, and the ticket to reach it by, so an app
-// connected over HTTPS can offer "Switch to Iroh" with the key it has. And
-// how the phones connected now reach it (direct or through a relay), for
-// whatever shows the server's status (a status page, a menu-bar app).
+// backend answers over Iroh, its endpoint id, and how the phones connected
+// now reach it (direct or through a relay), for whatever shows the server's
+// status (the Mac app's menu). The app gets the ticket from pairing links
+// and serverInfo.routes.
 
 @ObjectType({ description: 'The Iroh connections open now, by the path each is on.' })
 export class IrohConnections {
@@ -24,12 +24,6 @@ export class IrohInfo {
 
   @Field(() => String, { nullable: true, description: 'The endpoint id (hex); null when off.' })
   endpointId: string | null;
-
-  @Field(() => String, {
-    nullable: true,
-    description: 'The pairing ticket (`endpoint…`, the id alone); null when off.',
-  })
-  ticket: string | null;
 
   @Field(() => IrohConnections, {
     description: 'Added: the connections open now, direct and relayed; zeros with IROH=off.',

@@ -35,12 +35,12 @@ function server(key: Key, liveFlights = 0) {
         Object.assign(
           key,
           key.environmentKeySet
-            ? { keySource: 'environment', keyHint: '…0b5e' }
+            ? { keySource: 'ENVIRONMENT', keyHint: '…0b5e' }
             : { keySet: false, keySource: null, keyHint: null },
         );
       }
       if (typeof variables?.['key'] === 'string') {
-        Object.assign(key, { keySet: true, keySource: 'saved', keyHint: '…teen' });
+        Object.assign(key, { keySet: true, keySource: 'SAVED', keyHint: '…teen' });
       }
       return { data: { setFlightAwareKey: { keyHint: key.keyHint } } };
     },
@@ -84,7 +84,7 @@ function renderApp(stub: ReturnType<typeof server>) {
 const saved = (environmentKeySet: boolean): Key => ({
   keySet: true,
   keyHint: '…8Q2c',
-  keySource: 'saved',
+  keySource: 'SAVED',
   environmentKeySet,
 });
 
@@ -139,7 +139,7 @@ describe('Settings’ Remove Key', () => {
 
   it('isn’t offered for the environment’s key, and says where that one’s from', async () => {
     renderApp(
-      server({ keySet: true, keyHint: '…0b5e', keySource: 'environment', environmentKeySet: true }),
+      server({ keySet: true, keyHint: '…0b5e', keySource: 'ENVIRONMENT', environmentKeySet: true }),
     );
     const group = await screen.findByRole('region', { name: 'FlightAware' });
     expect(await within(group).findByText(/from the server’s environment/u)).toBeInTheDocument();

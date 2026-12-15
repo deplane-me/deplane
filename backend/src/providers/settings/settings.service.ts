@@ -26,12 +26,8 @@ export interface SpendCaps {
   hourlyCapUsd: number;
 }
 
-/**
- * What Settings shows of FlightAware: never the key, only its last 4. The
- * caps are the API's deprecated copies (spendCaps is theirs now); the
- * resolver adds the provider, live's now (settings.resolver.ts).
- */
-export interface FlightAwareSettings extends SpendCaps {
+/** What Settings shows of FlightAware: never the key, only its last 4. */
+export interface FlightAwareSettings {
   keySet: boolean;
   keyHint: string | null;
   /** saved (Settings), environment (AEROAPI_KEY), or null for none. */
@@ -113,7 +109,6 @@ export class ServerSettings implements OnModuleInit {
       keyHint: key === undefined ? null : keyHint(key),
       keySource: this.savedKey === undefined ? (key === undefined ? null : 'environment') : 'saved',
       environmentKeySet: !preview && this.config.get('AEROAPI_KEY', { infer: true }) !== undefined,
-      ...this.spendCaps(),
     };
   }
 

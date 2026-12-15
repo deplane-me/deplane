@@ -35,7 +35,6 @@ export interface HistoryLine {
 const CALL_WORDS: Record<string, string> = {
   track: 'Polled the flight',
   refresh: 'Refreshed the flight',
-  conditions: 'Looked up airport delays',
   position: 'Looked up where it is',
 };
 

@@ -61,7 +61,7 @@ const EVENTS = [
 
 function server() {
   const stub = backend();
-  const key = { keySet: true, keyHint: '…8Q2c', keySource: 'environment' };
+  const key = { keySet: true, keyHint: '…8Q2c', keySource: 'ENVIRONMENT' };
   const caps = { monthlyCapUsd: 5, dailyCapUsd: 2, hourlyCapUsd: 0.5 };
   const page = { events: EVENTS };
   const answers: Record<string, (asked: Asked) => unknown> = {
@@ -71,7 +71,7 @@ function server() {
     }),
     SpendCaps: () => ({ data: { spendCaps: caps } }),
     SetSpendCaps: ({ variables }) => {
-      caps.hourlyCapUsd = Number(variables?.['hourlyUsd'] ?? caps.hourlyCapUsd);
+      caps.hourlyCapUsd = Number(variables?.['hourlyCapUsd'] ?? caps.hourlyCapUsd);
       return { data: { setSpendCaps: caps } };
     },
     TestFlightAwareKey: () => ({
@@ -88,7 +88,6 @@ function server() {
       data: {
         server: {
           image: '42-abc1234',
-          version: '0.1.0',
           runningAs: 'Kubernetes · pod deplane-1',
           database: 'PostgreSQL 17.6 · deplane-db-rw',
           openAccess: true,
@@ -197,7 +196,7 @@ describe('the server’s pages', () => {
     fireEvent.blur(hourly);
     expect(await screen.findByText('Saved.')).toBeInTheDocument();
     expect(asked(stub, 'SetSpendCaps').map((each) => each.variables)).toEqual([
-      { hourlyUsd: 0.25 },
+      { hourlyCapUsd: 0.25 },
     ]);
     await waitFor(() => {
       expect(screen.getByLabelText('Hourly cap')).toHaveValue('0.25');

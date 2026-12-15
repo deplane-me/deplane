@@ -1,3 +1,6 @@
+import { sql } from 'drizzle-orm';
+
+import { Database } from '../src/core/database/index.js';
 import { answersOnPreview } from '../src/preview/preview.js';
 import { startApp, type TestApp } from './support/app.js';
 import {
@@ -29,7 +32,7 @@ await vi.hoisted(async () => {
 const EXTRA = 'UAL2113-KSFO-2026-11-27';
 
 const STATUS = (device: string) =>
-  `{ pushStatus(deviceId: "${device}") { configured device { id hasApnsToken hasStartToken notify } } }`;
+  `{ pushStatus(deviceId: "${device}") { configured device { id hasApnsToken hasStartToken } } }`;
 
 /** Every query a sandbox may run, each asking what would show another sandbox's data. */
 const READS: Record<string, (device: string) => string> = {
@@ -39,7 +42,6 @@ const READS: Record<string, (device: string) => string> = {
     '{ flightsByNumber(airline: "UA", number: "2113", on: "2026-11-27") { id saved } }',
   flightsByRoute: () =>
     '{ flightsByRoute(origin: "SFO", destination: "LAX", on: "2026-11-27") { id saved } }',
-  airportConditions: () => '{ airportConditions(codes: ["SFO", "EWR"]) { airport { iata } } }',
   pushStatus: STATUS,
   pushRegistration: () => '{ pushRegistration { tokens topic } }',
   viewer: () => '{ viewer { id canManageServer } }',
@@ -130,7 +132,11 @@ describe('two sandboxes on one Preview Server (e2e)', () => {
       Array.from({ length: 8 }, () => 'FORBIDDEN'),
     );
     const status = await asDevice(t, DEVICE_A, STATUS(DEVICE_A));
-    expect(JSON.stringify(status)).toContain('"notify":true');
+    expect(JSON.stringify(status)).toContain(`"id":"${DEVICE_A}"`);
+    const stored = await t.app
+      .get(Database)
+      .db.execute<{ notify: boolean }>(sql`select notify from devices where id = ${DEVICE_A}`);
+    expect(stored.rows).toEqual([{ notify: true }]);
     // Its own requests still can.
     expect(codeOf(await asDevice(t, DEVICE_A, SET_NOTIFY, vars))).toBe('ok');
     expect(await asDevice(t, DEVICE_A, REMOVE, vars)).toEqual({ data: { removeDevice: true } });

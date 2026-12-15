@@ -128,12 +128,6 @@ export class MockController {
     return this.mock.transitions(bad !== undefined);
   }
 
-  @Post('airports/:code/delays')
-  async delays(@Param('code') code: string, @Body() body: unknown) {
-    await guarded(() => this.mock.addDelay(code, body));
-    return { ok: true };
-  }
-
   @Post('faults')
   async faults(@Body() body: unknown) {
     await this.mock.addFault(body);

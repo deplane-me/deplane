@@ -141,7 +141,6 @@ off 16:15, on 17:25, in 17:35; jitter off.
 | H7  | `/schedules/{start}/{end}` by `airline` + `flight_number` (+ `include_codeshares`), by `origin` (+ `destination`); `fa_flight_id` only within 2 days                |
 | H8  | `/schedules` pages: 15 a result set, `max_pages` caps them, `num_pages` = the sets returned, `links.next` when there are more                                       |
 | H9  | `/schedules` past a year ahead or 3 months back → 400                                                                                                               |
-| H10 | `/airports/{id}/delays`: green with no reasons by default; what the admin API set, between its instants                                                             |
 | H11 | `/operators/{id}`, `/airports/{id}` from the catalogue; unknown → 404 in the error shape                                                                            |
 | H12 | Any other path → 404                                                                                                                                                |
 | H13 | `X-Mock-Now` sets the time; a bad one → 400; the backend's clock without it                                                                                         |
@@ -245,8 +244,7 @@ Nine flights broke one, in three ways; none broke I1 or I2/I3:
   the rotation, but its delay doesn't carry over.
 - `/flights/{id}/position`, `/flights/search`, `/history/*`: the backend
   doesn't call them.
-- What AeroAPI answers for an airport with no delays (taken as green with no
-  reasons), and the diverted record's exact shape: neither seen for real
-  yet (docs/status.md, "Not verified without a real key").
+- The diverted record's exact shape: not seen for real yet (docs/status.md,
+  "Not verified without a real key").
 - The rate limit: the backend's ledger keeps to it in the mock data source as in
   live; the mock itself never answers 429 unless a fault says so.

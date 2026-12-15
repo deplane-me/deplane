@@ -14,17 +14,15 @@ vi.hoisted(() => {
 });
 
 const UPDATES =
-  '{ serverInfo { release updates { status current latest { version url publishedAt } releasesBehind checkedAt problem } } }';
+  '{ serverInfo { release updates { status latest { version url } releasesBehind problem } } }';
 
 interface Answer {
   serverInfo: {
     release: string;
     updates: {
       status: string;
-      current: string;
-      latest: { version: string; url: string; publishedAt: string | null } | null;
+      latest: { version: string; url: string } | null;
       releasesBehind: number | null;
-      checkedAt: string | null;
       problem: string | null;
     };
   };
@@ -70,10 +68,8 @@ describe('serverInfo.updates (e2e)', () => {
       release: '0.2.1-dev',
       updates: {
         status: 'CHECKING',
-        current: '0.2.1-dev',
         latest: null,
         releasesBehind: null,
-        checkedAt: null,
         problem: null,
       },
     });
@@ -81,15 +77,11 @@ describe('serverInfo.updates (e2e)', () => {
 
   it('says a build of main is ahead of the latest release, never the Mac app’s', async () => {
     await t.app.get(UpdatesService).check(github('mac-0.2.0-202612062221', 'v0.2.0', 'v0.1.0'));
-    const { checkedAt, ...updates } = (await ask()).updates;
-    expect(checkedAt).toMatch(/^\d{4}-\d\d-\d\dT/u);
-    expect(updates).toEqual({
+    expect((await ask()).updates).toEqual({
       status: 'AHEAD',
-      current: '0.2.1-dev',
       latest: {
         version: '0.2.0',
         url: 'https://github.com/deplane-me/deplane/releases/tag/v0.2.0',
-        publishedAt: '2026-12-07T03:17:33Z',
       },
       releasesBehind: 0,
       problem: null,

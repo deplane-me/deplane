@@ -21,7 +21,7 @@ vi.hoisted(() => {
   process.env.IMAGE = '92-abc1234';
 });
 
-const VERSIONS = '{ serverInfo { version apiVersion oldestApiVersion release } }';
+const VERSIONS = '{ serverInfo { version release } }';
 
 describe('the API version (e2e)', () => {
   let t: TestApp;
@@ -72,17 +72,10 @@ describe('the API version (e2e)', () => {
     expect(response.body).toEqual({ status: 'ok', apiVersion: API_VERSION });
   });
 
-  it('says the API version, the oldest it answers and the release in serverInfo', async () => {
+  it('says the build and the release in serverInfo (the API versions are /api/info’s)', async () => {
     const response = await graphql({}).expect(200);
     expect(response.body).toEqual({
-      data: {
-        serverInfo: {
-          version: '92-abc1234',
-          apiVersion: API_VERSION,
-          oldestApiVersion: OLDEST_API_VERSION,
-          release: apiVersionInfo().release,
-        },
-      },
+      data: { serverInfo: { version: '92-abc1234', release: apiVersionInfo().release } },
     });
   });
 

@@ -1,6 +1,4 @@
-import { readFileSync } from 'node:fs';
 import { hostname } from 'node:os';
-import { resolve } from 'node:path';
 
 // What the server is running as and on, in words, for Settings' Server
 // section (server.resolver.ts): plain functions over what they're given
@@ -43,19 +41,4 @@ export function databaseIn(
     host = null;
   }
   return [release ?? 'PostgreSQL', host].filter((part) => part !== null).join(' · ');
-}
-
-/** The backend's package version, from the package.json it runs beside; null when it can't be read. */
-export function packageVersion(path = resolve('package.json')): string | null {
-  try {
-    const parsed: unknown = JSON.parse(readFileSync(path, 'utf8'));
-    return typeof parsed === 'object' &&
-      parsed !== null &&
-      'version' in parsed &&
-      typeof parsed.version === 'string'
-      ? parsed.version
-      : null;
-  } catch {
-    return null;
-  }
 }

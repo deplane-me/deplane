@@ -30,7 +30,6 @@ const Health = z.object({
   ok: z.literal(true),
   topics: z.array(z.string()),
   version: z.string().nullish(),
-  rawTokens: z.boolean().nullish(),
 });
 
 /** A relay's /health, as pushSettings shows it. */
@@ -40,8 +39,6 @@ export interface RelayHealth {
   servesTopic: boolean;
   topics: string[];
   version: string | null;
-  /** It takes raw device tokens as well as handles (ALLOW_RAW_TOKENS); null from a relay before handles, which takes only tokens. */
-  rawTokens: boolean | null;
   /** Why it isn't reachable. */
   error: string | null;
 }
@@ -67,7 +64,6 @@ const down = (error: string): RelayHealth => ({
   servesTopic: false,
   topics: [],
   version: null,
-  rawTokens: null,
   error,
 });
 
@@ -177,7 +173,6 @@ export class RelayClient {
         servesTopic: health.data.topics.includes(topic),
         topics: health.data.topics,
         version: health.data.version ?? null,
-        rawTokens: health.data.rawTokens ?? null,
         error: null,
       };
     } catch (error) {

@@ -64,7 +64,6 @@ function capOf(message: string): string {
 const PURPOSES: Record<string, string> = {
   track: 'a poll',
   search: 'a search',
-  conditions: 'an airport’s delays',
   reference: 'a lookup',
 };
 

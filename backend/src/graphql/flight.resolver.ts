@@ -203,11 +203,6 @@ export class FlightResolver {
     return flight.observedAt;
   }
 
-  @ResolveField(() => String, { description: 'provider name: aeroapi, fake.' })
-  source(@Parent() flight: FlightRecord): string {
-    return flight.provider;
-  }
-
   @ResolveField(() => Date, {
     nullable: true,
     description:

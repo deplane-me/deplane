@@ -59,7 +59,6 @@ describe('live’s provider', () => {
         byExternalId: call,
         recentByNumber: call,
         aircraftLegs: call,
-        conditions: () => Promise.resolve(null),
         airline: () => Promise.resolve(null),
         airport: () => Promise.resolve(null),
       };

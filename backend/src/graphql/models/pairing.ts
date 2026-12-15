@@ -17,12 +17,6 @@ export class Pairing {
   })
   link: string;
 
-  @Field(() => String, { nullable: true, description: 'The Iroh ticket; null with IROH=off.' })
-  ticket: string | null;
-
-  @Field(() => String, { nullable: true, description: 'PUBLIC_URL; null when unset.' })
-  url: string | null;
-
   @Field(() => Date)
   expiresAt: Date;
 }

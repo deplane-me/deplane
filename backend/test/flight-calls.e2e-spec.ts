@@ -37,12 +37,12 @@ describe('a flight’s provider calls (e2e)', () => {
     t.clock.set('2026-11-27T19:30:00Z');
     expect(await t.poll()).toBe(1);
     const [leg] = await t.app.get(Database).db.select({ id: flightLegs.id }).from(flightLegs);
-    // A delay lookup on it, another leg's poll, and the preview data source's: only the first is its.
+    // A position lookup on it, another leg's poll, and the preview data source's: only the first is its.
     await record(t, [
       {
         at: '2026-11-27T19:40:00Z',
-        purpose: 'conditions',
-        endpoint: '/airports/{id}/delays',
+        purpose: 'position',
+        endpoint: '/flights/{id}/position',
         costUsd: 0.01,
         legId: leg?.id,
       },
@@ -66,13 +66,12 @@ describe('a flight’s provider calls (e2e)', () => {
     const { calls } = data.flight;
     expect(calls[0]).toEqual({
       at: '2026-11-27T19:40:00Z',
-      endpoint: '/airports/{id}/delays',
-      purpose: 'conditions',
+      endpoint: '/flights/{id}/position',
+      purpose: 'position',
       status: 'ok',
       costUsd: 0.01,
     });
-    // Then the poll at 19:30: the flight, and no airports' delays (switched
-    // off: AIRPORT_CONDITIONS_ENABLED). The add's lookup was a search, on no leg yet.
+    // Then the poll at 19:30: the flight. The add's lookup was a search, on no leg yet.
     expect(new Set(calls.slice(1).map((call) => `${call.at} ${call.purpose}`))).toEqual(
       new Set(['2026-11-27T19:30:00Z track']),
     );

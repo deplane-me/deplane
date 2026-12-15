@@ -1,13 +1,6 @@
 import { addDays, days, windowOverlaps } from '../../time.js';
 import type { Observed } from '../observation.js';
-import type {
-  AirlineInfo,
-  AirportInfo,
-  CallContext,
-  Conditions,
-  FlightProvider,
-  LegRef,
-} from '../provider.js';
+import type { AirlineInfo, AirportInfo, CallContext, FlightProvider, LegRef } from '../provider.js';
 import type { CallAbout, CallLedger } from '../usage/ledger.js';
 import type { Endpoint } from '../usage/prices.js';
 import { type FakeFlight, flightsAround, flightsOn, observe, timetableOf } from './catalog.js';
@@ -179,20 +172,6 @@ export class FakeProvider implements FlightProvider {
         ),
       );
     });
-  }
-
-  async conditions(airportIcao: string, context: CallContext): Promise<Conditions | null> {
-    const airport = FAKE_AIRPORTS[airportIcao];
-    // The one call AeroAPI's adapter makes.
-    await this.call('/airports/{id}/delays', context, { airportIcao }, () => null);
-    if (airport === undefined) {
-      return null;
-    }
-    const foggy = airportIcao === 'KSFO';
-    return {
-      operations: foggy ? 'minor' : 'normal',
-      notices: foggy ? ['Arrivals delayed 30 min on average, low cloud'] : [],
-    };
   }
 
   // Every operator in the catalog is seeded.

@@ -7,7 +7,7 @@ import { POLL_SCHEDULE, scheduleFrom } from './poll-schedule.js';
 /**
  * The poll schedule the app runs on (poll-schedule.ts): the shipped table,
  * or POLL_SCHEDULE_JSON over it (env.ts has already checked it). Global: the
- * planner, the conditions fetch, the search cache, Live Activities' stale
+ * planner, the search cache, Live Activities' stale
  * dates and the audit checks all read the same one.
  */
 @Global()

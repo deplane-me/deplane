@@ -35,20 +35,20 @@ describe('the usage breakdown (e2e)', () => {
     // Both were lookups by number (searches, half a cent each, on no leg yet).
     const [leg] = await t.app.get(Database).db.select({ id: flightLegs.id }).from(flightLegs);
     const legId = leg?.id;
-    // A poll and two airport-delay lookups on the saved flight, and a reference lookup on no flight.
+    // A poll and two position lookups on the saved flight, and a reference lookup on no flight.
     await record(t, [
       { at: '2026-11-27T18:50:00Z', purpose: 'track', costUsd: 0.01, legId },
       {
         at: '2026-11-27T19:00:00Z',
-        purpose: 'conditions',
-        endpoint: '/airports/{id}/delays',
+        purpose: 'position',
+        endpoint: '/flights/{id}/position',
         costUsd: 0.01,
         legId,
       },
       {
         at: '2026-11-27T19:10:00Z',
-        purpose: 'conditions',
-        endpoint: '/airports/{id}/delays',
+        purpose: 'position',
+        endpoint: '/flights/{id}/position',
         costUsd: 0.01,
         legId,
       },
@@ -94,7 +94,7 @@ describe('the usage breakdown (e2e)', () => {
     const { usage } = data;
     // The same spend goes by more calls first: the searches, then the poll.
     expect(usage.byPurpose).toEqual([
-      { purpose: 'conditions', label: 'Airport delays', calls: 2, spentUsd: 0.02 },
+      { purpose: 'position', label: 'Live positions', calls: 2, spentUsd: 0.02 },
       { purpose: 'reference', label: 'Airline and airport details', calls: 1, spentUsd: 0.015 },
       { purpose: 'search', label: 'Searches', calls: 2, spentUsd: 0.01 },
       { purpose: 'track', label: 'Tracking saved flights', calls: 1, spentUsd: 0.01 },
@@ -105,15 +105,15 @@ describe('the usage breakdown (e2e)', () => {
     expect(total(usage.byFlight)).toEqual([usage.spentUsd, usage.calls]);
 
     expect(usage.byEndpoint).toContainEqual({
-      endpoint: '/airports/{id}/delays',
-      purpose: 'conditions',
+      endpoint: '/flights/{id}/position',
+      purpose: 'position',
       calls: 2,
       pages: 2,
       spentUsd: 0.02,
       unitPriceUsd: 0.01,
     });
     expect(usage.byEndpoint.map((row) => `${row.endpoint} ${row.purpose}`)).toEqual([
-      '/airports/{id}/delays conditions',
+      '/flights/{id}/position position',
       '/operators/{id} reference',
       '/flights/{ident} search',
       '/flights/{ident} track',
@@ -129,7 +129,7 @@ describe('the usage breakdown (e2e)', () => {
         calls: 3,
         spentUsd: 0.03,
         purposes: [
-          { purpose: 'conditions', calls: 2, spentUsd: 0.02 },
+          { purpose: 'position', calls: 2, spentUsd: 0.02 },
           { purpose: 'track', calls: 1, spentUsd: 0.01 },
         ],
       },
@@ -158,8 +158,8 @@ describe('the usage breakdown (e2e)', () => {
       { purpose: 'search', flightId: null, flightName: null },
       { purpose: 'search', flightId: null, flightName: null },
       { purpose: 'reference', flightId: null, flightName: null },
-      { purpose: 'conditions', flightId: id, flightName: 'UA 2113' },
-      { purpose: 'conditions', flightId: id, flightName: 'UA 2113' },
+      { purpose: 'position', flightId: id, flightName: 'UA 2113' },
+      { purpose: 'position', flightId: id, flightName: 'UA 2113' },
       { purpose: 'track', flightId: id, flightName: 'UA 2113' },
     ]);
 
@@ -191,7 +191,7 @@ describe('the usage breakdown (e2e)', () => {
     expect(bad.errors?.[0]?.extensions.code).toBe('BAD_INPUT');
   });
 
-  it('starts at the month’s UTC start, unless asked from earlier', async () => {
+  it('starts at the month’s UTC start', async () => {
     await record(t, [
       { at: '2026-10-31T23:59:59Z', purpose: 'track', costUsd: 1 },
       { at: '2026-11-01T00:00:00Z', purpose: 'track', costUsd: 0.5 },
@@ -204,20 +204,11 @@ describe('the usage breakdown (e2e)', () => {
       usage: {
         spentUsd: number;
         byPurpose: { purpose: string; spentUsd: number }[];
-        october: { purpose: string; spentUsd: number }[];
       };
-    }>(`{ usage {
-      spentUsd
-      byPurpose { purpose spentUsd }
-      october: byPurpose(since: "2026-10-31T00:00:00Z") { purpose spentUsd }
-    } }`);
+    }>('{ usage { spentUsd byPurpose { purpose spentUsd } } }');
     expect(data.usage.spentUsd).toBe(0.75);
     expect(data.usage.byPurpose).toEqual([
       { purpose: 'track', spentUsd: 0.5 },
-      { purpose: 'search', spentUsd: 0.25 },
-    ]);
-    expect(data.usage.october).toEqual([
-      { purpose: 'track', spentUsd: 1.5 },
       { purpose: 'search', spentUsd: 0.25 },
     ]);
   });

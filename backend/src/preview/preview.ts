@@ -49,7 +49,6 @@ const PREVIEW_SERVER_FIELDS: ReadonlySet<string> = new Set([
   'Query.flight',
   'Query.flightsByNumber',
   'Query.flightsByRoute',
-  'Query.airportConditions',
   'Query.pushStatus',
   'Query.pushRegistration',
   'Query.viewer',

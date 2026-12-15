@@ -1,8 +1,5 @@
-import { sql } from 'drizzle-orm';
-
-import { Database } from '../src/core/database/index.js';
 import { minutes } from '../src/time.js';
-import { CONDITIONS_ON, startApp, type TestApp } from './support/app.js';
+import { startApp, type TestApp } from './support/app.js';
 import { addFlight, byNumber, errorsOf } from './support/queries.js';
 
 // A flight's page (position, history, airports), usage and errors, end to
@@ -55,83 +52,6 @@ describe('a flight’s page, usage and errors (e2e, fake provider)', () => {
     );
     expect(data.today).toEqual({ history: { delays: [0], usualMinutes: 85, diverted: 0 } });
     expect(data.first).toEqual({ history: null });
-  });
-
-  it('fetches no airports’ conditions as shipped (switched off), and answers them empty', async () => {
-    await addFlight(t, 'UAL2118-KSFO-2026-11-27');
-    await addFlight(t, 'UAL2119-KSFO-2026-11-27');
-    t.clock.set('2026-11-27T21:00:00Z');
-    // The polls that would fetch both airports' delays with them on.
-    expect(await t.poll()).toBe(2);
-    const fetched = await t.app
-      .get(Database)
-      .db.execute<{ count: number }>(
-        sql`select count(*)::int as count from provider_calls where purpose = 'conditions'`,
-      );
-    expect(fetched.rows).toEqual([{ count: 0 }]);
-    const stored = await t.app
-      .get(Database)
-      .db.execute<{ count: number }>(sql`select count(*)::int as count from airport_conditions`);
-    expect(stored.rows).toEqual([{ count: 0 }]);
-    // Older apps still asking get empty lists, not an error.
-    const { data, errors } = await t.gql<{
-      airportConditions: unknown[];
-      myFlights: { conditions: unknown[]; notices: unknown[] };
-    }>(
-      '{ airportConditions(codes: ["SFO", "LAX"]) { operations } myFlights { conditions { operations } notices { text } } }',
-    );
-    expect(errors).toBeUndefined();
-    expect(data).toEqual({ airportConditions: [], myFlights: { conditions: [], notices: [] } });
-  });
-
-  it('tells how airports are running from what the saved flights’ polls stored, asking nothing itself', async () => {
-    // Conditions ship switched off (AIRPORT_CONDITIONS_ENABLED): on here.
-    await t.close();
-    t = await startApp(undefined, CONDITIONS_ON);
-    const conditions = () =>
-      t.gql<{ airportConditions: unknown[] }>(
-        '{ airportConditions(codes: ["SFO", "LAX", "ZZZZ"]) { airport { icao } operations temperatureF sky raw observedAt } }',
-      );
-    expect((await conditions()).data.airportConditions).toEqual([]);
-    expect(await t.calls()).toBe(0);
-    // The 6 and 7 o'clock shuttles to LA leave at 02:00Z and 03:00Z: the
-    // first is 6 hours out, the second will be at 21:00Z. Their polls then
-    // fetch both airports, once between them.
-    await addFlight(t, 'UAL2118-KSFO-2026-11-27');
-    await addFlight(t, 'UAL2119-KSFO-2026-11-27');
-    t.clock.set('2026-11-27T21:00:00Z');
-    expect(await t.poll()).toBe(2);
-    const fetched = await t.app.get(Database).db.execute<{ icao: string; leg: string | null }>(
-      sql`select detail->>'airportIcao' as icao, leg_id as leg from audit_events
-          where kind = 'provider.call' and detail->>'purpose' = 'conditions' order by id`,
-    );
-    // One call (the delays) per airport: no weather.
-    expect(fetched.rows.map((row) => row.icao)).toEqual(['KSFO', 'KLAX']);
-    expect(fetched.rows.every((row) => row.leg !== null)).toBe(true);
-    const calls = await t.calls();
-    const { data } = await conditions();
-    expect(data.airportConditions).toEqual([
-      expect.objectContaining({
-        airport: { icao: 'KSFO' },
-        operations: 'MINOR',
-        sky: null,
-        temperatureF: null,
-        raw: null,
-        observedAt: '2026-11-27T21:00:00Z',
-      }),
-      expect.objectContaining({ airport: { icao: 'KLAX' }, operations: 'NORMAL' }),
-    ]);
-    // SFO's notice shows with the flights from there.
-    const mine = await t.gql<{ myFlights: { notices: unknown[] } }>(
-      '{ myFlights { notices { airport { iata } text } } }',
-    );
-    expect(mine.data.myFlights.notices).toEqual([
-      { airport: { iata: 'SFO' }, text: 'Arrivals delayed 30 min on average, low cloud' },
-    ]);
-    expect(await t.calls()).toBe(calls);
-    // Three hours on, unpolled, what's stored isn't "now" any more.
-    t.clock.set('2026-11-28T00:01:00Z');
-    expect((await conditions()).data.airportConditions).toEqual([]);
   });
 
   it('reports this month’s calls and simulated spend', async () => {

@@ -87,8 +87,7 @@ A server asks AeroAPI for:
 - **A flight a user saves**, then polls of it at intervals that tighten
   around departure and arrival, until it arrives (docs/server.md, "What it
   costs", has the schedule). Near departure it also fetches the flight
-  bringing the aircraft in. The two airports' delays are fetched too only
-  when airports' conditions are switched on; they ship off.
+  bringing the aircraft in.
 - **An airport or airline** a flight names that the bundled reference data
   doesn't have (`/airports/{id}`, `/operators/{id}`).
 
@@ -125,7 +124,6 @@ job can't run (the server switched off) still keeps nothing past 30.
 | `aircraft`                                                                                | Tail numbers and their types                                                                             | Deleted 25 days from `updated_at`                                                                            |
 | `usual_terminals`: `departure`, `arrival`                                                 | The terminals a saved flight's number usually uses, from its last 10 days (one look per flight)          | Set to null 25 days from `received_at`, or once the flight isn't polled any more (finished, or taken off)    |
 | `flight_positions`                                                                        | Positions (none are fetched any more; older servers have some)                                           | Deleted 25 days from `fetched_at`                                                                            |
-| `airport_conditions`                                                                      | Airports' delays                                                                                         | Deleted 25 days from `fetched_at` (shown only while 15 minutes to a few hours old)                           |
 | `search_cache`                                                                            | Search answers                                                                                           | Deleted 6 hours after they were fetched (each minute's tidy); the job is a backstop at 25 days               |
 | `push_outbox`                                                                             | Notifications to send, with their text                                                                   | Deleted a week after they're sent; the job is a backstop at 25 days                                          |
 | `live_activities.last_state`                                                              | What a Live Activity last showed                                                                         | Set to null 25 days from its last update                                                                     |

@@ -73,11 +73,6 @@ export class Device {
   @Field()
   liveActivities: boolean;
 
-  @Field({
-    description: 'Added: false when this server is silenced on the device (setDeviceNotify).',
-  })
-  notify: boolean;
-
   @Field()
   hasApnsToken: boolean;
 
@@ -115,13 +110,6 @@ export class PushRelayHealth {
   @Field(() => String, { nullable: true, description: 'Its build.' })
   version: string | null;
 
-  @Field(() => Boolean, {
-    nullable: true,
-    description:
-      'Added: it takes raw device tokens as well as handles (its ALLOW_RAW_TOKENS, for apps from before handles); null from a relay before handles, which takes only raw tokens.',
-  })
-  rawTokens: boolean | null;
-
   @Field(() => String, { nullable: true, description: 'Why it isn’t reachable.' })
   error: string | null;
 }
@@ -136,11 +124,6 @@ export class PushSettings {
 
   @Field({ description: 'The bundle id pushes go to (APNS_TOPIC).' })
   topic: string;
-
-  @Field(() => [String], {
-    description: 'Added: every bundle id this server pushes to: `topic` first, then APNS_TOPICS.',
-  })
-  topics: string[];
 
   @Field(() => String, { nullable: true, description: 'PUSH_RELAY_URL in RELAY mode, else null.' })
   relayUrl: string | null;

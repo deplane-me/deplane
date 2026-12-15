@@ -89,16 +89,6 @@ export const ScheduledSchema = z.object({
 export type AeroScheduled = z.infer<typeof ScheduledSchema>;
 export const SchedulesResponse = z.object({ scheduled: z.array(ScheduledSchema), ...pages });
 
-export const DelaysResponse = z.object({
-  airport: z.string(),
-  color: z.enum(['red', 'yellow', 'green']).nullish(),
-  reasons: z
-    .array(z.object({ reason: z.string(), color: z.string().nullish(), category: text }))
-    .nullish(),
-});
-
-export type AeroDelays = z.infer<typeof DelaysResponse>;
-
 /** /operators/{id}: only the codes, name and country are read and kept. */
 export const OperatorResponse = z.object({
   icao: text,

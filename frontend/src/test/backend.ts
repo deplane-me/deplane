@@ -111,7 +111,6 @@ export function backend() {
         ServerDetails: () => ({
           server: {
             image: '42-abc1234',
-            version: '0.1.0',
             runningAs: 'Docker',
             database: 'PostgreSQL 17.6',
             openAccess: self.keys === null,

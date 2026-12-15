@@ -55,9 +55,8 @@ The flights (`backend/src/flights/flights.table.ts`):
 - `saved_flights` and `tracking`: which legs are saved, and when each is
   polled next. Apart from the flight data on purpose (below).
 - `provider_calls`: every call to a provider, what it cost, why.
-- `search_cache`, `airport_conditions`, `flight_positions`: answers kept a
-  while (a search 6 hours; conditions as the polls last fetched them, shown
-  for 3 hours; positions are no longer fetched, so only old ones are there).
+- `search_cache`, `flight_positions`: answers kept a while (a search 6
+  hours; positions are no longer fetched, so only old ones are there).
 - `preview_seeds`: the days each preview data source was seeded ("Data sources", below).
 - `devices`, `live_activities`, `push_outbox`: the phones to push to, their
   Live Activities, and the pushes to send ("Pushes", below).
@@ -207,22 +206,15 @@ the row's time instead of polled. After a poll, `nextPoll`
 (`backend/src/flights/polling.ts`) plans the next from the phase and the
 times as that poll found them, read through the schedule table
 (`backend/src/flights/poll-schedule.ts`); docs/server.md has the table and what
-a flight costs. Airports' conditions ship switched off
-(`AIRPORT_CONDITIONS_ENABLED` in `backend/src/flights/airport-conditions.ts`, the table's `conditions.enabled`): no screen of
-the iPhone app shows them since its #49, so polls don't pay for them, and the
-API answers them with empty lists for apps that still ask. Switched on, the
-same poll fetches its airports' conditions where a band
-of the table says (`backend/src/flights/conditions.service.ts`), reusing an
-airport fetched in the last 30 minutes for another flight; a refusal there
-never fails the poll. Conditions are an airport's delays alone, one $0.010
-call (`/airports/{id}/delays`): weather isn't fetched, and the schema's
-`temperatureF`, `sky` and `raw` are deprecated and always null.
+a flight costs. Airports' conditions (their delays, AeroAPI's
+`/airports/{id}/delays`) are no longer fetched: no screen of the iPhone app
+showed them since its #49, so they were switched off, then removed.
 
 Polls are the only way a flight's state is asked for. Reads (`myFlights`,
-`flight`, `airportConditions`, `position`) answer from what's stored; only
+`flight`, `position`) answer from what's stored; only
 `addFlight` (its first lookup) and the two searches, whose answers are kept 6
 hours, ask the provider on a request. The `read-paid` audit check flags a
-call for a flight's state, conditions or a position made outside a poll.
+call for a flight's state or a position made outside a poll.
 
 A refused poll is put off
 (6 hours after the month's budget, 2 minutes after the rate limit, 10 after
@@ -755,8 +747,8 @@ so a bad key is still a 401. The two are separate data sources in one database.
 data or the owner's state has a `data_source` text column (`live`, `preview`), with
 no default, in its keys: a leg's natural key is `(data source, airline, number,
 origin, local date)`, so `UAL60-KSFO-2026-11-27` can be a leg in each, with
-its own data; `provider_refs`, `flight_positions`, `search_cache`,
-`airport_conditions` and `aircraft` have it in their primary keys;
+its own data; `provider_refs`, `flight_positions`, `search_cache` and
+`aircraft` have it in their primary keys;
 `provider_calls` records it. The tables hanging off a leg (designators,
 observations, state, changes, saved flights, tracking) carry it in a
 composite foreign key, `(leg_id, data_source) → flight_legs (id, data_source)`, so
@@ -853,7 +845,7 @@ preview's. It's not a preview data source: `isPreview` is false, so it's priced.
 jumped on, so a whole flight plays out in minutes. Live and the preview are
 always on the real clock. Whatever is about a data source's flights reads
 `Clock.at(dataSource)`: its polls and plans, ingest and state, pushes and Live
-Activities, search cache, conditions, its ledger's budget windows, and its
+Activities, search cache, its ledger's budget windows, and its
 audit trail's `at` (the phone's own events are put in the data source's time when
 recorded). Its rows (`tracking.next_poll_at`, `push_outbox.next_attempt_at`)
 are in its time; their Graphile jobs, which run by the real clock, are due

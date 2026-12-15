@@ -49,7 +49,6 @@ describe('RelayClient', () => {
       servesTopic: false,
       topics: [],
       version: null,
-      rawTokens: null,
       error: 'It answered HTTP 500',
     });
     answer = { status: 200, body: '<html>' };
@@ -60,11 +59,10 @@ describe('RelayClient', () => {
       servesTopic: true,
       topics: ['t'],
       version: null,
-      rawTokens: null,
       error: null,
     });
     answer = { status: 200, body: '{"ok":true,"topics":["t"],"version":"8","rawTokens":false}' };
-    expect(await client.health('t')).toMatchObject({ version: '8', rawTokens: false });
+    expect(await client.health('t')).toMatchObject({ version: '8' });
   });
 
   it('reaches nothing when refused, and says why', async () => {

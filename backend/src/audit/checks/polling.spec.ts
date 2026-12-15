@@ -67,18 +67,18 @@ describe('the polling checks', () => {
     expect(misplans(older)).toEqual([]);
   });
 
-  it('find a read that paid: a flight, conditions or position call outside a poll', () => {
+  it('find a read that paid: a flight or position call outside a poll', () => {
     const inPoll = [
       started(0, {}),
-      call('live', { purpose: 'conditions', endpoint: '/airports/{id}/delays', costUsd: 0.01 }),
+      call('live', { purpose: 'position', endpoint: '/flights/{id}/position', costUsd: 0.01 }),
     ];
     expect(found(inPoll, 'read-paid')).toEqual([]);
     const page = ev(5, 'provider.call', {
       legId: null,
       correlationId: 'a-request',
       detail: {
-        endpoint: '/airports/{id}/delays',
-        purpose: 'conditions',
+        endpoint: '/flights/{id}/position',
+        purpose: 'position',
         status: 'ok',
         pages: 1,
         costUsd: 0.01,
@@ -108,7 +108,7 @@ describe('the polling checks', () => {
     expect(found([page, refreshed, search], 'read-paid')).toMatchObject([
       {
         severity: 'certain',
-        message: 'A conditions call (/airports/{id}/delays) outside any poll: a read that paid',
+        message: 'A position call (/flights/{id}/position) outside any poll: a read that paid',
       },
       {
         severity: 'certain',

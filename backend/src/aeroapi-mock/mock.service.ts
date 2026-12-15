@@ -2,7 +2,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 import { Injectable } from '@nestjs/common';
 
-import { announcementFrom, dayEntry, delayFrom, faultFrom, viewOf } from './admin.js';
+import { announcementFrom, dayEntry, faultFrom, viewOf } from './admin.js';
 import { answerCall } from './aeroapi.js';
 import { MockClockService } from './clock.service.js';
 import { BadRequest, ensureTimetable, newFlight, type NewFlight } from './flights.js';
@@ -144,10 +144,6 @@ export class MockService {
   async transitions(onlyBad: boolean) {
     const all = await this.log.transitions();
     return onlyBad ? all.filter((item) => !item.allowed) : all;
-  }
-
-  addDelay(code: string, body: unknown): Promise<void> {
-    return this.store.addAirportDelay(delayFrom(code, body));
   }
 
   addFault(body: unknown): Promise<void> {

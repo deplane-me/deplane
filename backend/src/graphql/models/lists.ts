@@ -3,14 +3,8 @@ import { Field, Float, ID, Int, ObjectType } from '@nestjs/graphql';
 import { Flight } from './flight.js';
 import { FlightDataProvider } from './provider.js';
 
-// The schema's other types: my flights, airports now, the provider's usage
-// (code first: CONTRACT.md's schema; fields marked "Added" go beyond it).
-
-@ObjectType({ description: 'An airport-wide notice (the provider’s delay information).' })
-export class Notice {
-  @Field()
-  text: string;
-}
+// The schema's other types: my flights, the provider's usage (code first:
+// CONTRACT.md's schema; fields marked "Added" go beyond it).
 
 @ObjectType()
 export class MyFlights {
@@ -21,15 +15,6 @@ export class MyFlights {
 
   @Field(() => [Flight], { description: 'Finished flights, newest first.' })
   past: unknown[];
-
-  @Field(() => [Notice])
-  notices: unknown[];
-
-  @Field(() => [AirportConditions], {
-    description:
-      'Added: how the airports of `flights` are running, as airportConditions answers for them: so a copy the app keeps has them too. Empty while the server has airports’ conditions switched off, as it ships.',
-  })
-  conditions: unknown[];
 
   @Field(() => Date, {
     description:
@@ -42,31 +27,6 @@ export class MyFlights {
       'Added: the server that answered, as serverInfo.id: a copy kept from another server is not this one’s.',
   })
   serverId: string;
-}
-
-const NO_WEATHER = 'Weather is no longer fetched';
-
-/**
- * An airport's delays, as last fetched. The weather fields stay for the
- * app's contract and are always null. (Every field is worked out on its
- * resolver, airports.resolver.ts.)
- */
-@ObjectType()
-export class AirportConditions {
-  @Field(() => Int, { nullable: true, deprecationReason: NO_WEATHER })
-  temperatureF: null;
-
-  @Field(() => String, { nullable: true, deprecationReason: NO_WEATHER })
-  sky: null;
-
-  @Field(() => String, { nullable: true, deprecationReason: NO_WEATHER })
-  raw: null;
-
-  @Field(() => Date, {
-    nullable: true,
-    description: 'When the delays were fetched from the provider.',
-  })
-  observedAt: Date | null;
 }
 
 @ObjectType({ description: 'One call to the flight data provider (added: the status page’s).' })
@@ -102,9 +62,6 @@ export class ProviderCall {
       'Added: the flight it was for: UA 60, or “A removed flight” when its leg is gone. null for a call tied to no flight.',
   })
   flightName: string | null;
-
-  @Field(() => FlightDataProvider, { description: 'Added: the provider the call went to.' })
-  flightData: FlightDataProvider;
 }
 
 @ObjectType()

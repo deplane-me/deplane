@@ -182,7 +182,7 @@ describe('the latest audit events (e2e)', () => {
     );
   });
 
-  it('leaves out the Live Activity redraws sent, unless asked for them', async () => {
+  it('leaves out the Live Activity redraws sent', async () => {
     const redraw = { push: 'redraw' };
     await write(t, [
       { at: '2026-11-27T19:00:00Z', kind: 'poll.finished' },
@@ -196,18 +196,16 @@ describe('the latest audit events (e2e)', () => {
         detail: { push: 'update', result: 'sent' },
       },
     ]);
-    const latest = (variables: Record<string, unknown>) =>
-      t.gql<{ latestAuditEvents: { at: string; kind: string }[] }>(
-        `query($limit: Int!, $kinds: [String!]!, $redraws: Boolean) {
-          latestAuditEvents(limit: $limit, kinds: $kinds, redraws: $redraws) { at kind }
-        }`,
-        { limit: 10, kinds: [], ...variables },
-      );
-    const quiet = (await latest({})).data.latestAuditEvents.map((event) => event.at);
-    // Only the one that didn't go.
-    expect(quiet).toEqual(['2026-11-27T19:30:00Z', '2026-11-27T19:20:01Z', '2026-11-27T19:00:00Z']);
-    const all = (await latest({ redraws: true })).data.latestAuditEvents;
-    expect(all).toHaveLength(6);
+    const latest = await t.gql<{ latestAuditEvents: { at: string; kind: string }[] }>(
+      'query($limit: Int!, $kinds: [String!]!) { latestAuditEvents(limit: $limit, kinds: $kinds) { at kind } }',
+      { limit: 10, kinds: [] },
+    );
+    // Of the redraws, only the one that didn't go.
+    expect(latest.data.latestAuditEvents.map((event) => event.at)).toEqual([
+      '2026-11-27T19:30:00Z',
+      '2026-11-27T19:20:01Z',
+      '2026-11-27T19:00:00Z',
+    ]);
   });
 
   it('turns down a limit out of range', async () => {

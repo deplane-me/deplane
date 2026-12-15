@@ -12,7 +12,7 @@ import {
 import { RefreshService } from './refresh.service.js';
 import { TrackingService } from './tracking.service.js';
 
-/** Keeping saved and followed flights current: the tracking rows, follows, refreshes, the inbound plane, airports' conditions, the usual terminals and the airports' layouts a flight brings in, the poller. */
+/** Keeping saved and followed flights current: the tracking rows, follows, refreshes, the inbound plane, the usual terminals and the airports' layouts a flight brings in, the poller. */
 @Module({
   imports: [DatabaseModule, FlightDataModule],
   providers: [TrackingService, FollowService, RefreshService, ...POLLING],

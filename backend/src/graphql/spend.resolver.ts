@@ -21,9 +21,6 @@ const MAX_FLIGHTS = 100;
 const DEFAULT_DAYS = 31;
 const MAX_DAYS = 366;
 
-const SINCE = 'From when; the start of the month (UTC, as spentUsd counts it) when not given.';
-const since = () => ({ type: () => Date, nullable: true, description: SINCE });
-
 /**
  * Where the provider's spend goes (all added, for the app's Settings): by
  * purpose, endpoint, flight and day, and the calls refused, in the request's
@@ -37,43 +34,36 @@ export class SpendResolver {
     @Inject(PROVIDERS) private readonly providers: Providers,
   ) {}
 
-  /** The request's data source's calls since `from` (the month's start when null). */
-  private calls(context: GraphqlContext, from: Date | null) {
+  /** The request's data source's calls this month (UTC, as spentUsd counts it). */
+  private calls(context: GraphqlContext) {
     const { dataSource } = context;
     return {
       dataSource,
       provider: this.providers.for(dataSource).name,
-      since: this.usage.since(dataSource, from),
+      since: this.usage.monthStart(dataSource),
     };
   }
 
   @ResolveField(() => [UsagePurpose], {
-    description: 'Added: calls and spend by purpose since `since`, most spent first.',
+    description: 'Added: calls and spend by purpose this month, most spent first.',
   })
-  byPurpose(
-    @Args('since', since()) from: Date | null,
-    @Context() context: GraphqlContext,
-  ): Promise<UsagePurpose[]> {
-    return this.spend.byPurpose(this.calls(context, from));
+  byPurpose(@Context() context: GraphqlContext): Promise<UsagePurpose[]> {
+    return this.spend.byPurpose(this.calls(context));
   }
 
   @ResolveField(() => [UsageEndpoint], {
     description:
-      'Added: calls, result sets and spend by endpoint and purpose since `since`, most spent first, with each endpoint’s price.',
+      'Added: calls, result sets and spend by endpoint and purpose this month, most spent first, with each endpoint’s price.',
   })
-  byEndpoint(
-    @Args('since', since()) from: Date | null,
-    @Context() context: GraphqlContext,
-  ): Promise<UsageEndpoint[]> {
-    return this.spend.byEndpoint(this.calls(context, from));
+  byEndpoint(@Context() context: GraphqlContext): Promise<UsageEndpoint[]> {
+    return this.spend.byEndpoint(this.calls(context));
   }
 
   @ResolveField(() => [UsageFlight], {
     description:
-      'Added: calls and spend by flight since `since`, most spent first; the calls tied to no flight are one row, legId null.',
+      'Added: calls and spend by flight this month, most spent first; the calls tied to no flight are one row, legId null.',
   })
   byFlight(
-    @Args('since', since()) from: Date | null,
     @Args('limit', {
       type: () => Int,
       defaultValue: DEFAULT_FLIGHTS,
@@ -85,7 +75,7 @@ export class SpendResolver {
     if (limit < 1 || limit > MAX_FLIGHTS) {
       throw badInput(`limit is 1 to ${String(MAX_FLIGHTS)} flights.`);
     }
-    return this.spend.byFlight(this.calls(context, from), limit);
+    return this.spend.byFlight(this.calls(context), limit);
   }
 
   @ResolveField(() => [UsageDay], {
@@ -113,7 +103,7 @@ export class SpendResolver {
       throw badInput('timeZone isn’t an IANA time zone, as America/New_York is.');
     }
     return this.spend.byDay(
-      this.calls(context, null),
+      this.calls(context),
       this.usage.now(context.dataSource),
       days,
       timeZone,
@@ -122,12 +112,9 @@ export class SpendResolver {
 
   @ResolveField(() => [UsageRefusal], {
     description:
-      'Added: the calls the budget or the rate limit refused before they went out, since `since`, by reason, most first.',
+      'Added: the calls the budget or the rate limit refused before they went out, this month, by reason, most first.',
   })
-  refusals(
-    @Args('since', since()) from: Date | null,
-    @Context() context: GraphqlContext,
-  ): Promise<UsageRefusal[]> {
-    return this.spend.refusals(this.calls(context, from));
+  refusals(@Context() context: GraphqlContext): Promise<UsageRefusal[]> {
+    return this.spend.refusals(this.calls(context));
   }
 }

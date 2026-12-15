@@ -1,6 +1,6 @@
 import type { Phase } from '../flights/phase.js';
 import type { AirlineRow, AirportRow } from '../reference/reference.service.js';
-import { type Airline, type Airport, FlightPhase, Operations } from './models/reference.js';
+import { type Airline, type Airport, FlightPhase } from './models/reference.js';
 
 // Stored rows as the schema's types.
 
@@ -14,25 +14,12 @@ export const PHASE: Record<Phase, FlightPhase> = {
   diverted: FlightPhase.DIVERTED,
 };
 
-const OPERATIONS: Record<string, Operations> = {
-  normal: Operations.NORMAL,
-  minor: Operations.MINOR,
-  major: Operations.MAJOR,
-};
-
-export const operationsOf = (value: string | null): Operations | null =>
-  value === null ? null : (OPERATIONS[value] ?? null);
-
 /** An airline, or what's known of one not stored: its code as its name. */
 export function airlineOf(row: AirlineRow | null, icao: string): Airline {
   return {
     icao,
     iata: row?.iata ?? null,
     name: row?.name ?? icao,
-    callsign: null,
-    alliance: null,
-    phone: null,
-    website: null,
   };
 }
 

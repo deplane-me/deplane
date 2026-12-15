@@ -1,38 +1,9 @@
 import { airportOf } from './airports.js';
-import { type Answer, type Context, failure } from './answers.js';
+import { type Answer, failure } from './answers.js';
 import { airlineOf } from './catalog.js';
 
-// AeroAPI's answers about airports and operators: an airport's delays (the
-// admin API's, at `now`), an airport, an operator, from the catalogue.
-
-export async function delays(code: string, context: Context): Promise<Answer> {
-  const airport = airportOf(code);
-  if (airport === undefined) {
-    return failure(404, 'NOT_FOUND', `Unknown airport ${code}`);
-  }
-  const active = await context.store.airportDelays(airport.icao, context.now);
-  const rank = { green: 0, yellow: 1, red: 2 } as const;
-  const worst = active.toSorted((a, b) => rank[b.color] - rank[a.color])[0];
-  return {
-    status: 200,
-    body: {
-      airport: airport.icao,
-      category: worst?.category ?? null,
-      color: worst?.color ?? 'green',
-      delay_secs: worst?.delaySecs ?? 0,
-      reasons: active.flatMap((item) =>
-        item.reasons.map((reason) => ({
-          category: item.category,
-          color: item.color,
-          delay_secs: item.delaySecs,
-          reason,
-        })),
-      ),
-    },
-    resultSets: 1,
-    faFlightIds: [],
-  };
-}
+// AeroAPI's answers about airports and operators: an airport, an operator,
+// from the catalogue.
 
 export function airportInfo(code: string): Answer {
   const airport = airportOf(code);

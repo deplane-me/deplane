@@ -3,7 +3,6 @@ import { days, hours, minutes } from '../time.js';
 import {
   at,
   changing,
-  CONDITIONS_ON,
   landingSooner,
   moved,
   neverAtGate,
@@ -15,7 +14,7 @@ import {
 } from './flight.fixture.js';
 import { lifeOf, onTime } from './poll-life.js';
 import { scheduleFrom, SHIPPED_SCHEDULE } from './poll-schedule.js';
-import { conditionsDue, followsInbound, isFarOut, nextPoll } from './polling.js';
+import { followsInbound, isFarOut, nextPoll } from './polling.js';
 
 // When a saved flight is polled (polling.ts over the shipped table,
 // poll-schedule.ts); what a whole life costs is poll-life.spec.ts.
@@ -27,20 +26,6 @@ const plan = (now: number, lastPolledAt: number | null = null) =>
     now: at(now),
     lastPolledAt: lastPolledAt === null ? null : at(lastPolledAt),
   });
-
-/**
- * The airports a poll of an on-time 3 h flight at `now` fetches, polled last
- * at `last`, with conditions switched on (or on `schedule`).
- */
-const due = (now: number, last: number | null, schedule = CONDITIONS_ON) =>
-  conditionsDue(
-    {
-      ...onTime(scheduled(hours(3)))(at(now)),
-      now: at(now),
-      lastPolledAt: last === null ? null : at(last),
-    },
-    schedule,
-  );
 
 describe('nextPoll', () => {
   it('waits for live data far out, checking the timetable 30 and 7 days before', () => {
@@ -238,30 +223,6 @@ describe('times that move (planned afresh from the best times at every poll)', (
       reason: 'due to land 24 h ago and still nothing: stopped',
       band: 'given-up',
     });
-  });
-});
-
-describe('conditionsDue', () => {
-  it('both airports at the 6 h look, the origin at 2 h and 1 h, the destination 45 min before landing', () => {
-    expect(due(-hours(6), -hours(47))).toEqual(['origin', 'destination']);
-    expect(due(-hours(5), -hours(6))).toEqual([]);
-    expect(due(-hours(2), -hours(3))).toEqual(['origin']);
-    expect(due(-hours(1), -minutes(90))).toEqual(['origin']);
-    expect(due(-minutes(50), -hours(1))).toEqual([]);
-    expect(due(hours(2) + minutes(7), minutes(15))).toEqual(['destination']);
-    expect(due(hours(2) + minutes(17), hours(2) + minutes(7))).toEqual([]);
-  });
-
-  it('every band passed since the last poll, for a flight saved late', () => {
-    expect(due(-hours(2), null)).toEqual(['origin', 'destination']);
-    expect(due(-days(3), null)).toEqual([]);
-  });
-
-  it('none at all as shipped: conditions are switched off', () => {
-    expect(SHIPPED_SCHEDULE.conditions.enabled).toBe(false);
-    expect(due(-hours(6), -hours(47), SHIPPED_SCHEDULE)).toEqual([]);
-    expect(due(-hours(2), null, SHIPPED_SCHEDULE)).toEqual([]);
-    expect(due(hours(2) + minutes(7), minutes(15), SHIPPED_SCHEDULE)).toEqual([]);
   });
 });
 

@@ -26,6 +26,11 @@ export type InviteKind =
   | 'INVITE'
   | 'SHARE';
 
+/** Where the FlightAware key is from: SAVED in Settings (setFlightAwareKey), or the ENVIRONMENT’s AEROAPI_KEY. */
+export type KeySource =
+  | 'ENVIRONMENT'
+  | 'SAVED';
+
 /** ACCEPTED: the key works. REFUSED: FlightAware said no (401 or 403). UNREACHABLE: no answer, or another status. */
 export type KeyTestOutcome =
   | 'ACCEPTED'
@@ -186,7 +191,7 @@ export type SpendCapsQuery = { spendCaps: { monthlyCapUsd: number, dailyCapUsd: 
 export type FlightAwareSettingsQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type FlightAwareSettingsQuery = { flightAwareSettings: { keySet: boolean, keyHint: string | null, keySource: string | null, environmentKeySet: boolean }, serverInfo: { flightData: { madeUp: boolean } } };
+export type FlightAwareSettingsQuery = { flightAwareSettings: { keySet: boolean, keyHint: string | null, keySource: KeySource | null, environmentKeySet: boolean }, serverInfo: { flightData: { madeUp: boolean } } };
 
 export type SetFlightAwareKeyMutationVariables = Exact<{
   key?: string | null | undefined;
@@ -196,9 +201,9 @@ export type SetFlightAwareKeyMutationVariables = Exact<{
 export type SetFlightAwareKeyMutation = { setFlightAwareKey: { keyHint: string | null } };
 
 export type SetSpendCapsMutationVariables = Exact<{
-  monthlyUsd?: number | null | undefined;
-  dailyUsd?: number | null | undefined;
-  hourlyUsd?: number | null | undefined;
+  monthlyCapUsd?: number | null | undefined;
+  dailyCapUsd?: number | null | undefined;
+  hourlyCapUsd?: number | null | undefined;
 }>;
 
 
@@ -214,7 +219,7 @@ export type TestFlightAwareKeyMutation = { testFlightAwareKey: { ok: boolean, ou
 export type ServerDetailsQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type ServerDetailsQuery = { server: { image: string, version: string | null, runningAs: string, database: string, openAccess: boolean }, serverInfo: { platform: string, release: string, uptime: { percent: number | null, recordingSince: string } | null, updates: { status: UpdateStatus, releasesBehind: number | null, problem: string | null, latest: { version: string, url: string } | null } } };
+export type ServerDetailsQuery = { server: { image: string, runningAs: string, database: string, openAccess: boolean }, serverInfo: { platform: string, release: string, uptime: { percent: number | null, recordingSince: string } | null, updates: { status: UpdateStatus, releasesBehind: number | null, problem: string | null, latest: { version: string, url: string } | null } } };
 
 export type PushSettingsQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -733,11 +738,11 @@ export const SetFlightAwareKeyDocument = new TypedDocumentString(`
 }
     `) as unknown as TypedDocumentString<SetFlightAwareKeyMutation, SetFlightAwareKeyMutationVariables>;
 export const SetSpendCapsDocument = new TypedDocumentString(`
-    mutation SetSpendCaps($monthlyUsd: Float, $dailyUsd: Float, $hourlyUsd: Float) {
+    mutation SetSpendCaps($monthlyCapUsd: Float, $dailyCapUsd: Float, $hourlyCapUsd: Float) {
   setSpendCaps(
-    monthlyUsd: $monthlyUsd
-    dailyUsd: $dailyUsd
-    hourlyUsd: $hourlyUsd
+    monthlyCapUsd: $monthlyCapUsd
+    dailyCapUsd: $dailyCapUsd
+    hourlyCapUsd: $hourlyCapUsd
   ) {
     monthlyCapUsd
   }
@@ -757,7 +762,6 @@ export const ServerDetailsDocument = new TypedDocumentString(`
     query ServerDetails {
   server {
     image
-    version
     runningAs
     database
     openAccess

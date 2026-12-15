@@ -93,15 +93,12 @@ describe('the offline copy (e2e, fake provider, APNs stub)', () => {
         generatedAt: string;
         serverId: string;
         flights: { id: string }[];
-        conditions: unknown[];
       };
-    }>('{ myFlights { generatedAt serverId flights { id } conditions { observedAt } } }');
+    }>('{ myFlights { generatedAt serverId flights { id } } }');
     expect(data.myFlights).toEqual({
       generatedAt: '2026-11-27T18:00:00Z',
       serverId: await serverId(t),
       flights: [{ id: UA2012 }],
-      // The fake fetches no delays (aeroapi-tracking.e2e-spec.ts has them stored).
-      conditions: [],
     });
     // The same server in every data source.
     const preview = await t.preview<{ myFlights: { serverId: string } }>(

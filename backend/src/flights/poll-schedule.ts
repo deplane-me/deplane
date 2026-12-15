@@ -1,7 +1,5 @@
 import { z } from 'zod';
 
-import { AIRPORT_CONDITIONS_ENABLED } from './airport-conditions.js';
-
 // When a saved flight is polled, and what else a poll fetches, as one table:
 // the only place the intervals live, so they can be tuned from what the
 // audit trail shows without touching the code that reads them (polling.ts
@@ -16,21 +14,17 @@ import { AIRPORT_CONDITIONS_ENABLED } from './airport-conditions.js';
 // trail's poll.planned events say which table planned them.
 
 const Minutes = z.number().positive();
-const AirportSchema = z.enum(['origin', 'destination']);
-export type Airport = z.infer<typeof AirportSchema>;
 
 /**
  * A stretch of time before a mark (departure, or landing): from `from`
  * minutes before it until `until`. Polled every `every` minutes, or, without
- * it, once at its start only. Its first poll also fetches the conditions at
- * `conditions`' airports.
+ * it, once at its start only.
  */
 const BandSchema = z.object({
   name: z.string().min(1),
   from: z.number().nonnegative(),
   until: z.number().nonnegative(),
   every: Minutes.optional(),
-  conditions: z.array(AirportSchema).default([]),
 });
 export type Band = z.infer<typeof BandSchema>;
 
@@ -158,16 +152,6 @@ const PollScheduleSchema = z
      */
     belt: z.object({ after: Minutes, within: Minutes, until: Minutes }),
     diverted: Minutes,
-    conditions: z.object({
-      /** Whether polls fetch them at all: off as shipped (airport-conditions.ts). */
-      enabled: z.boolean(),
-      /** An airport fetched this recently (for another saved flight) isn't fetched again. */
-      reuseWithin: Minutes,
-      /** Older than this, stored conditions aren't "now": airportConditions leaves them out. */
-      maxAge: Minutes,
-      /** A delay notice is news this long. */
-      noticesFor: Minutes,
-    }),
     /** An identical search within this long is answered from what the first stored. */
     searchCacheFor: Minutes,
   })
@@ -186,7 +170,7 @@ export type PollSchedule = z.infer<typeof PollScheduleSchema>;
 const H = 60;
 
 const SHIPPED = {
-  version: '2026-12-07.1',
+  version: '2026-12-14.1',
   departure: {
     timetableBefore: [30 * 24 * H, 7 * 24 * H],
     liveFrom: 48 * H,
@@ -194,15 +178,9 @@ const SHIPPED = {
     bands: [
       { name: 'first-live-look', from: 47 * H, until: 6 * H },
       // Hourly from 6 hours out: an early notice of a delay is what the app is for.
-      {
-        name: 'hours-before',
-        from: 6 * H,
-        until: 2 * H,
-        every: 60,
-        conditions: ['origin', 'destination'],
-      },
-      { name: 'two-hours-before', from: 2 * H, until: 1 * H, every: 30, conditions: ['origin'] },
-      { name: 'last-hour', from: 1 * H, until: 0, every: 10, conditions: ['origin'] },
+      { name: 'hours-before', from: 6 * H, until: 2 * H, every: 60 },
+      { name: 'two-hours-before', from: 2 * H, until: 1 * H, every: 30 },
+      { name: 'last-hour', from: 1 * H, until: 0, every: 10 },
     ],
     overdue: [
       { name: 'due-out', after: 0, every: 10 },
@@ -215,7 +193,7 @@ const SHIPPED = {
   enRoute: {
     midFlight: { minFlight: 3 * H, at: 0.5 },
     bands: [
-      { name: 'approach', from: 45, until: 20, every: 10, conditions: ['destination'] },
+      { name: 'approach', from: 45, until: 20, every: 10 },
       { name: 'landing', from: 20, until: 0, every: 5 },
     ],
     overdue: [
@@ -230,12 +208,6 @@ const SHIPPED = {
   taxiInStopAfter: 1 * H,
   belt: { after: 15, within: 1 * H, until: 2 * H },
   diverted: 10,
-  conditions: {
-    enabled: AIRPORT_CONDITIONS_ENABLED,
-    reuseWithin: 30,
-    maxAge: 3 * H,
-    noticesFor: 2 * H,
-  },
   searchCacheFor: 6 * H,
 } satisfies z.input<typeof PollScheduleSchema>;
 
