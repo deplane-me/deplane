@@ -127,6 +127,104 @@ describe('normalizeLayout', () => {
   });
 });
 
+// Made up near the equator, where 0.0001° is about 11 m either way.
+type Corner = [number, number];
+const box = ([west, south]: Corner, [east, north]: Corner) =>
+  [
+    [west, south],
+    [east, south],
+    [east, north],
+    [west, north],
+    [west, south],
+  ].map(([lon, lat]) => ({ lat: lat ?? 0, lon: lon ?? 0 }));
+const terminal = (id: number, name: string | null, from: Corner, to: Corner) => ({
+  type: 'way' as const,
+  id,
+  geometry: box(from, to),
+  tags: { aeroway: 'terminal', ...(name === null ? {} : { name }) },
+});
+const gateAt = (id: number, ref: string, [lon, lat]: Corner) => ({
+  type: 'node' as const,
+  id,
+  lat,
+  lon,
+  tags: { aeroway: 'gate', ref },
+});
+const layoutOf = (elements: unknown[]) =>
+  normalizeLayout(OverpassAnswer.parse({ elements })).layout;
+const namesOf = (elements: unknown[]) =>
+  layoutOf(elements).terminals.map((area) => [area.id, area.name]);
+
+describe('unnamed terminals', () => {
+  // A named hall, 111 m square, with a pier on each side sharing its edge.
+  const hall = terminal(1, 'T2 - International', [0, 0], [0.001, 0.001]);
+  const east = terminal(2, null, [0.001, 0.0004], [0.0015, 0.0006]);
+  const west = terminal(3, null, [-0.0005, 0.0004], [0, 0.0006]);
+
+  it('names the piers touching a named terminal after it, and puts their gates in it', () => {
+    const layout = layoutOf([
+      hall,
+      east,
+      west,
+      gateAt(11, '11', [0.0013, 0.0005]),
+      gateAt(12, '12', [-0.0003, 0.0005]),
+    ]);
+    expect(layout.terminals.map((area) => area.name)).toEqual([
+      'T2 - International',
+      'T2 - International',
+      'T2 - International',
+    ]);
+    expect(layout.gates.map((gate) => [gate.ref, gate.terminal])).toEqual([
+      ['11', 'T2 - International'],
+      ['12', 'T2 - International'],
+    ]);
+  });
+
+  it('counts within 10 m as touching, not further', () => {
+    const near = terminal(4, null, [0.00105, 0.0004], [0.0015, 0.0006]);
+    const far = terminal(5, null, [0.0012, 0.0004], [0.0015, 0.0006]);
+    expect(namesOf([hall, near])).toContainEqual(['way/4', 'T2 - International']);
+    expect(namesOf([hall, far])).toContainEqual(['way/5', null]);
+  });
+
+  it('names a chain: a pier touching only a pier that touches the terminal', () => {
+    // The outer pier is 55 m from the hall, touching only the east pier; its gate is inside it.
+    const outer = terminal(4, null, [0.0015, 0.0003], [0.002, 0.0007]);
+    const layout = layoutOf([hall, east, outer, gateAt(20, '20', [0.0019, 0.0005])]);
+    expect(layout.terminals.map((area) => [area.id, area.name])).toContainEqual([
+      'way/4',
+      'T2 - International',
+    ]);
+    expect(layout.gates.map((gate) => gate.terminal)).toEqual(['T2 - International']);
+  });
+
+  it('touching two: the one it shares more edge with', () => {
+    const link = terminal(3, null, [0.002, 0], [0.003, 0.001]);
+    const north = terminal(1, 'North', [0.002, 0.001], [0.003, 0.002]);
+    const south = terminal(2, 'South', [0.002, -0.001], [0.0025, 0]);
+    expect(namesOf([north, south, link])).toContainEqual(['way/3', 'North']);
+  });
+
+  it('touching two along the same edge: the nearer centre, then the lower id', () => {
+    const link = terminal(3, null, [0.002, 0], [0.003, 0.001]);
+    const north = terminal(2, 'North', [0.002, 0.001], [0.003, 0.002]);
+    const deep = terminal(1, 'Deep south', [0.002, -0.003], [0.003, 0]);
+    const south = terminal(1, 'South', [0.002, -0.001], [0.003, 0]);
+    expect(namesOf([north, deep, link])).toContainEqual(['way/3', 'North']);
+    expect(namesOf([north, south, link])).toContainEqual(['way/3', 'South']);
+  });
+
+  it('leaves an unnamed terminal touching nothing named unnamed', () => {
+    const alone = terminal(4, null, [0.005, 0], [0.006, 0.001]);
+    const beside = terminal(5, null, [0.006, 0], [0.007, 0.001]);
+    expect(namesOf([hall, alone, beside])).toEqual([
+      ['way/1', 'T2 - International'],
+      ['way/4', null],
+      ['way/5', null],
+    ]);
+  });
+});
+
 describe('widthOf', () => {
   it.each([
     ['61', 61],

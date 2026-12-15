@@ -103,6 +103,69 @@ export const within = (point: LonLat, ring: LonLat[]): boolean =>
 export const ringWithin = (ring: LonLat[], outline: LonLat[]): boolean =>
   ring.every((point) => within(point, outline));
 
+/** Which way p → q → r turns: 1 left, -1 right, 0 straight on. */
+const turn = (p: LonLat, q: LonLat, r: LonLat): number =>
+  Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
+
+/** Whether segments a–b and c–d cross (or touch). */
+function crosses(a: LonLat, b: LonLat, c: LonLat, d: LonLat): boolean {
+  return turn(a, b, c) !== turn(a, b, d) && turn(c, d, a) !== turn(c, d, b);
+}
+
+/** Metres between two outlines: 0 when they touch or overlap, else their nearest corner to edge. */
+export function gapBetween(a: LonLat[], b: LonLat[]): number {
+  if (a.some((point) => within(point, b)) || b.some((point) => within(point, a))) {
+    return 0;
+  }
+  for (let i = 1; i < a.length; i += 1) {
+    for (let j = 1; j < b.length; j += 1) {
+      if (crosses(a[i - 1] ?? [0, 0], a[i] ?? [0, 0], b[j - 1] ?? [0, 0], b[j] ?? [0, 0])) {
+        return 0;
+      }
+    }
+  }
+  return Math.min(
+    ...a.map((point) => distanceTo(point, b)),
+    ...b.map((point) => distanceTo(point, a)),
+  );
+}
+
+/** How far a step along an edge goes when measuring what it shares, in metres. */
+const STEP_METRES = 1;
+
+/** Metres of `ring`'s edge that run inside `outline` or within `metres` of its edge. */
+export function sharedEdge(ring: LonLat[], outline: LonLat[], metres: number): number {
+  let shared = 0;
+  for (let index = 1; index < ring.length; index += 1) {
+    const from = ring[index - 1] ?? [0, 0];
+    const to = ring[index] ?? from;
+    const [dx, dy] = offset(from, to);
+    const length = Math.hypot(dx, dy);
+    const steps = Math.max(1, Math.ceil(length / STEP_METRES));
+    for (let step = 0; step < steps; step += 1) {
+      const along = (step + 0.5) / steps;
+      const point: LonLat = [
+        from[0] + (to[0] - from[0]) * along,
+        from[1] + (to[1] - from[1]) * along,
+      ];
+      if (within(point, outline) || distanceTo(point, outline) <= metres) {
+        shared += length / steps;
+      }
+    }
+  }
+  return shared;
+}
+
+/** The middle of a ring's corners (its closing point counted once). */
+export function centreOf(ring: LonLat[]): LonLat {
+  const corners = isClosed(ring) ? ring.slice(1) : ring;
+  const sum = corners.reduce<LonLat>((total, [x, y]) => [total[0] + x, total[1] + y], [0, 0]);
+  return corners.length === 0 ? [0, 0] : [sum[0] / corners.length, sum[1] / corners.length];
+}
+
+/** Metres between two points. */
+export const metresBetween = (a: LonLat, b: LonLat): number => Math.hypot(...offset(a, b));
+
 /** A ring's area in square metres. */
 export function areaOf(ring: LonLat[]): number {
   const origin = ring[0];
