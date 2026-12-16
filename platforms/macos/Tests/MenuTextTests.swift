@@ -22,7 +22,9 @@ final class MenuTextTests: XCTestCase {
         }
         return ServerStatus(
             myFlights: .init(flights: (0..<flights).map(flight)),
-            usage: Usage(month: "2026-11", spentUsd: spent, capUsd: 5, exhausted: spent >= 5),
+            usage: Usage(
+                month: "2026-11", spentUsd: spent, caps: SpendCaps(monthlyCapUsd: 5), exhausted: spent >= 5,
+                flightData: FlightDataProvider(id: "fake", name: "Made-up flights", madeUp: true)),
             pairedDevices: phones,
             iroh: iroh ?? IrohStatus(enabled: true, connections: .init(direct: 1, relay: 0)))
     }

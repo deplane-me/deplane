@@ -202,12 +202,12 @@ describe('friends’ flights (e2e)', () => {
     ]);
     // Followed, not their own; the owner's People counts flights, never says which.
     expect(await ids(alex.gql)).toEqual([]);
-    const people = await t.gql<{ users: { name: string; flights: number }[] }>(
-      '{ users { name flights } }',
+    const people = await t.gql<{ users: { name: string; flightCount: number }[] }>(
+      '{ users { name flightCount } }',
     );
     expect(people.data.users).toEqual([
-      { name: 'Dale Salter', flights: 2 },
-      { name: 'Alex', flights: 0 },
+      { name: 'Dale Salter', flightCount: 2 },
+      { name: 'Alex', flightCount: 0 },
     ]);
     expect(await tracked()).toBe(2);
   });

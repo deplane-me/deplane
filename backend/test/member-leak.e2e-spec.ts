@@ -83,10 +83,10 @@ describe('a member answers only for their own (e2e)', () => {
   it('tells a member so: viewer says MEMBER, and canManageServer is false', async () => {
     const sam = await member(t, 'Sam');
     const { data } = await sam.gql<{ viewer: unknown }>(
-      '{ viewer { id userId name role canManageServer } }',
+      '{ viewer { keyId userId name role canManageServer } }',
     );
     expect(data.viewer).toEqual({
-      id: sam.keyId,
+      keyId: sam.keyId,
       userId: sam.userId,
       name: 'Sam',
       role: 'MEMBER',
@@ -101,6 +101,19 @@ describe('a member answers only for their own (e2e)', () => {
       role: 'OWNER',
       canManageServer: true,
     });
+  });
+
+  it('tells a member what the server is, but not what it runs as or on', async () => {
+    const SERVER = '{ serverInfo { build openAccess runningAs database } }';
+    const sam = await member(t, 'Sam');
+    const { data, errors } = await sam.gql<{ serverInfo: Record<string, unknown> }>(SERVER);
+    expect(errors).toBeUndefined();
+    expect(data.serverInfo).toMatchObject({ openAccess: false, runningAs: null, database: null });
+    expect(data.serverInfo['build']).toEqual(expect.any(String));
+    // The owner is told both.
+    const owner = await t.gql<{ serverInfo: Record<string, unknown> }>(SERVER);
+    expect(owner.data.serverInfo['runningAs']).toEqual(expect.any(String));
+    expect(owner.data.serverInfo['database']).toEqual(expect.any(String));
   });
 
   it('refuses a member the AeroAPI mock’s admin routes (a 403)', async () => {

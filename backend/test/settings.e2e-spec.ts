@@ -127,7 +127,7 @@ describe('Settings’ key and caps (e2e)', () => {
 
     // Test Key with no key tests the one in use.
     stub.reset();
-    await t.gql('mutation { testFlightAwareKey { ok } }');
+    await t.gql('mutation { testFlightAwareKey { outcome } }');
     expect(stub.requests.map((each) => each.apiKey)).toEqual([SAVED]);
 
     const forgotten = await t.gql<{ setFlightAwareKey: Partial<Settings> }>(SET_KEY, {
@@ -165,10 +165,14 @@ describe('Settings’ key and caps (e2e)', () => {
       dailyCapUsd: 2,
       hourlyCapUsd: 0.25,
     });
-    const usage = await t.gql<{ usage: { capUsd: number; hourCapUsd: number } }>(
-      '{ usage { capUsd hourCapUsd } }',
-    );
-    expect(usage.data.usage).toEqual({ capUsd: 10, hourCapUsd: 0.25 });
+    const usage = await t.gql<{
+      usage: { caps: { monthlyCapUsd: number; dailyCapUsd: number; hourlyCapUsd: number } };
+    }>('{ usage { caps { monthlyCapUsd dailyCapUsd hourlyCapUsd } } }');
+    expect(usage.data.usage.caps).toEqual({
+      monthlyCapUsd: 10,
+      dailyCapUsd: 2,
+      hourlyCapUsd: 0.25,
+    });
     expect((await events()).map((each) => each.summary)).toEqual([
       'Monthly cap $5.00 → $10.00, Hourly cap $0.50 → $0.25',
     ]);

@@ -110,7 +110,9 @@ final class SupervisorMachineTests: XCTestCase {
         XCTAssertNil(MenuText.trouble(.running(port: 4123), crashLooping: false))
         XCTAssertEqual(MenuText.flights(1), "1 flight tracked")
         XCTAssertEqual(MenuText.flights(3), "3 flights tracked")
-        let usage = Usage(month: "2026-11", spentUsd: 0.42, capUsd: 5, exhausted: false)
+        let usage = Usage(
+            month: "2026-11", spentUsd: 0.42, caps: SpendCaps(monthlyCapUsd: 5), exhausted: false,
+            flightData: FlightDataProvider(id: "fake", name: "Made-up flights", madeUp: true))
         XCTAssertEqual(MenuText.spend(usage), "This month: $0.42 of $5.00")
     }
 }

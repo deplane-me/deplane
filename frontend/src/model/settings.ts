@@ -1,5 +1,7 @@
 import { z } from 'zod/mini';
 
+import type { KeyTestOutcome } from '@/gql/graphql.ts';
+
 import { price } from './text.ts';
 
 // Settings' spend caps as typed, checked before they're sent (the backend
@@ -108,11 +110,11 @@ export function capsChange(
 
 /** The key test, in a sentence: "The key works. FlightAware says $1.42 used this month." */
 export function keyTestText(result: {
-  ok: boolean;
+  outcome: KeyTestOutcome;
   message: string;
   monthCostUsd?: number | null;
 }): string {
-  if (!result.ok) {
+  if (result.outcome !== 'ACCEPTED') {
     return result.message;
   }
   return result.monthCostUsd === null || result.monthCostUsd === undefined

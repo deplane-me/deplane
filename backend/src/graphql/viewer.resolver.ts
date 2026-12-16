@@ -32,7 +32,7 @@ export class ViewerResolver {
   async viewer(@Context() context: GraphqlContext): Promise<Viewer> {
     const owner = context.role === 'owner';
     return {
-      id: context.apiKeyId,
+      keyId: context.apiKeyId,
       userId: context.userId,
       name: await this.users.nameOf(context.userId),
       role: owner ? UserRole.OWNER : UserRole.MEMBER,

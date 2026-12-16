@@ -1,5 +1,6 @@
 import type { DayStripDay } from '@/components/board/rules.ts';
 import type { Tone } from '@/components/board/tone.ts';
+import type { CallStatus } from '@/gql/graphql.ts';
 
 import { type FlightDataLike, keyName } from './flight-data.ts';
 import { capMoney, clockTime, money, price } from './text.ts';
@@ -84,13 +85,13 @@ export const billingNote = (usage: { flightData: FlightDataLike; keyProvider?: s
     : `${usage.flightData.name} bills you directly`;
 
 /** A call's status as a tag, or none when it went through. */
-export function callStatus(status: string): { text: string; tone: Tone } | undefined {
-  if (status === 'ok') {
+export function callStatus(status: CallStatus): { text: string; tone: Tone } | undefined {
+  if (status === 'OK') {
     return undefined;
   }
-  return status === 'pending'
+  return status === 'PENDING'
     ? { text: 'PENDING', tone: 'late' }
-    : { text: status.toUpperCase(), tone: 'broken' };
+    : { text: status, tone: 'broken' };
 }
 
 /** "November" for usage's month, 2026-11. */
@@ -190,11 +191,9 @@ export function stackedDays(
 /** The caps' parts of `usage`. */
 export interface UsageCapsLike {
   spentUsd: number;
-  capUsd: number;
   hourSpentUsd: number;
-  hourCapUsd: number;
   daySpentUsd: number;
-  dayCapUsd: number;
+  caps: { monthlyCapUsd: number; dailyCapUsd: number; hourlyCapUsd: number };
   monthResetsAt: string;
   hourFreesAt?: string | null;
   dayFreesAt?: string | null;
@@ -254,22 +253,22 @@ export function capUses(usage: UsageCapsLike, now: Date, timeZone?: string): Cap
     {
       label: 'Last hour',
       used: usage.hourSpentUsd,
-      cap: usage.hourCapUsd,
-      text: capText(usage.hourSpentUsd, usage.hourCapUsd),
-      note: rollingNote(usage.hourCapUsd, usage.hourFreesAt, now, timeZone),
+      cap: usage.caps.hourlyCapUsd,
+      text: capText(usage.hourSpentUsd, usage.caps.hourlyCapUsd),
+      note: rollingNote(usage.caps.hourlyCapUsd, usage.hourFreesAt, now, timeZone),
     },
     {
       label: 'Last 24 hours',
       used: usage.daySpentUsd,
-      cap: usage.dayCapUsd,
-      text: capText(usage.daySpentUsd, usage.dayCapUsd),
-      note: rollingNote(usage.dayCapUsd, usage.dayFreesAt, now, timeZone),
+      cap: usage.caps.dailyCapUsd,
+      text: capText(usage.daySpentUsd, usage.caps.dailyCapUsd),
+      note: rollingNote(usage.caps.dailyCapUsd, usage.dayFreesAt, now, timeZone),
     },
     {
       label: 'This month',
       used: usage.spentUsd,
-      cap: usage.capUsd,
-      text: capText(usage.spentUsd, usage.capUsd),
+      cap: usage.caps.monthlyCapUsd,
+      text: capText(usage.spentUsd, usage.caps.monthlyCapUsd),
       note: `Starts over ${dayName(usage.monthResetsAt)}`,
     },
   ];

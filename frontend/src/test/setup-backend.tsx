@@ -28,7 +28,11 @@ export function renderSetupApp(path: string, setup: SetupStatus, { guideOffline 
   stub.answer = (asked) => {
     const name = operation(asked.query);
     if (name === 'SetupStatus') {
-      return { data: { setupStatus: setup } };
+      const { previewOnly, phonesPaired, liveFlights } = setup;
+      return { data: { serverInfo: { previewOnly }, setupStatus: { phonesPaired, liveFlights } } };
+    }
+    if (name === 'SetupKey') {
+      return { data: { flightAwareSettings: { keySet: setup.keySet } } };
     }
     // Saving a key, as the backend does: setupStatus says so from then on.
     if (name === 'SetFlightAwareKey') {

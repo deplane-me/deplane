@@ -15,17 +15,18 @@ const SPEND = graphql(`
     usage {
       month
       spentUsd
-      capUsd
+      caps {
+        monthlyCapUsd
+        dailyCapUsd
+        hourlyCapUsd
+      }
       calls
       exhausted
-      provider
       projectedMonthUsd
       monthResetsAt
       hourSpentUsd
-      hourCapUsd
       hourFreesAt
       daySpentUsd
-      dayCapUsd
       dayFreesAt
       byDay(days: 31, timeZone: $timeZone) {
         date

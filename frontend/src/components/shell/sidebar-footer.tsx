@@ -21,7 +21,7 @@ export function SidebarFooter() {
         {server?.openAccess === false ? 'API keys required' : 'Open on your network'}
       </span>
       <span className="font-mono text-small text-dim">
-        {server?.image ?? '—'} · web{asked === undefined ? '' : SOURCE_WORDS[asked]}
+        {server?.build ?? '—'} · web{asked === undefined ? '' : SOURCE_WORDS[asked]}
       </span>
     </div>
   );

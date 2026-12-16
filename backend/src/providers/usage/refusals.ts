@@ -3,10 +3,12 @@ import { and, count, eq, gte, max, sql } from 'drizzle-orm';
 import type { Database } from '../../core/database/index.js';
 import { auditEvents, sourced } from '../../sourced/gate.js';
 import type { ProviderName, DataSource } from '../provider.js';
-import { refusalReason } from './breakdown.js';
+import { type RefusalReason, refusalReason } from './breakdown.js';
 
 export interface Refusal {
-  reason: string;
+  reason: RefusalReason;
+  /** ERROR's: the error's code, when it had one. */
+  errorCode: string | null;
   count: number;
   lastAt: Date;
 }
@@ -36,16 +38,21 @@ export async function refusalsOf(
     .groupBy(code, message);
   const reasons = new Map<string, Refusal>();
   for (const row of rows) {
-    const reason = refusalReason(row.code, row.message);
+    const { reason, errorCode } = refusalReason(row.code, row.message);
+    const key = `${reason}:${errorCode ?? ''}`;
     const lastAt = row.lastAt ?? calls.since;
-    const seen = reasons.get(reason);
-    reasons.set(reason, {
+    const seen = reasons.get(key);
+    reasons.set(key, {
       reason,
+      errorCode,
       count: (seen?.count ?? 0) + row.count,
       lastAt: seen !== undefined && seen.lastAt > lastAt ? seen.lastAt : lastAt,
     });
   }
   return [...reasons.values()].toSorted(
-    (a, b) => b.count - a.count || a.reason.localeCompare(b.reason),
+    (a, b) =>
+      b.count - a.count ||
+      a.reason.localeCompare(b.reason) ||
+      (a.errorCode ?? '').localeCompare(b.errorCode ?? ''),
   );
 }

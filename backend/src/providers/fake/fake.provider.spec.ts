@@ -22,13 +22,13 @@ describe('the fake provider', () => {
     await provider.byNumber('UAL', '60', '2026-11-27', search);
     await provider.byNumber('UAL', '60', '2026-12-20', search);
     await provider.byRoute(
-      { originIcao: 'KSFO', destinationIcao: null, localDate: '2026-11-27' },
+      { originIcao: 'KSFO', destinationIcao: 'KJFK', localDate: '2026-11-27' },
       search,
     );
     expect(asked.map((spec) => [spec.endpoint, spec.maxPages])).toEqual([
       ['/flights/{ident}', 1],
       ['/schedules/{date_start}/{date_end}', 1],
-      ['/schedules/{date_start}/{date_end}', 3],
+      ['/schedules/{date_start}/{date_end}', 2],
     ]);
   });
 

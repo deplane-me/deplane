@@ -4,7 +4,10 @@
 # The served schema may add to it (backend/schema.graphql), never take away.
 # Except (2026-12-15, before the app's first release): what the app no
 # longer asks for is gone from it, and from here: airportConditions, MyFlights.notices, Flight.source and Airline's
-# callsign, alliance, phone and website.
+# callsign, alliance, phone and website. And (2026-12-15 again, the app
+# changing with it): Airport's latitude and longitude (its `coordinates`
+# say it), flightsByRoute's `destination` required, Usage's capUsd (its
+# `caps`) and History's diverted (`divertedCount`).
 #
 # Added to CONTRACT.md since (no schema change: a header):
 #
@@ -28,8 +31,8 @@ type Query {
   flight(id: ID!): Flight
   "A number's legs on a local departure date. `airline` is IATA or ICAO as typed (UA, UAL); a marketing (codeshare) number finds the operated flight."
   flightsByNumber(airline: String!, number: String!, on: LocalDate!): [Flight!]!
-  "Flights leaving an airport on a local date, to another or anywhere. Codes are IATA or ICAO."
-  flightsByRoute(origin: String!, destination: String, on: LocalDate!): [Flight!]!
+  "Flights from one airport to another on the origin's local date. Codes are IATA or ICAO."
+  flightsByRoute(origin: String!, destination: String!, on: LocalDate!): [Flight!]!
   "This month's provider spend against the cap."
   usage: Usage!
 }
@@ -113,8 +116,6 @@ type Airport {
   countryCode: String
   "IANA zone: America/Los_Angeles."
   timeZone: String!
-  latitude: Float!
-  longitude: Float!
 }
 
 type Aircraft {
@@ -169,7 +170,6 @@ type History {
   delays: [Int]!
   "The usual gate-to-gate minutes over those flights."
   usualMinutes: Int
-  diverted: Int!
 }
 
 type Change {
@@ -186,7 +186,6 @@ type Usage {
   "YYYY-MM"
   month: String!
   spentUsd: Float!
-  capUsd: Float!
   calls: Int!
   "True when the cap is reached and only stored data is served."
   exhausted: Boolean!

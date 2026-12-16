@@ -17,7 +17,6 @@ import { setupStatus } from './setup.ts';
 const VIEWER = graphql(`
   query Viewer {
     viewer {
-      id
       userId
       name
       role

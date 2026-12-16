@@ -9,6 +9,7 @@ import {
   register,
   send,
   serverId,
+  testNotification,
 } from './support/push.js';
 import { addFlight } from './support/queries.js';
 
@@ -25,12 +26,6 @@ const stub = await vi.hoisted(async () => {
 afterAll(async () => {
   await stub.stop();
 });
-
-const testNotification = (gql: TestApp['gql']) =>
-  gql<{ sendTestNotification: boolean }>(
-    'mutation($d: ID!) { sendTestNotification(deviceId: $d) }',
-    { d: PHONE },
-  );
 
 const OFF = '2b3c4d5e-6f70-4b1c-9d2e-3f4a5b6c7d8e';
 const QUIET = '3c4d5e6f-7081-4c2d-8e3f-4a5b6c7d8e9f';
@@ -50,7 +45,10 @@ describe('pushes through a push relay (e2e, PUSH=relay)', () => {
   });
 
   it('says it pushes through the relay, and whether the relay serves its topic', async () => {
-    expect((await pushStatus(t.gql)).data.pushStatus.configured).toBe(true);
+    const registration = await t.gql<{ pushRegistration: { tokens: string } }>(
+      '{ pushRegistration { tokens } }',
+    );
+    expect(registration.data.pushRegistration.tokens).not.toBe('NONE');
     const { data } = await t.gql<{ pushSettings: unknown }>(SETTINGS);
     expect(data.pushSettings).toEqual({
       mode: 'RELAY',
@@ -76,7 +74,10 @@ describe('pushes through a push relay (e2e, PUSH=relay)', () => {
 
   it('sends a test notification through the relay, and drops a token Apple says is gone', async () => {
     await register(t.gql);
-    expect(await testNotification(t.gql)).toEqual({ data: { sendTestNotification: true } });
+    expect((await testNotification(t.gql)).data.sendTestNotification).toMatchObject({
+      sent: true,
+      reason: null,
+    });
     expect(stub.to(ALERTS)).toEqual([
       {
         token: ALERTS,
@@ -94,7 +95,8 @@ describe('pushes through a push relay (e2e, PUSH=relay)', () => {
     ]);
     stub.refuse(410, 'Unregistered', true);
     const gone = await testNotification(t.gql);
-    expect(gone.errors?.[0]?.message).toBe('Apple’s push service didn’t take it (Unregistered).');
+    expect(gone.errors).toBeUndefined();
+    expect(gone.data.sendTestNotification).toMatchObject({ sent: false, reason: 'Unregistered' });
     expect((await pushStatus(t.gql)).data.pushStatus.device).toMatchObject({
       hasApnsToken: false,
     });
@@ -221,8 +223,10 @@ describe('pushes through a push relay (e2e, PUSH=relay)', () => {
     await register(t.gql);
     await stub.stop();
     const unreachable = await testNotification(t.gql);
-    expect(unreachable.errors?.[0]?.message).toMatch(
-      /^Apple’s push service didn’t take it \(Couldn't reach the push relay: .+\)\.$/u,
+    expect(unreachable.errors).toBeUndefined();
+    expect(unreachable.data.sendTestNotification).toMatchObject({ sent: false });
+    expect(unreachable.data.sendTestNotification.reason).toMatch(
+      /^Couldn't reach the push relay: .+$/u,
     );
     const { data } = await t.gql<{ pushSettings: { relay: unknown } }>(SETTINGS);
     expect(data.pushSettings.relay).toEqual({

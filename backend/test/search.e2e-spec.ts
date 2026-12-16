@@ -153,16 +153,9 @@ describe('auth and search (e2e, fake provider)', () => {
     expect(await t.calls()).toBe(2);
   });
 
-  // Deprecated (docs/api-versioning.md): the iPhone app 1.0.0 still leaves
-  // the destination out, so it's answered until that app is gone.
-  it('still lists an airport’s departures with no destination, for older apps', async () => {
-    const { data } = await t.gql<{ flightsByRoute: Flight[] }>(
-      `{ flightsByRoute(origin: "KEWR", on: "2026-11-27") { id } }`,
-    );
-    expect(data.flightsByRoute.map((each) => each.id)).toEqual([
-      'UAL2012-KEWR-2026-11-27',
-      'TAP202-KEWR-2026-11-27',
-    ]);
+  it('refuses a route search with no destination', async () => {
+    const { errors } = await t.gql(`{ flightsByRoute(origin: "KEWR", on: "2026-11-27") { id } }`);
+    expect(errors?.[0]?.message).toMatch(/destination/u);
   });
 
   it('leaves out a flight whose origin has no time zone, rather than guess its date', async () => {
@@ -170,7 +163,7 @@ describe('auth and search (e2e, fake provider)', () => {
       .get(Database)
       .db.execute(sql`update airports set time_zone = 'Nowhere/Unknown' where icao = 'KEWR'`);
     const { data, errors } = await t.gql<{ flightsByRoute: Flight[] }>(
-      `{ flightsByRoute(origin: "KEWR", on: "2026-11-27") { id } }`,
+      `{ flightsByRoute(origin: "KEWR", destination: "KSFO", on: "2026-11-27") { id } }`,
     );
     // The seed stays from test to test: put it back.
     await t.app

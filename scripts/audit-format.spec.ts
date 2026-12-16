@@ -19,8 +19,6 @@ const event = (id: number, kind: string, summary: string, detail: object) => ({
 });
 
 const TIMELINE: AuditTimeline = {
-  dataSource: 'preview',
-  since: null,
   until: '2026-11-28T05:30:00Z',
   truncated: false,
   spentUsd: 0,
@@ -73,7 +71,10 @@ const TIMELINE: AuditTimeline = {
 };
 
 describe('the audit script’s text', () => {
-  const text = formatTimeline(TIMELINE, new Map([['alert-wording', 'The body is its news.']]));
+  const text = formatTimeline(TIMELINE, new Map([['alert-wording', 'The body is its news.']]), {
+    dataSource: 'preview',
+    since: null,
+  });
 
   it('heads it with the flight, its data source, counts and zones', () => {
     expect(text.split('\n')[0]).toBe(

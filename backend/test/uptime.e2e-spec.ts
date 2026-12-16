@@ -18,7 +18,7 @@ const UPTIME = `query ($timeZone: String!) {
     uptime(timeZone: $timeZone) {
       timeZone since recordingSince percent upMinutes downMinutes downtimeCount
       days { date upMinutes downMinutes }
-      downtimes(limit: 5) { from to minutes }
+      downtimes { from to minutes }
     }
   }
 }`;

@@ -118,11 +118,9 @@ describe('the spend by day', () => {
 describe('the caps', () => {
   const usage = {
     spentUsd: 1.42,
-    capUsd: 5,
     hourSpentUsd: 0.02,
-    hourCapUsd: 0.1,
     daySpentUsd: 0.21,
-    dayCapUsd: 0.25,
+    caps: { monthlyCapUsd: 5, dailyCapUsd: 0.25, hourlyCapUsd: 0.1 },
     monthResetsAt: '2026-12-01T00:00:00Z',
     hourFreesAt: '2026-11-28T15:58:00Z',
     dayFreesAt: '2026-11-29T14:00:00Z',
@@ -156,7 +154,12 @@ describe('the caps', () => {
 
   it('says when there’s no cap, or nothing spent in it', () => {
     const [hour, day24] = capUses(
-      { ...usage, hourCapUsd: 0, hourFreesAt: null, dayFreesAt: null },
+      {
+        ...usage,
+        caps: { ...usage.caps, hourlyCapUsd: 0 },
+        hourFreesAt: null,
+        dayFreesAt: null,
+      },
       now,
       zone,
     );
@@ -174,9 +177,9 @@ describe('the calls', () => {
   });
 
   it('tags a call that’s pending or failed, and says who pays', () => {
-    expect(callStatus('ok')).toBeUndefined();
-    expect(callStatus('pending')).toEqual({ text: 'PENDING', tone: 'late' });
-    expect(callStatus('error')).toEqual({ text: 'ERROR', tone: 'broken' });
+    expect(callStatus('OK')).toBeUndefined();
+    expect(callStatus('PENDING')).toEqual({ text: 'PENDING', tone: 'late' });
+    expect(callStatus('ERROR')).toEqual({ text: 'ERROR', tone: 'broken' });
     expect(billingNote({ flightData: { name: 'FlightAware', madeUp: false } })).toBe(
       'FlightAware bills you directly',
     );

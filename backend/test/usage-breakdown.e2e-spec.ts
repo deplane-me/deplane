@@ -74,8 +74,8 @@ describe('the usage breakdown (e2e)', () => {
           unitPriceUsd: number | null;
         }[];
         byFlight: {
-          legId: string | null;
           flightId: string | null;
+          noFlight: boolean;
           name: string;
           origin: string | null;
           destination: string | null;
@@ -88,7 +88,7 @@ describe('the usage breakdown (e2e)', () => {
       spentUsd calls
       byPurpose { purpose label calls spentUsd }
       byEndpoint { endpoint purpose calls pages spentUsd unitPriceUsd }
-      byFlight { legId flightId name origin destination calls spentUsd purposes { purpose calls spentUsd } }
+      byFlight { flightId noFlight name origin destination calls spentUsd purposes { purpose calls spentUsd } }
     } }`);
     expect(errors).toBeUndefined();
     const { usage } = data;
@@ -121,8 +121,8 @@ describe('the usage breakdown (e2e)', () => {
 
     expect(usage.byFlight).toEqual([
       {
-        legId,
         flightId: id,
+        noFlight: false,
         name: 'UA 2113',
         origin: 'SFO',
         destination: 'LAX',
@@ -134,8 +134,8 @@ describe('the usage breakdown (e2e)', () => {
         ],
       },
       {
-        legId: null,
         flightId: null,
+        noFlight: true,
         name: 'Not tied to a flight',
         origin: null,
         destination: null,
@@ -163,7 +163,8 @@ describe('the usage breakdown (e2e)', () => {
       { purpose: 'track', flightId: id, flightName: 'UA 2113' },
     ]);
 
-    // A limit keeps the most spent; a leg since removed keeps its calls, named so.
+    // A limit keeps the most spent; the legs since removed keep their calls,
+    // together as one row.
     const top = await t.gql<{ usage: { byFlight: { name: string }[] } }>(
       '{ usage { byFlight(limit: 1) { name } } }',
     );
@@ -175,11 +176,21 @@ describe('the usage breakdown (e2e)', () => {
         costUsd: 0.5,
         legId: '00000000-0000-4000-8000-000000000000',
       },
+      {
+        at: '2026-11-27T19:31:00Z',
+        purpose: 'track',
+        costUsd: 0.25,
+        legId: '00000000-0000-4000-8000-000000000001',
+      },
     ]);
     const removed = await t.gql<{
-      usage: { byFlight: { name: string; flightId: string | null }[] };
-    }>('{ usage { byFlight(limit: 1) { name flightId } } }');
-    expect(removed.data.usage.byFlight).toEqual([{ name: 'A removed flight', flightId: null }]);
+      usage: {
+        byFlight: { name: string; flightId: string | null; noFlight: boolean; calls: number }[];
+      };
+    }>('{ usage { byFlight(limit: 1) { name flightId noFlight calls } } }');
+    expect(removed.data.usage.byFlight).toEqual([
+      { name: 'Removed flights', flightId: null, noFlight: false, calls: 2 },
+    ]);
     const gone = await t.gql<{
       usage: { recentCalls: { flightId: string | null; flightName: string | null }[] };
     }>('{ usage { recentCalls { flightId flightName } } }');
@@ -218,7 +229,7 @@ describe('the usage breakdown (e2e)', () => {
       (await t.preview('mutation { addFlight(id: "UAL2113-KSFO-2026-11-27") { id } }')).errors,
     ).toBeUndefined();
     const { data, errors } = await t.preview<{ usage: Record<string, unknown> }>(`{ usage {
-      provider spentUsd projectedMonthUsd dayFreesAt hourFreesAt
+      flightData { id } spentUsd projectedMonthUsd dayFreesAt hourFreesAt
       byPurpose { purpose spentUsd }
       byFlight { name spentUsd }
       byDay(days: 1) { date spentUsd }
@@ -226,7 +237,7 @@ describe('the usage breakdown (e2e)', () => {
     } }`);
     expect(errors).toBeUndefined();
     expect(data.usage).toMatchObject({
-      provider: 'fake',
+      flightData: { id: 'fake' },
       spentUsd: 0,
       projectedMonthUsd: 0,
       dayFreesAt: null,

@@ -1,5 +1,5 @@
 import { startApp, type TestApp } from './support/app.js';
-import { pushStatus, register } from './support/push.js';
+import { pushStatus, register, testNotification } from './support/push.js';
 
 // PUSH=apns and tokens (docs/PUSH-CONTRACT.md): a server with the app's own
 // key asks for raw tokens, and drops a relay handle, which only a relay can
@@ -41,12 +41,12 @@ describe('tokens with PUSH=apns (e2e, APNs stub)', () => {
 
   it('drops a relay handle it can’t send to, sending Apple nothing', async () => {
     await register(t.gql, { apnsToken: `dh1.${'Qk'.repeat(60)}` });
-    const { errors } = await t.gql('mutation($d: ID!) { sendTestNotification(deviceId: $d) }', {
-      d: '7b0c3f5e-1d2a-4e8b-9c6d-2f4a8b1e3c5d',
+    const { data, errors } = await testNotification(t.gql);
+    expect(errors).toBeUndefined();
+    expect(data.sendTestNotification).toMatchObject({
+      sent: false,
+      reason: 'A relay handle, but pushes go straight to APNs (PUSH=apns)',
     });
-    expect(errors?.[0]?.message).toBe(
-      'Apple’s push service didn’t take it (A relay handle, but pushes go straight to APNs (PUSH=apns)).',
-    );
     expect(stub.pushes).toEqual([]);
     expect((await pushStatus(t.gql)).data.pushStatus.device).toMatchObject({
       hasApnsToken: false,

@@ -68,7 +68,7 @@ describe('a flight’s provider calls (e2e)', () => {
       at: '2026-11-27T19:40:00Z',
       endpoint: '/flights/{id}/position',
       purpose: 'position',
-      status: 'ok',
+      status: 'OK',
       costUsd: 0.01,
     });
     // Then the poll at 19:30: the flight. The add's lookup was a search, on no leg yet.

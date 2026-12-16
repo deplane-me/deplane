@@ -21,8 +21,8 @@ export function ByDay({ usage, className }: { usage: SpendUsage; className?: str
         <SpendChart
           days={stackedDays(days, series)}
           series={series}
-          cap={usage.dayCapUsd > 0 ? usage.dayCapUsd : undefined}
-          capLabel={`DAY CAP ${capMoney(usage.dayCapUsd)}`}
+          cap={usage.caps.dailyCapUsd > 0 ? usage.caps.dailyCapUsd : undefined}
+          capLabel={`DAY CAP ${capMoney(usage.caps.dailyCapUsd)}`}
           label={`Spend per day in ${month}, by what it paid for`}
         />
       )}

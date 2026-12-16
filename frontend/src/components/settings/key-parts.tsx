@@ -22,7 +22,7 @@ export function KeyTestLine({
   if (result === undefined && error === null) {
     return null;
   }
-  const tone = result === undefined ? 'late' : result.ok ? 'ok' : 'broken';
+  const tone = result === undefined ? 'late' : result.outcome === 'ACCEPTED' ? 'ok' : 'broken';
   return (
     <output className="flex flex-wrap items-center gap-sm px-lg py-2.5 text-note">
       <ToneDot tone={tone} />

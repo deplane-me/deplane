@@ -5,7 +5,7 @@ import { IrohResolver } from './iroh.resolver.js';
 import { KeyTestResolver } from './key-test.resolver.js';
 import { PEOPLE_RESOLVERS } from './people.resolvers.js';
 import { ServerInfoResolver } from './server-info.resolver.js';
-import { ServerResolver } from './server.resolver.js';
+import { SERVER_RESOLVERS } from './server.resolver.js';
 import { SettingsResolver } from './settings.resolver.js';
 import { SetupResolver } from './setup.resolver.js';
 
@@ -24,7 +24,7 @@ export const EXTRA_RESOLVERS = [
   ...PEOPLE_RESOLVERS,
   KeyTestResolver,
   MockClockResolver,
-  ServerResolver,
+  ...SERVER_RESOLVERS,
   ServerInfoResolver,
   SettingsResolver,
   SetupResolver,

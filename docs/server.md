@@ -441,8 +441,9 @@ and phones register again. If the relay is one only the server reaches
 (`http://relay:8080` beside it in a compose file), set
 `PUSH_RELAY_PUBLIC_URL` to where phones reach the same relay.
 
-`sendTestNotification` sends one alert now; when it can't, it answers `false`
-with the reason in `errors` beside it. `sendTestNotifications` sends the same
+`sendTestNotification` sends one alert now and says how it went (`sent`, or
+APNs' `reason`); one it can't try (pushes off, no such device, no
+notification token) is an error. `sendTestNotifications` sends the same
 alert to every phone `pushSettings.notifiableDevices` counts (notifications
 on, a token, this server not silenced), the way every push goes, and answers
 each phone's name with sent or APNs' reason: Settings' Send a Test, on the web
@@ -746,8 +747,9 @@ Where it went is in the `usage` query (the app's Settings shows it), from
 `provider_calls` and the audit trail, free like any read: `byPurpose`
 (tracking, searches, …, each with a label), `byEndpoint`
 (with each one's price), `byFlight` (per saved flight, the calls tied to no
-flight as one row), `byDay` (in the phone's zone, `timeZone`), `refusals`
-(the calls the caps or the rate limit stopped, by window), and
+flight as one row and the flights since removed as another), `byDay` (in the
+phone's zone, `timeZone`), `refusals` (the calls the caps or the rate limit
+stopped, by window), `caps` (the month's, day's and hour's), and
 `projectedMonthUsd` (the month-to-date spend over the time the month has run,
 times its length), `monthResetsAt`, `dayFreesAt` and `hourFreesAt`. Each
 breakdown starts at the month's start unless given a `since`:
@@ -756,7 +758,9 @@ breakdown starts at the month's start unless given a `since`:
 {
   usage {
     spentUsd
-    capUsd
+    caps {
+      monthlyCapUsd
+    }
     projectedMonthUsd
     byPurpose {
       label

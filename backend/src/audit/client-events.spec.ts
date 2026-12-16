@@ -19,7 +19,7 @@ describe('the phone’s events', () => {
         ...EVENT,
         token: 'ab'.repeat(32),
         detail: '{"liveActivities":true}',
-        observedAt: 1_795_813_530,
+        observedAt: new Date(1_795_813_530_000),
       },
       NOW,
     );
@@ -47,7 +47,7 @@ describe('the phone’s events', () => {
     [{ at: new Date('nonsense') }, 'at is within the last 7 days'],
     [{ flightId: 'ual 2012' }, 'flightId is a flight’s id'],
     [{ token: 'not-hex' }, 'token is hex'],
-    [{ observedAt: -1 }, 'observedAt is whole seconds'],
+    [{ observedAt: new Date('nonsense') }, 'observedAt is an instant'],
     [{ appVersion: 'x'.repeat(101) }, 'appVersion is at most 100'],
     [{ state: 'denied\nthen' }, 'state is at most 100'],
     [{ detail: 'x'.repeat(2001) }, 'detail is at most 2000'],

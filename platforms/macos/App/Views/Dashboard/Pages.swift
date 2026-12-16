@@ -128,8 +128,8 @@ struct SpendPage: View {
             SpendPanel(model: model, chartHeight: 340)
             if let usage = model.status?.usage {
                 HStack(alignment: .top, spacing: Space.md) {
-                    window("Last 24 hours", usage.daySpentUsd, cap: usage.dayCapUsd)
-                    window("Last 60 minutes", usage.hourSpentUsd, cap: usage.hourCapUsd)
+                    window("Last 24 hours", usage.daySpentUsd, cap: usage.caps.dailyCapUsd)
+                    window("Last 60 minutes", usage.hourSpentUsd, cap: usage.caps.hourlyCapUsd)
                     refusals
                 }
                 .fixedSize(horizontal: false, vertical: true)

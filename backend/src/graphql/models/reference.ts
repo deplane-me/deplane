@@ -30,8 +30,6 @@ export class Airline {
   name: string;
 }
 
-const UNKNOWN_IS_ZERO = 'Use coordinates: this is 0 where it isn’t known.';
-
 @ObjectType({ description: 'Added: a place, in degrees (WGS 84).' })
 export class Coordinates {
   @Field(() => Float)
@@ -63,16 +61,6 @@ export class Airport {
 
   @Field({ description: 'IANA zone: America/Los_Angeles.' })
   timeZone: string;
-
-  // Non-null in the first API, so 0 for an airport whose coordinates aren't
-  // known: kept for the apps that ask for them (the iPhone app 1.0.0), which
-  // would fail to read a null. Take them out once those apps are gone
-  // (docs/api-versioning.md).
-  @Field(() => Float, { deprecationReason: UNKNOWN_IS_ZERO })
-  latitude: number;
-
-  @Field(() => Float, { deprecationReason: UNKNOWN_IS_ZERO })
-  longitude: number;
 
   @Field(() => Coordinates, {
     nullable: true,

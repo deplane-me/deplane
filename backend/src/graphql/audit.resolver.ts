@@ -22,17 +22,26 @@ const DEFAULT_LIMIT = 2000;
 const id = (value: number | null) => (value === null ? null : String(value));
 
 function asTimeline(timeline: Timeline): AuditTimeline {
+  // An event recorded with its leg only (a poll's) is told by its flight's id.
+  const flightOfLeg = new Map(timeline.flights.map((each) => [each.legId, each.flightId]));
   const events: AuditEvent[] = timeline.rows.map((row) => ({
-    ...row,
     id: String(row.id),
+    at: row.at,
+    kind: row.kind,
+    flightId: row.flightId ?? (row.legId === null ? null : (flightOfLeg.get(row.legId) ?? null)),
+    deviceId: row.deviceId,
+    correlationId: row.correlationId,
     causeId: id(row.causeId),
     callId: id(row.callId),
-    observationId: id(row.observationId),
     outboxId: id(row.outboxId),
+    summary: row.summary,
     detail: JSON.stringify(row.detail),
   }));
   return {
-    ...timeline,
+    until: timeline.until,
+    flights: timeline.flights,
+    spentUsd: timeline.spentUsd,
+    truncated: timeline.truncated,
     events,
     findings: timeline.findings.map((each: Finding) => ({
       ...each,

@@ -77,7 +77,6 @@ function server() {
     TestFlightAwareKey: () => ({
       data: {
         testFlightAwareKey: {
-          ok: true,
           outcome: 'ACCEPTED',
           message: 'FlightAware accepted the key.',
           monthCostUsd: 1.42,
@@ -86,13 +85,11 @@ function server() {
     }),
     ServerDetails: () => ({
       data: {
-        server: {
-          image: '42-abc1234',
+        serverInfo: {
+          build: '42-abc1234',
           runningAs: 'Kubernetes · pod deplane-1',
           database: 'PostgreSQL 17.6 · deplane-db-rw',
           openAccess: true,
-        },
-        serverInfo: {
           platform: 'kubernetes',
           release: '0.1.1-dev',
           uptime: { percent: 99.9648, recordingSince: '2026-10-01T00:00:00Z' },

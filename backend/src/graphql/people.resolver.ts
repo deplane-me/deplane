@@ -33,8 +33,8 @@ const personOf = (person: PersonRow): Person => ({
   role: person.role === 'owner' ? UserRole.OWNER : UserRole.MEMBER,
   createdAt: person.createdAt,
   removedAt: person.disabledAt,
-  devices: person.devices,
-  flights: person.flights,
+  deviceCount: person.devices,
+  flightCount: person.flights,
 });
 
 /**

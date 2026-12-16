@@ -18,13 +18,13 @@ const field = (value: unknown, key: string): unknown =>
 /** Whether the server is a Preview Server (PREVIEW_ONLY=on): it has no Spend page. */
 async function previewOnly(page: Page): Promise<boolean> {
   const response = await page.request.post('/graphql', {
-    data: { query: '{ setupStatus { previewOnly } }' },
+    data: { query: '{ serverInfo { previewOnly } }' },
   });
   // The smoke job installs only Playwright, so the answer is checked by hand.
   const body: unknown = await response.json();
-  const answer = field(field(field(body, 'data'), 'setupStatus'), 'previewOnly');
+  const answer = field(field(field(body, 'data'), 'serverInfo'), 'previewOnly');
   if (typeof answer !== 'boolean') {
-    throw new TypeError(`setupStatus answered ${JSON.stringify(body)}`);
+    throw new TypeError(`serverInfo answered ${JSON.stringify(body)}`);
   }
   return answer;
 }

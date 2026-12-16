@@ -134,12 +134,12 @@ describe('invites (e2e)', () => {
       },
     });
     expect(await count('select count(*)::int as n from tracking')).toBe(1);
-    const { data } = await t.gql<{ users: { name: string; role: string; devices: number }[] }>(
-      '{ users { name role devices } }',
+    const { data } = await t.gql<{ users: { name: string; role: string; deviceCount: number }[] }>(
+      '{ users { name role deviceCount } }',
     );
     expect(data.users).toEqual([
-      { name: 'Owner', role: 'OWNER', devices: 0 },
-      { name: 'Sam', role: 'MEMBER', devices: 1 },
+      { name: 'Owner', role: 'OWNER', deviceCount: 0 },
+      { name: 'Sam', role: 'MEMBER', deviceCount: 1 },
     ]);
     const removed = await t.gql<{ removeUser: boolean }>(
       'mutation($id: ID!) { removeUser(id: $id) }',

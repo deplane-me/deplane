@@ -1,7 +1,7 @@
 import { SERVER_KEY, signingText, verifySignature } from '@deplane/apns';
 
 import { startApp, type TestApp } from './support/app.js';
-import { pushStatus, register } from './support/push.js';
+import { pushStatus, register, testNotification as sendTest } from './support/push.js';
 
 // Relay handles end to end (docs/PUSH-CONTRACT.md), PUSH=relay to a
 // stand-in for the relay (support/relay-stub.ts): what pushRegistration
@@ -32,11 +32,7 @@ interface Registration {
   serverKey: string;
 }
 
-const testNotification = (t: TestApp) =>
-  t.gql<{ sendTestNotification: boolean }>(
-    'mutation($d: ID!) { sendTestNotification(deviceId: $d) }',
-    { d: '7b0c3f5e-1d2a-4e8b-9c6d-2f4a8b1e3c5d' },
-  );
+const testNotification = (t: TestApp) => sendTest(t.gql);
 
 /** The first request the stub took: its body's text and its headers. */
 const firstRequest = () => stub.requests[0] ?? { body: '', headers: {} };
@@ -72,7 +68,7 @@ describe('relay handles (e2e, PUSH=relay)', () => {
   it('stores the handles the app registers, and pushes to them signed as this server', async () => {
     const { data } = await register(t.gql, { apnsToken: HANDLE, startToken: START_HANDLE });
     expect(data.registerDevice).toMatchObject({ hasApnsToken: true, hasStartToken: true });
-    expect(await testNotification(t)).toEqual({ data: { sendTestNotification: true } });
+    expect((await testNotification(t)).data.sendTestNotification).toMatchObject({ sent: true });
     // The handle as it is, and no environment: the handle holds its own.
     const [push] = stub.to(HANDLE);
     expect(push).toMatchObject({ handle: HANDLE, pushType: 'alert', topic: 'me.deplane.app' });
@@ -88,9 +84,10 @@ describe('relay handles (e2e, PUSH=relay)', () => {
   it('signs pushes to raw tokens too, and drops one the relay no longer takes', async () => {
     await register(t.gql);
     stub.refuse(403, 'RawTokensRefused', true);
-    expect((await testNotification(t)).errors?.[0]?.message).toBe(
-      'Apple’s push service didn’t take it (RawTokensRefused).',
-    );
+    expect((await testNotification(t)).data.sendTestNotification).toMatchObject({
+      sent: false,
+      reason: 'RawTokensRefused',
+    });
     expect(firstRequest().headers['deplane-signature']).toEqual(expect.any(String));
     // Gone: the app registers again, with a handle.
     expect((await pushStatus(t.gql)).data.pushStatus.device).toMatchObject({
@@ -101,9 +98,10 @@ describe('relay handles (e2e, PUSH=relay)', () => {
   it('drops a handle the relay says is expired, or another server’s', async () => {
     await register(t.gql, { apnsToken: HANDLE });
     stub.refuse(410, 'HandleExpired', true);
-    expect((await testNotification(t)).errors?.[0]?.message).toBe(
-      'Apple’s push service didn’t take it (HandleExpired).',
-    );
+    expect((await testNotification(t)).data.sendTestNotification).toMatchObject({
+      sent: false,
+      reason: 'HandleExpired',
+    });
     expect((await pushStatus(t.gql)).data.pushStatus.device).toMatchObject({
       hasApnsToken: false,
     });

@@ -47,10 +47,10 @@ describe('a flight’s page, usage and errors (e2e, fake provider)', () => {
     await addFlight(t, 'UAL2110-KSFO-2026-11-26');
     await byNumber(t, 'UA', '2110');
     const { data } = await t.gql<{ today: unknown; first: unknown }>(
-      `{ today: flight(id: "UAL2110-KSFO-2026-11-27") { history { delays usualMinutes diverted } }
+      `{ today: flight(id: "UAL2110-KSFO-2026-11-27") { history { delays usualMinutes divertedCount } }
          first: flight(id: "UAL2110-KSFO-2026-11-26") { history { delays } } }`,
     );
-    expect(data.today).toEqual({ history: { delays: [0], usualMinutes: 85, diverted: 0 } });
+    expect(data.today).toEqual({ history: { delays: [0], usualMinutes: 85, divertedCount: 0 } });
     expect(data.first).toEqual({ history: null });
   });
 
@@ -58,25 +58,25 @@ describe('a flight’s page, usage and errors (e2e, fake provider)', () => {
     await byNumber(t, 'UA', '60');
     await byNumber(t, 'UA', '60', '2026-12-20');
     const { data } = await t.gql<{ usage: unknown }>(
-      '{ usage { month spentUsd capUsd calls exhausted searchCapUsd provider recentCalls { endpoint purpose pages costUsd status } } }',
+      '{ usage { month spentUsd caps { monthlyCapUsd } calls exhausted searchCapUsd flightData { id } recentCalls { endpoint purpose pages costUsd status } } }',
     );
     expect(data.usage).toEqual({
       month: '2026-11',
       spentUsd: 0.025,
-      capUsd: 5,
+      caps: { monthlyCapUsd: 5 },
       calls: 2,
       exhausted: false,
       searchCapUsd: 4,
-      provider: 'fake',
+      flightData: { id: 'fake' },
       recentCalls: [
         {
           endpoint: '/schedules/{date_start}/{date_end}',
           purpose: 'search',
           pages: 1,
           costUsd: 0.02,
-          status: 'ok',
+          status: 'OK',
         },
-        { endpoint: '/flights/{ident}', purpose: 'search', pages: 1, costUsd: 0.005, status: 'ok' },
+        { endpoint: '/flights/{ident}', purpose: 'search', pages: 1, costUsd: 0.005, status: 'OK' },
       ],
     });
   });
@@ -88,9 +88,12 @@ describe('a flight’s page, usage and errors (e2e, fake provider)', () => {
     expect(
       await errorsOf(t, '{ flightsByNumber(airline: "UA", number: "x", on: "2026-11-27") { id } }'),
     ).toEqual([['BAD_INPUT', '“x” isn’t a flight number.']]);
-    expect(await errorsOf(t, '{ flightsByRoute(origin: "XXX", on: "2026-11-27") { id } }')).toEqual(
-      [['BAD_INPUT', 'There’s no airport XXX.']],
-    );
+    expect(
+      await errorsOf(
+        t,
+        '{ flightsByRoute(origin: "XXX", destination: "LAX", on: "2026-11-27") { id } }',
+      ),
+    ).toEqual([['BAD_INPUT', 'There’s no airport XXX.']]);
     expect(
       await errorsOf(t, '{ flightsByNumber(airline: "UA", number: "1", on: "27/11") { id } }'),
     ).toEqual([['BAD_INPUT', expect.stringContaining('LocalDate')]]);

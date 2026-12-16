@@ -17,6 +17,7 @@ import {
   send,
   serverId,
   STARTS,
+  testNotification,
 } from './support/push.js';
 import { addFlight } from './support/queries.js';
 
@@ -35,13 +36,12 @@ afterAll(async () => {
   await stub.stop();
 });
 
-const testNotification = (gql: TestApp['gql']) =>
-  gql<{ sendTestNotification: boolean }>(
-    'mutation($d: ID!) { sendTestNotification(deviceId: $d) }',
-    { d: PHONE },
-  );
-
 const ALERT_ROWS = "kind = 'alert'";
+
+/** sendTestNotification's answer for the phone. */
+const tested = (sent: boolean, reason: string | null) => ({
+  data: { sendTestNotification: { deviceId: PHONE, name: 'Dale’s iPhone', sent, reason } },
+});
 
 const removeDevice = (gql: TestApp['gql']) =>
   gql<{ removeDevice: boolean }>('mutation($d: ID!) { removeDevice(deviceId: $d) }', { d: PHONE });
@@ -68,7 +68,7 @@ describe('devices and alerts (e2e, fake provider, APNs stub)', () => {
 
   describe('devices', () => {
     it('registers a device in the request’s data source, and moves it when asked from the other', async () => {
-      expect((await pushStatus(t.gql)).data.pushStatus).toEqual({ configured: true, device: null });
+      expect((await pushStatus(t.gql)).data.pushStatus).toEqual({ device: null });
       const { data } = await register(t.gql, { startToken: STARTS, liveActivities: true });
       expect(data.registerDevice).toEqual({
         id: PHONE,
@@ -130,10 +130,12 @@ describe('devices and alerts (e2e, fake provider, APNs stub)', () => {
       });
     });
 
-    it('sends a test notification now, or says why not beside false', async () => {
-      expect((await testNotification(t.gql)).errors?.[0]?.extensions.code).toBe('NOT_FOUND');
+    it('sends a test notification now, says APNs’ reason when it isn’t sent, and refuses one it can’t try', async () => {
+      const unknown = await testNotification(t.gql);
+      expect(unknown.data).toBeNull();
+      expect(unknown.errors?.[0]?.extensions.code).toBe('NOT_FOUND');
       await register(t.gql);
-      expect(await testNotification(t.gql)).toEqual({ data: { sendTestNotification: true } });
+      expect(await testNotification(t.gql)).toEqual(tested(true, null));
       expect(stub.to(ALERTS)).toHaveLength(1);
       expect(stub.to(ALERTS)[0]).toMatchObject({
         signed: true,
@@ -142,10 +144,10 @@ describe('devices and alerts (e2e, fake provider, APNs stub)', () => {
       });
       stub.answer(ALERTS, { status: 410, reason: 'Unregistered' });
       const gone = await testNotification(t.gql);
-      expect(gone.data.sendTestNotification).toBe(false);
-      expect(gone.errors?.[0]?.message).toBe('Apple’s push service didn’t take it (Unregistered).');
+      expect(gone).toEqual(tested(false, 'Unregistered'));
+      // The token Apple said is gone was dropped: nothing to try now.
       const refused = await testNotification(t.gql);
-      expect(refused.data.sendTestNotification).toBe(false);
+      expect(refused.data).toBeNull();
       expect(refused.errors?.[0]).toMatchObject({
         message: 'This device has no notification token yet: allow notifications first.',
         extensions: { code: 'BAD_INPUT' },

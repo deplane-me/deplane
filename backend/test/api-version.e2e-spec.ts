@@ -21,7 +21,7 @@ vi.hoisted(() => {
   process.env.IMAGE = '92-abc1234';
 });
 
-const VERSIONS = '{ serverInfo { version release } }';
+const VERSIONS = '{ serverInfo { build release } }';
 
 describe('the API version (e2e)', () => {
   let t: TestApp;
@@ -75,7 +75,7 @@ describe('the API version (e2e)', () => {
   it('says the build and the release in serverInfo (the API versions are /api/info’s)', async () => {
     const response = await graphql({}).expect(200);
     expect(response.body).toEqual({
-      data: { serverInfo: { version: '92-abc1234', release: apiVersionInfo().release } },
+      data: { serverInfo: { build: '92-abc1234', release: apiVersionInfo().release } },
     });
   });
 

@@ -32,7 +32,7 @@ await vi.hoisted(async () => {
 const EXTRA = 'UAL2113-KSFO-2026-11-27';
 
 const STATUS = (device: string) =>
-  `{ pushStatus(deviceId: "${device}") { configured device { id hasApnsToken hasStartToken } } }`;
+  `{ pushStatus(deviceId: "${device}") { device { id hasApnsToken hasStartToken } } }`;
 
 /** Every query a sandbox may run, each asking what would show another sandbox's data. */
 const READS: Record<string, (device: string) => string> = {
@@ -44,9 +44,9 @@ const READS: Record<string, (device: string) => string> = {
     '{ flightsByRoute(origin: "SFO", destination: "LAX", on: "2026-11-27") { id saved } }',
   pushStatus: STATUS,
   pushRegistration: () => '{ pushRegistration { tokens topic } }',
-  viewer: () => '{ viewer { id canManageServer } }',
+  viewer: () => '{ viewer { keyId canManageServer } }',
   serverInfo: () => '{ serverInfo { id previewOnly } }',
-  setupStatus: () => '{ setupStatus { previewOnly liveFlights phonesPaired } }',
+  setupStatus: () => '{ setupStatus { liveFlights phonesPaired } }',
   mockClock: () => '{ mockClock { now speed ownTime } }',
   mockScenarios: () => '{ mockScenarios }',
 };

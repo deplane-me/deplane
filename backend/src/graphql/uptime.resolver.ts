@@ -6,6 +6,9 @@ import { UptimeService } from '../uptime/uptime.service.js';
 import { ServerInfo } from './models/server.js';
 import { ServerUptime } from './models/uptime.js';
 
+/** How many of the 30 days' downtimes serverInfo.uptime lists. */
+const SHOWN_DOWNTIMES = 20;
+
 /**
  * serverInfo.uptime (added): the server's own heartbeat record
  * (uptime/uptime.service.ts), the last 30 days in the zone asked for. As
@@ -37,6 +40,10 @@ export class ServerUptimeResolver {
       return null;
     }
     const { downtimes, ...rest } = summary;
-    return { ...rest, downtimeCount: downtimes.length, all: downtimes };
+    return {
+      ...rest,
+      downtimeCount: downtimes.length,
+      downtimes: downtimes.slice(0, SHOWN_DOWNTIMES),
+    };
   }
 }

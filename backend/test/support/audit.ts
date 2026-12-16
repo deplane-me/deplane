@@ -7,9 +7,9 @@ import type { TestApp } from './app.js';
 // the preview data source, and their answer read back as the checks' events.
 
 const TIMELINE = `
-  dataSource since until truncated spentUsd
-  flights { flightId legId originTimeZone destinationTimeZone }
-  events { id at kind flightId legId deviceId correlationId traceId causeId callId observationId outboxId summary detail }
+  until truncated spentUsd
+  flights { flightId originTimeZone destinationTimeZone }
+  events { id at kind flightId deviceId correlationId causeId callId outboxId summary detail }
   findings { check severity message eventIds }
   counts { name count }
 `;
@@ -19,7 +19,6 @@ interface AuditEventBody {
   at: string;
   kind: string;
   flightId: string | null;
-  legId: string | null;
   deviceId: string | null;
   correlationId: string;
   causeId: string | null;
@@ -30,7 +29,6 @@ interface AuditEventBody {
 }
 
 export interface AuditBody {
-  dataSource: string;
   until: string;
   truncated: boolean;
   spentUsd: number;
@@ -62,11 +60,17 @@ export const windowOf = (t: TestApp, since: string) =>
 const Detail = z.record(z.string(), z.unknown());
 const id = (value: string | null) => (value === null ? null : Number(value));
 
-/** A timeline's events as the checks take them. */
+/**
+ * A timeline's events as the checks take them, in the preview data source
+ * these helpers ask. The API gives no leg ids (internal): the checks only
+ * tell legs apart, which the flight's id does as well (filled for every
+ * event about a flight).
+ */
 export const toTrail = (body: AuditBody): TrailEvent[] =>
   body.events.map((event) => ({
     ...event,
-    dataSource: body.dataSource,
+    legId: event.flightId,
+    dataSource: 'preview',
     id: Number(event.id),
     at: new Date(event.at),
     causeId: id(event.causeId),

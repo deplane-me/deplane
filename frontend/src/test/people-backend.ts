@@ -17,7 +17,7 @@ const member = (id: string, name: string, joined: number, removed: number | null
   role: 'MEMBER',
   createdAt: at(joined),
   removedAt: removed === null ? null : at(removed),
-  devices: removed === null ? 1 : 0,
+  deviceCount: removed === null ? 1 : 0,
 });
 
 const OPEN = {
@@ -45,7 +45,7 @@ export function peopleBackend() {
       role: 'OWNER',
       createdAt: at(-30),
       removedAt: null,
-      devices: 2,
+      deviceCount: 2,
     },
     member('u-sam', 'Sam', -3),
     member('u-jo', 'Jo', -9, -2),
@@ -83,7 +83,7 @@ export function peopleBackend() {
   };
   const removeUser = ({ variables }: Asked) => {
     users = users.map((each) =>
-      each.id === variables?.['id'] ? { ...each, removedAt: at(0), devices: 0 } : each,
+      each.id === variables?.['id'] ? { ...each, removedAt: at(0), deviceCount: 0 } : each,
     );
     return { data: { removeUser: true } };
   };

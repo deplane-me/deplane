@@ -169,15 +169,16 @@ no, whatever was stored is the answer. `usage.exhausted` means the month only;
 Where the spend goes is read from the same rows, by GROUP BYs in
 `backend/src/providers/usage/spend.service.ts` (and never a provider call):
 `usage.byPurpose`, `byEndpoint`, `byFlight` (one row per leg, joined to the
-leg for its id, number and airports; the calls on no leg as one row; a leg
-since removed keeps its calls, named so) and `byDay` (bucketed by the local
+leg for its id, number and airports; the calls on no leg as one row,
+`noFlight`; the legs since removed keep their calls, together as one more
+row) and `byDay` (bucketed by the local
 day in an IANA zone the app passes, UTC by default, every day there). Each
 starts at the month's UTC start, as `spentUsd` does, unless given `since`. A
 refused call has no `provider_calls` row, so `usage.refusals` reads the audit
 trail's `provider.refused` events and tells the window from the ledger's
 sentence (`backend/src/providers/usage/breakdown.ts`, from the ledger's own
-`REFUSAL_MESSAGES` in `backend/src/providers/usage/budget.ts`): RATE_LIMITED, HOUR_CAP, DAY_CAP, MONTH_CAP or
-SEARCH_SHARE. `projectedMonthUsd` is linear: the month-to-date spend over the
+`REFUSAL_MESSAGES` in `backend/src/providers/usage/budget.ts`): RATE_LIMITED, HOUR_CAP, DAY_CAP, MONTH_CAP,
+SEARCH_SHARE, MEMBER_CAP, or ERROR with the error's code. `projectedMonthUsd` is linear: the month-to-date spend over the
 time the month has run (at least an hour, so its first minutes don't project
 hundreds of dollars), times the month's length. The hourly and daily caps are
 rolling, so `hourFreesAt` and `dayFreesAt` say when the oldest call in the
@@ -580,10 +581,9 @@ planner): none while one is still unsent to the device, and one held, its
 row's `next_attempt_at` and its job both set later, until 10 minutes after
 the last sent. The 10 minutes are the data source's, as the outbox's times are.
 
-`sendTestNotification` answers false with the reason beside it in `errors`,
-which GraphQL can't do for a non-null field by throwing: the resolver puts
-the error on the request's context and an Apollo plugin
-(`backend/src/graphql/soft-errors.ts`) adds it to the answer.
+`sendTestNotification` answers how the test went (`TestNotificationResult`:
+`sent`, or APNs' reason), as `sendTestNotifications` does for each phone; only
+a test that can't be tried (pushes off, no such device, no token) is an error.
 
 ## The audit trail
 

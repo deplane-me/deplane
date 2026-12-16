@@ -6,6 +6,7 @@ import { PROVIDERS, type Providers } from '../providers/provider.js';
 import { UsageService } from '../providers/usage/usage.service.js';
 import type { GraphqlContext } from './loaders.js';
 import { ProviderCall, Usage } from './models/lists.js';
+import { callStatusOf } from './views.js';
 
 const RECENT_CALLS = 20;
 
@@ -27,7 +28,6 @@ export class UsageResolver {
     const provider = this.providers.for(context.dataSource).name;
     return {
       ...(await this.report.usage(context.dataSource, provider)),
-      provider,
       flightData: aboutProvider(provider),
     };
   }
@@ -44,7 +44,7 @@ export class UsageResolver {
       at: row.calledAt,
       endpoint: row.endpoint,
       purpose: row.purpose,
-      status: row.status,
+      status: callStatusOf(row.status),
       pages: row.pages,
       costUsd: row.costUsd,
       flightId: row.flightId,

@@ -1,7 +1,7 @@
-import { Field, Float, ID, Int, ObjectType } from '@nestjs/graphql';
+import { Field, Float, ID, Int, ObjectType, registerEnumType } from '@nestjs/graphql';
 
 import { Flight } from './flight.js';
-import { FlightDataProvider } from './provider.js';
+import { FlightDataProvider, SpendCaps } from './provider.js';
 
 // The schema's other types: my flights, the provider's usage (code first:
 // CONTRACT.md's schema; fields marked "Added" go beyond it).
@@ -29,6 +29,17 @@ export class MyFlights {
   serverId: string;
 }
 
+export enum CallStatus {
+  PENDING = 'PENDING',
+  OK = 'OK',
+  ERROR = 'ERROR',
+}
+registerEnumType(CallStatus, {
+  name: 'CallStatus',
+  description:
+    'How a provider call went: PENDING (sent, not answered yet: counted at its estimate), OK, or ERROR (failed, not billed).',
+});
+
 @ObjectType({ description: 'One call to the flight data provider (added: the status page’s).' })
 export class ProviderCall {
   @Field(() => Date)
@@ -40,8 +51,8 @@ export class ProviderCall {
   @Field({ description: 'Why: track (the saved flights’ share), search, refresh, …' })
   purpose: string;
 
-  @Field({ description: 'pending, ok or error.' })
-  status: string;
+  @Field(() => CallStatus)
+  status: CallStatus;
 
   @Field(() => Int, { description: 'Result sets: pages of up to 15 records.' })
   pages: number;
@@ -72,9 +83,6 @@ export class Usage {
   @Field(() => Float)
   spentUsd: number;
 
-  @Field(() => Float)
-  capUsd: number;
-
   @Field(() => Int)
   calls: number;
 
@@ -84,8 +92,14 @@ export class Usage {
   })
   exhausted: boolean;
 
+  @Field(() => SpendCaps, {
+    description:
+      'The month’s, the day’s and the hour’s caps every call is held to, as spendCaps answers them.',
+  })
+  caps: SpendCaps;
+
   @Field(() => Float, {
-    description: 'Added: where searches stop, so the rest of the cap is kept for tracking.',
+    description: 'Added: where searches stop, so the rest of the month’s cap is kept for tracking.',
   })
   searchCapUsd: number;
 
@@ -95,22 +109,9 @@ export class Usage {
   hourSpentUsd: number;
 
   @Field(() => Float, {
-    description: 'Added: the most any 60 minutes may cost, every purpose alike; 0 is no cap.',
-  })
-  hourCapUsd: number;
-
-  @Field(() => Float, {
     description: 'Added: spent in the last 24 hours, calls still pending at their estimate.',
   })
   daySpentUsd: number;
-
-  @Field(() => Float, {
-    description: 'Added: the most any 24 hours may cost, every purpose alike; 0 is no cap.',
-  })
-  dayCapUsd: number;
-
-  @Field({ description: 'Added: the provider these calls go to: aeroapi, fake.' })
-  provider: string;
 
   @Field(() => FlightDataProvider, {
     description:

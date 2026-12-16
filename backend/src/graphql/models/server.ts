@@ -1,36 +1,8 @@
 import { Field, ID, Int, ObjectType, registerEnumType } from '@nestjs/graphql';
 
-// The server itself (added), for whatever shows its status: the web UI's
-// sidebar ("Running · up 3 d 4 h", "Open on your network").
-
-@ObjectType({ description: 'The server process answering: since when, which build, who may ask.' })
-export class ServerProcess {
-  @Field(() => Date, { description: 'When this process started answering.' })
-  startedAt: Date;
-
-  @Field({ description: 'The build: the image tag CI baked in (IMAGE), or `unknown`.' })
-  image: string;
-
-  @Field({
-    description:
-      'OPEN_ACCESS=on: a request with no API key is let in, with full access (anyone who can reach the server).',
-  })
-  openAccess: boolean;
-
-  @Field({
-    description:
-      'Added: what it runs as, in words: “Kubernetes · pod deplane-7c9d4b-x2k8q”, “macOS · home-mini”.',
-  })
-  runningAs: string;
-
-  @Field({
-    description:
-      'Added: the database, in words: “PostgreSQL 17.6 · deplane-db-rw” (never its user or password), “PGlite (PostgreSQL 17.4) in this process”.',
-  })
-  database: string;
-}
-
-// The server as the app keeps it in its list of servers (SERVERS-CONTRACT.md).
+// The server as the app keeps it in its list of servers (SERVERS-CONTRACT.md),
+// and the process answering (added), for whatever shows its status: the web
+// UI's sidebar ("Running · up 3 d 4 h", "Open on your network").
 
 export enum DataSourceEnum {
   LIVE = 'LIVE',
@@ -83,12 +55,15 @@ export class ServerInfo {
   @Field({ description: 'PLATFORM: kubernetes, docker, macos or other.' })
   platform: string;
 
-  @Field({ description: 'The build, as `server { image }` reports it (IMAGE).' })
-  version: string;
+  @Field({
+    description:
+      'The build: the image tag CI baked in (IMAGE), as GET /api/info’s `build`: “0.1.0” from a release, “92-abc1234” from main, `unknown` from a build by hand. For showing, never for comparing.',
+  })
+  build: string;
 
   @Field({
     description:
-      'Added: the release people see, where version is the build: “0.1.0” from a release, “0.1.1-dev” from a build of main (docs/releasing.md), backend/package.json’s version from a build by hand; `unknown` if it can’t be read.',
+      'Added: the release people see, where build is the image: “0.1.0” from a release, “0.1.1-dev” from a build of main (docs/releasing.md), backend/package.json’s version from a build by hand; `unknown` if it can’t be read.',
   })
   release: string;
 
@@ -109,22 +84,22 @@ export class ServerInfo {
       'Added: a Preview Server (PREVIEW_ONLY=on): preview flights only, every request answered in PREVIEW, its settings refused (PREVIEW_ONLY).',
   })
   previewOnly: boolean;
+
+  @Field(() => Date, { description: 'Added: when the process answering started.' })
+  startedAt: Date;
+
+  @Field({
+    description:
+      'Added: OPEN_ACCESS=on: a request with no API key is let in, with full access (anyone who can reach the server).',
+  })
+  openAccess: boolean;
 }
 
 @ObjectType({
   description:
-    'Added: how far this server is set up, for the web UI’s setup panel and preview strip. Same in every data source.',
+    'Added: how far this server is set up, for the web UI’s setup panel, beside serverInfo.previewOnly and flightAwareSettings.keySet. Same in every data source.',
 })
 export class SetupStatus {
-  @Field({ description: 'A Preview Server (PREVIEW_ONLY=on): no setup to do, and none possible.' })
-  previewOnly: boolean;
-
-  @Field({
-    description:
-      'A FlightAware key is configured (Settings’ or AEROAPI_KEY); always false on a Preview Server.',
-  })
-  keySet: boolean;
-
   @Field(() => Int, {
     description:
       'Phones with a key that still works: paired by a pairing code, or keyed by hand with a key named `phone` (docs/development.md). Other keys made by the CLI, scripts or the Mac app don’t count.',

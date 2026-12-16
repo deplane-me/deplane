@@ -72,7 +72,7 @@ export function ServerGroup() {
       <KeyValueRow label="Database" mono>
         {valueOrDash(data?.database)}
       </KeyValueRow>
-      <VersionRow release={data?.release} build={data?.image} />
+      <VersionRow release={data?.release} build={data?.build} />
       <KeyValueRow label="Uptime" mono>
         {valueOrDash(data?.uptimeLine)}
       </KeyValueRow>

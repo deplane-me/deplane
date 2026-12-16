@@ -12,7 +12,11 @@ const input = {
   connection: 'live' as const,
   startedAt: before(3 * 86_400 + 4 * 3600),
   host: 'deplane.home',
-  usage: { flightData: { name: 'FlightAware', madeUp: false }, spentUsd: 1.42, capUsd: 5 },
+  usage: {
+    flightData: { name: 'FlightAware', madeUp: false },
+    spentUsd: 1.42,
+    caps: { monthlyCapUsd: 5 },
+  },
   today: { ...quiet, polls: 38 },
   phones: [
     { name: 'iPad', lastUsedAt: before(3600).toISOString() },
@@ -22,6 +26,7 @@ const input = {
   now,
 };
 const cards = (changes: object) => overviewCards({ ...input, ...changes });
+const capped = (monthlyCapUsd: number) => ({ monthlyCapUsd });
 
 describe('the Overview’s cards', () => {
   it('shows the server, the spend, today’s polls and the phones', () => {
@@ -66,7 +71,12 @@ describe('the Overview’s cards', () => {
     const madeUp = { name: 'Made-up flights', madeUp: true };
     expect(
       cards({
-        usage: { flightData: madeUp, keyProvider: 'FlightAware', spentUsd: 0, capUsd: 5 },
+        usage: {
+          flightData: madeUp,
+          keyProvider: 'FlightAware',
+          spentUsd: 0,
+          caps: { monthlyCapUsd: 5 },
+        },
       })[1],
     ).toEqual({
       label: 'Flight data',
@@ -74,14 +84,18 @@ describe('the Overview’s cards', () => {
       note: 'Made up and free until a FlightAware key is added',
       tone: 'neutral',
     });
-    expect(cards({ usage: { flightData: real, spentUsd: 4.5, capUsd: 0 } })[1]).toMatchObject({
-      note: 'FlightAware · this month, no cap',
-      tone: 'neutral',
-    });
-    expect(cards({ usage: { flightData: real, spentUsd: 4.5, capUsd: 5 } })[1]?.tone).toBe('late');
+    expect(cards({ usage: { flightData: real, spentUsd: 4.5, caps: capped(0) } })[1]).toMatchObject(
+      {
+        note: 'FlightAware · this month, no cap',
+        tone: 'neutral',
+      },
+    );
+    expect(cards({ usage: { flightData: real, spentUsd: 4.5, caps: capped(5) } })[1]?.tone).toBe(
+      'late',
+    );
     // Another provider: its own name, as the server gives it.
     const other = { name: 'Skyway', madeUp: false };
-    expect(cards({ usage: { flightData: other, spentUsd: 1, capUsd: 5 } })[1]?.note).toBe(
+    expect(cards({ usage: { flightData: other, spentUsd: 1, caps: capped(5) } })[1]?.note).toBe(
       'Skyway · of $5 this month',
     );
   });

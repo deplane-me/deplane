@@ -150,8 +150,8 @@ export class History {
   })
   usualMinutes: number | null;
 
-  @Field(() => Int)
-  diverted: number;
+  @Field(() => Int, { description: 'How many of those flights were diverted.' })
+  divertedCount: number;
 }
 
 @ObjectType()

@@ -14,7 +14,7 @@ export interface History {
   /** Minutes late at the gate per day, oldest first; null was cancelled. */
   delays: (number | null)[];
   usualMinutes: number | null;
-  diverted: number;
+  divertedCount: number;
 }
 
 export const HISTORY_DAYS = 60;
@@ -63,6 +63,6 @@ export function historyOf(legs: PastLeg[]): History | null {
   return {
     delays,
     usualMinutes: median(blocks),
-    diverted: counted.filter((leg) => leg.phase === 'diverted').length,
+    divertedCount: counted.filter((leg) => leg.phase === 'diverted').length,
   };
 }

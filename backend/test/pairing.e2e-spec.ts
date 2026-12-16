@@ -106,14 +106,14 @@ describe('pairing (e2e)', () => {
     expect(paired.apiKey).toMatch(/^sk_/u);
     // What it paired with (SERVERS-CONTRACT.md): serverInfo, enums as strings, and the API version.
     const info = await t.gql<{ serverInfo: unknown }>(
-      '{ serverInfo { id name platform version release dataSources routes { kind address label } } }',
+      '{ serverInfo { id name platform build release dataSources routes { kind address label } } }',
     );
     expect(response.body).toMatchObject({ server: info.data.serverInfo });
     expect(response.body).toMatchObject({
       server: {
         name: 'Deplane',
         platform: 'other',
-        version: 'unknown',
+        build: 'unknown',
         dataSources: ['PREVIEW', 'MOCK'],
         routes: [{ kind: 'URL', address: 'https://deplane.example.com', label: 'Local network' }],
       },

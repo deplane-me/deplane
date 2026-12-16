@@ -194,11 +194,11 @@ describe('a flight’s page', () => {
         { at: '2026-11-29T21:20:00Z', field: 'departure.estimatedOut', text: 'Delayed to 5:30 PM' },
       ],
       [
-        { at: '2026-11-29T21:10:00Z', purpose: 'track', status: 'ok', costUsd: 0.005 },
-        { at: '2026-11-29T21:11:00Z', purpose: 'position', status: 'ok', costUsd: 0 },
-        { at: '2026-11-29T21:30:00Z', purpose: 'track', status: 'error', costUsd: 0.12 },
-        { at: '2026-11-29T21:35:00Z', purpose: 'refresh', status: 'pending', costUsd: 0.005 },
-        { at: '2026-11-29T21:36:00Z', purpose: 'new', status: 'ok', costUsd: 0.005 },
+        { at: '2026-11-29T21:10:00Z', purpose: 'track', status: 'OK', costUsd: 0.005 },
+        { at: '2026-11-29T21:11:00Z', purpose: 'position', status: 'OK', costUsd: 0 },
+        { at: '2026-11-29T21:30:00Z', purpose: 'track', status: 'ERROR', costUsd: 0.12 },
+        { at: '2026-11-29T21:35:00Z', purpose: 'refresh', status: 'PENDING', costUsd: 0.005 },
+        { at: '2026-11-29T21:36:00Z', purpose: 'new', status: 'OK', costUsd: 0.005 },
       ],
     );
     expect(lines.map((line) => [line.text, line.tone, line.cost, line.news])).toEqual([

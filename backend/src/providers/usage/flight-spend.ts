@@ -11,7 +11,7 @@ import {
   NO_FLIGHT_LABEL,
   purposeSpend,
   type PurposeSpend,
-  REMOVED_FLIGHT_LABEL,
+  REMOVED_FLIGHTS_LABEL,
   totalOf,
 } from './breakdown.js';
 
@@ -32,7 +32,8 @@ interface FlightName {
 }
 
 export interface FlightSpend extends FlightName {
-  legId: string | null;
+  /** The row of the calls tied to no flight. */
+  noFlight: boolean;
   calls: number;
   spentUsd: number;
   purposes: PurposeSpend[];
@@ -44,11 +45,14 @@ const NO_FLIGHT: FlightName = {
   origin: null,
   destination: null,
 };
-const REMOVED: FlightName = { ...NO_FLIGHT, name: REMOVED_FLIGHT_LABEL };
+const REMOVED: FlightName = { ...NO_FLIGHT, name: REMOVED_FLIGHTS_LABEL };
 
 /**
  * Calls and spend per flight since an instant, most spent first, at most
- * `limit` rows: the calls tied to no flight are one row (legId null).
+ * `limit` rows: the calls tied to no flight are one row (noFlight), and the
+ * calls of every flight since removed another (flightId null too), so a
+ * row is told by its flightId, else by noFlight. The legs are named first
+ * (one query for the month's), as a removed one's calls join that row.
  */
 export async function spendByFlight(
   database: Database,
@@ -67,29 +71,50 @@ export async function spendByFlight(
       and(eq(providerCalls.provider, calls.provider), gte(providerCalls.calledAt, calls.since)),
     )
     .groupBy(providerCalls.legId, providerCalls.purpose);
-  const groups = new Map<string | null, PurposeSpend[]>();
+  const names = await flightNames(database, calls.dataSource, [
+    ...new Set(rows.flatMap((row) => row.legId ?? [])),
+  ]);
+  return [...byFlightOf(rows, names)]
+    .map(([key, { flight, noFlight, spent }]) => {
+      const purposes = [...spent.values()];
+      return {
+        key,
+        ...flight,
+        noFlight,
+        ...totalOf(purposes),
+        purposes: purposes.toSorted(bySpend((purpose) => purpose.purpose)),
+      };
+    })
+    .toSorted(bySpend((row) => row.key))
+    .slice(0, limit)
+    .map(({ key: _key, ...row }) => row);
+}
+
+/** The calls per leg and purpose, grouped by flight: no flight, a named leg, or removed (all one). */
+function byFlightOf(
+  rows: { legId: string | null; purpose: string; calls: number; spent: number }[],
+  names: Map<string, FlightName>,
+) {
+  const groups = new Map<
+    string,
+    { flight: FlightName; noFlight: boolean; spent: Map<string, PurposeSpend> }
+  >();
   for (const row of rows) {
-    const purposes = groups.get(row.legId) ?? [];
-    purposes.push(purposeSpend(row.purpose, row.calls, row.spent));
-    groups.set(row.legId, purposes);
+    const named = row.legId === null ? undefined : names.get(row.legId);
+    const key = row.legId === null ? 'none' : named === undefined ? 'removed' : `leg:${row.legId}`;
+    const group = groups.get(key) ?? {
+      flight: row.legId === null ? NO_FLIGHT : (named ?? REMOVED),
+      noFlight: row.legId === null,
+      spent: new Map<string, PurposeSpend>(),
+    };
+    const seen = group.spent.get(row.purpose);
+    group.spent.set(
+      row.purpose,
+      purposeSpend(row.purpose, (seen?.calls ?? 0) + row.calls, (seen?.spentUsd ?? 0) + row.spent),
+    );
+    groups.set(key, group);
   }
-  const top = [...groups]
-    .map(([legId, purposes]) => ({
-      legId,
-      ...totalOf(purposes),
-      purposes: purposes.toSorted(bySpend((purpose) => purpose.purpose)),
-    }))
-    .toSorted(bySpend((row) => row.legId ?? ''))
-    .slice(0, limit);
-  const names = await flightNames(
-    database,
-    calls.dataSource,
-    top.flatMap((row) => row.legId ?? []),
-  );
-  return top.map((row) => ({
-    ...row,
-    ...(row.legId === null ? NO_FLIGHT : (names.get(row.legId) ?? REMOVED)),
-  }));
+  return groups;
 }
 
 /** The named legs of a data source, by id, in one query; a leg since removed isn't there. */

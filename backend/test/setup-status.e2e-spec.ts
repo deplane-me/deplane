@@ -12,11 +12,22 @@ vi.hoisted(() => {
   process.env.RATE_LIMIT_PER_MINUTE = '1000';
 });
 
-const SETUP = '{ setupStatus { previewOnly keySet phonesPaired liveFlights } }';
+// Whether it's a Preview Server and whether a key is set have their own
+// homes (serverInfo, flightAwareSettings); the panel asks all three at once.
+const SETUP = `{ setupStatus { phonesPaired liveFlights } serverInfo { previewOnly }
+  flightAwareSettings { keySet } }`;
 
 interface Setup {
-  setupStatus: { previewOnly: boolean; keySet: boolean; phonesPaired: number; liveFlights: number };
+  setupStatus: { phonesPaired: number; liveFlights: number };
+  serverInfo: { previewOnly: boolean };
+  flightAwareSettings: { keySet: boolean };
 }
+
+const flat = (data: Setup) => ({
+  previewOnly: data.serverInfo.previewOnly,
+  keySet: data.flightAwareSettings.keySet,
+  ...data.setupStatus,
+});
 
 describe('setupStatus (e2e)', () => {
   let t: TestApp;
@@ -32,7 +43,7 @@ describe('setupStatus (e2e)', () => {
   const status = async () => {
     const { data, errors } = await t.gql<Setup>(SETUP);
     expect(errors).toBeUndefined();
-    return data.setupStatus;
+    return flat(data);
   };
 
   it('starts with nothing set up: no key, no phones (a CLI key isn’t one), no real flights', async () => {
@@ -42,10 +53,6 @@ describe('setupStatus (e2e)', () => {
       phonesPaired: 0,
       liveFlights: 0,
     });
-    const { data } = await t.gql<{ serverInfo: { previewOnly: boolean } }>(
-      '{ serverInfo { previewOnly } }',
-    );
-    expect(data.serverInfo.previewOnly).toBe(false);
   });
 
   it('counts a phone keyed by hand (a key named `phone`) but not the Mac app’s or a script’s', async () => {
@@ -100,7 +107,7 @@ describe('setupStatus (e2e)', () => {
       phonesPaired: 1,
       liveFlights: 1,
     });
-    expect((await t.preview<Setup>(SETUP)).data.setupStatus).toEqual(await status());
+    expect(flat((await t.preview<Setup>(SETUP)).data)).toEqual(await status());
 
     // The phone unpaired, and the key forgotten.
     const devices = await t.gql<{ pairedDevices: { keyId: string; paired: boolean }[] }>(

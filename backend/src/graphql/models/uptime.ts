@@ -74,6 +74,9 @@ export class ServerUptime {
   @Field(() => [UptimeDay], { description: 'The 30 days, oldest first, today last.' })
   days: UptimeDay[];
 
-  /** Every downtime in the days, newest first: downtimes(limit) answers from it. */
-  all: UptimeDowntime[];
+  @Field(() => [UptimeDowntime], {
+    description:
+      'The latest 20 times it was down in the 30 days, newest first (downtimeCount counts them all).',
+  })
+  downtimes: UptimeDowntime[];
 }

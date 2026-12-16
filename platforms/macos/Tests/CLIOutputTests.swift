@@ -67,8 +67,8 @@ final class CLIOutputTests: XCTestCase {
             {"data":{"myFlights":{"flights":[{"id":"UAL60-KSFO-2026-11-29","number":"60","airline":{"iata":"UA","icao":"UAL"},"nextPollAt":"2026-11-29T17:05:00.000Z",
             "origin":{"iata":"SFO","icao":"KSFO"},"destination":{"iata":null,"icao":"EGLL"},"phase":"EN_ROUTE",
             "departure":{"scheduledOut":"2026-11-29T16:00:00.000Z","estimatedOut":null}}]},
-            "usage":{"month":"2026-11","spentUsd":0.42,"capUsd":5,"exhausted":false,"daySpentUsd":0.2,"dayCapUsd":2,
-            "hourSpentUsd":0.05,"hourCapUsd":0,"provider":"aeroapi","flightData":{"id":"aeroapi","name":"FlightAware","madeUp":false}},
+            "usage":{"month":"2026-11","spentUsd":0.42,"caps":{"monthlyCapUsd":5,"dailyCapUsd":2,"hourlyCapUsd":0},
+            "exhausted":false,"daySpentUsd":0.2,"hourSpentUsd":0.05,"flightData":{"id":"aeroapi","name":"FlightAware","madeUp":false}},
             "serverInfo":{"realFlightData":{"id":"aeroapi","name":"FlightAware","madeUp":false}},
             "pairedDevices":[{"keyId":"k1","name":"mac-app","createdAt":"2026-11-29T16:00:00.000Z","lastUsedAt":null,"current":true},
             {"keyId":"k0","name":"mac-app","createdAt":"2026-11-28T16:00:00.000Z","lastUsedAt":null,"current":false},
@@ -79,12 +79,13 @@ final class CLIOutputTests: XCTestCase {
         XCTAssertEqual(status.flights.map(\.name), ["UA 60"])
         XCTAssertEqual(status.flights.map(MenuText.flightTitle), ["UA 60 · SFO → EGLL"])
         XCTAssertEqual(MenuText.phase(status.flights[0].phase), "En route")
-        XCTAssertEqual(status.usage.provider, "aeroapi")
+        XCTAssertEqual(status.usage.flightData.id, "aeroapi")
         XCTAssertEqual(status.usage.providerName, "FlightAware")
         XCTAssertFalse(status.usage.madeUp)
         XCTAssertEqual(status.keyProviderName, "FlightAware")
-        XCTAssertEqual(MenuText.spent(status.usage.daySpentUsd, cap: status.usage.dayCapUsd), "$0.20 of $2.00")
-        XCTAssertEqual(MenuText.spent(status.usage.hourSpentUsd, cap: status.usage.hourCapUsd), "$0.05 (no cap)")
+        XCTAssertEqual(MenuText.spent(status.usage.daySpentUsd, cap: status.usage.caps.dailyCapUsd), "$0.20 of $2.00")
+        XCTAssertEqual(
+            MenuText.spent(status.usage.hourSpentUsd, cap: status.usage.caps.hourlyCapUsd), "$0.05 (no cap)")
         XCTAssertEqual(status.iroh.endpointId, "0123456789abcdef0123")
         XCTAssertEqual(status.phones.map(\.keyId), ["k2"])
         XCTAssertEqual(PairedPhones.displayName(status.phones[0]), "Dale’s iPhone")

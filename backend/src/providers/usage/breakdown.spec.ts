@@ -8,6 +8,9 @@ import {
 import { DAY_MS, HOUR_MS, REFUSAL_MESSAGES } from './budget.js';
 import { unitPriceOf } from './prices.js';
 
+const reasonOf = (code: string | null, message: string | null) =>
+  refusalReason(code, message).reason;
+
 describe('where the spend goes', () => {
   it('names each purpose as the app shows it, and an unknown one as itself', () => {
     expect(purposeLabel('track').label).toBe('Tracking saved flights');
@@ -21,15 +24,33 @@ describe('where the spend goes', () => {
   });
 
   it('tells a refusal’s window from the ledger’s sentence', () => {
-    expect(refusalReason('RATE_LIMITED', REFUSAL_MESSAGES.rateLimited)).toBe('RATE_LIMITED');
-    expect(refusalReason('BUDGET_EXHAUSTED', REFUSAL_MESSAGES.hour)).toBe('HOUR_CAP');
-    expect(refusalReason('BUDGET_EXHAUSTED', REFUSAL_MESSAGES.day)).toBe('DAY_CAP');
-    expect(refusalReason('BUDGET_EXHAUSTED', REFUSAL_MESSAGES.month)).toBe('MONTH_CAP');
-    expect(refusalReason('BUDGET_EXHAUSTED', REFUSAL_MESSAGES.searchShare)).toBe('SEARCH_SHARE');
+    expect(reasonOf('RATE_LIMITED', REFUSAL_MESSAGES.rateLimited)).toBe('RATE_LIMITED');
+    expect(reasonOf('BUDGET_EXHAUSTED', REFUSAL_MESSAGES.hour)).toBe('HOUR_CAP');
+    expect(reasonOf('BUDGET_EXHAUSTED', REFUSAL_MESSAGES.day)).toBe('DAY_CAP');
+    expect(reasonOf('BUDGET_EXHAUSTED', REFUSAL_MESSAGES.month)).toBe('MONTH_CAP');
+    expect(reasonOf('BUDGET_EXHAUSTED', REFUSAL_MESSAGES.searchShare)).toBe('SEARCH_SHARE');
+    // A member's own share is theirs, not the server's month.
+    expect(reasonOf('BUDGET_EXHAUSTED', REFUSAL_MESSAGES.member)).toBe('MEMBER_CAP');
     // A sentence it doesn't know is the month's: the cap that has no window.
-    expect(refusalReason('BUDGET_EXHAUSTED', null)).toBe('MONTH_CAP');
-    expect(refusalReason('PROVIDER_UNAVAILABLE', 'down')).toBe('PROVIDER_UNAVAILABLE');
-    expect(refusalReason(null, null)).toBe('ERROR');
+    expect(reasonOf('BUDGET_EXHAUSTED', null)).toBe('MONTH_CAP');
+  });
+
+  it('gives an error’s code beside ERROR, and none for a cap or the rate limit', () => {
+    expect(refusalReason('BUDGET_EXHAUSTED', REFUSAL_MESSAGES.day)).toEqual({
+      reason: 'DAY_CAP',
+      errorCode: null,
+    });
+    expect(refusalReason('RATE_LIMITED', null)).toEqual({
+      reason: 'RATE_LIMITED',
+      errorCode: null,
+    });
+    expect(refusalReason('PROVIDER_UNAVAILABLE', 'down')).toEqual({
+      reason: 'ERROR',
+      errorCode: 'PROVIDER_UNAVAILABLE',
+    });
+    // The trail's own ERROR, or no code at all, is an error with no code.
+    expect(refusalReason('ERROR', 'boom')).toEqual({ reason: 'ERROR', errorCode: null });
+    expect(refusalReason(null, null)).toEqual({ reason: 'ERROR', errorCode: null });
   });
 
   it('starts the month over at the next month’s UTC midnight, December into January', () => {

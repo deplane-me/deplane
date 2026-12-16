@@ -56,8 +56,10 @@ describe('preview mode with AeroAPI configured (e2e, against a stub)', () => {
     expect(page).toMatchObject({ flight: { phase: 'EN_ROUTE', position: null } });
     await ask('{ flight(id: "ASA330-KSEA-2026-11-26") { divertedTo { iata } } }');
     // What it cost.
-    const usage = await ask('{ usage { provider spentUsd calls recentCalls { endpoint } } }');
-    expect(usage).toMatchObject({ usage: { provider: 'fake', spentUsd: 0 } });
+    const usage = await ask(
+      '{ usage { flightData { id } spentUsd calls recentCalls { endpoint } } }',
+    );
+    expect(usage).toMatchObject({ usage: { flightData: { id: 'fake' }, spentUsd: 0 } });
     // Taking one off; the poller working through the preview's flights.
     await ask('mutation { removeFlight(id: "UAL2113-KSFO-2026-11-27") }');
     t.clock.advance(minutes(30));
@@ -77,10 +79,10 @@ describe('preview mode with AeroAPI configured (e2e, against a stub)', () => {
       .db.execute<{ source: string }>(sql`select source from airports where icao = 'KOAK'`);
     expect(oakland.rows).toEqual([{ source: 'fake' }]);
     // And live's usage hasn't moved: AeroAPI, nothing spent.
-    const live = await t.gql<{ usage: { provider: string; calls: number } }>(
-      '{ usage { provider calls } }',
+    const live = await t.gql<{ usage: { flightData: { id: string }; calls: number } }>(
+      '{ usage { flightData { id } calls } }',
     );
-    expect(live.data.usage).toEqual({ provider: 'aeroapi', calls: 0 });
+    expect(live.data.usage).toEqual({ flightData: { id: 'aeroapi' }, calls: 0 });
     // A whole session with its polls: past the default 5 seconds on a busy machine.
   }, 30_000);
 

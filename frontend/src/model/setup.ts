@@ -8,11 +8,11 @@ import type { Verdict } from './verdict.ts';
 // setupStatus. Preview flights are the `preview` data source (made up, free);
 // the words people read say "Preview" or "made up".
 
-/** The server's setupStatus. */
+/** How far the server is set up (api/setup.ts): serverInfo's, flightAwareSettings' and setupStatus's. */
 export interface SetupStatus {
   /** A Preview Server: preview flights only, real ones switched off (PREVIEW_ONLY). */
   previewOnly: boolean;
-  /** A FlightAware key is configured. */
+  /** A FlightAware key is configured (never on a Preview Server). */
   keySet: boolean;
   /** Paired phones (the CLI's, scripts' and the Mac app's keys don't count). */
   phonesPaired: number;

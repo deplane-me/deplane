@@ -27,8 +27,6 @@ type Airport {
 
   """IANA zone: America/Los_Angeles."""
   timeZone: String!
-  latitude: Float! @deprecated(reason: "Use coordinates: this is 0 where it isn’t known.")
-  longitude: Float! @deprecated(reason: "Use coordinates: this is 0 where it isn’t known.")
 
   """
   Added: where it is. Null when not known: an airport filled in from FlightAware whose data has since been cleared, which is only its codes.
@@ -333,7 +331,9 @@ type History {
 
   """The usual gate-to-gate minutes over those flights."""
   usualMinutes: Int
-  diverted: Int!
+
+  """How many of those flights were diverted."""
+  divertedCount: Int!
 }
 
 type Change {
@@ -393,24 +393,21 @@ type AuditEvent {
 
   """poll.started, provider.call, ingest, push.queued, apns.attempt …"""
   kind: String!
+
+  """
+  The flight it was about (as Query.flight takes it); null for one about no flight (a device’s own), or about a flight since removed.
+  """
   flightId: ID
-  legId: ID
   deviceId: ID
 
   """Shared by a poll’s (or request’s) events."""
   correlationId: ID!
-
-  """The OpenTelemetry trace, when tracing was on."""
-  traceId: String
 
   """The event that led to this one."""
   causeId: ID
 
   """provider_calls.id."""
   callId: ID
-
-  """flight_observations.id."""
-  observationId: ID
 
   """push_outbox.id."""
   outboxId: ID
@@ -487,7 +484,6 @@ type AuditCount {
 """A flight the timeline is about, and the zones its times are told in."""
 type AuditFlight {
   flightId: ID!
-  legId: ID!
   originTimeZone: String
   destinationTimeZone: String
 }
@@ -496,9 +492,6 @@ type AuditFlight {
 A flight’s, or a window’s, events in order, what the checks found, and counts.
 """
 type AuditTimeline {
-  dataSource: String!
-  since: DateTime
-
   """Where it ends: what the checks take as now."""
   until: DateTime!
   flights: [AuditFlight!]!
@@ -551,8 +544,7 @@ type IrohInfo {
 
 """How FlightAware answered a key, from its free GET /account/usage."""
 type KeyTestResult {
-  """The key works."""
-  ok: Boolean!
+  """ACCEPTED: the key works."""
   outcome: KeyTestOutcome!
 
   """FlightAware’s HTTP status; null when it didn’t answer."""
@@ -590,7 +582,7 @@ type Viewer {
   """
   Added: the id of the API key the request came with (pairedDevices’ keyId); null for a request with no key (OPEN_ACCESS). The user is `userId`.
   """
-  id: ID
+  keyId: ID
 
   """
   Added: the user asking: the key’s user, or the owner for a request with no key. Stable for the user’s life on this server, whichever of their devices asks.
@@ -700,11 +692,11 @@ type Person {
   """When the owner removed them."""
   removedAt: DateTime
 
-  """Devices their keys registered."""
-  devices: Int!
+  """How many devices their keys registered."""
+  deviceCount: Int!
 
   """Added: how many Live flights they have saved: a count, never which."""
-  flights: Int!
+  flightCount: Int!
 }
 
 """Added: a friend’s flight the caller follows (friendsFlights)."""
@@ -793,7 +785,7 @@ type PairedDevice {
 Added: a flight data provider: where a data source’s flights, polls and spend come from. Show `name` where the provider has to be named, rather than writing one in.
 """
 type FlightDataProvider {
-  """aeroapi, fake: as Usage.provider and Flight.source give it."""
+  """aeroapi, fake: stable, for code; show `name`."""
   id: String!
 
   """The name to show: “FlightAware”, “Made-up flights”."""
@@ -817,30 +809,6 @@ type SpendCaps {
 
   """The most any 60 minutes may cost; 0 is no cap."""
   hourlyCapUsd: Float!
-}
-
-"""The server process answering: since when, which build, who may ask."""
-type ServerProcess {
-  """When this process started answering."""
-  startedAt: DateTime!
-
-  """The build: the image tag CI baked in (IMAGE), or `unknown`."""
-  image: String!
-
-  """
-  OPEN_ACCESS=on: a request with no API key is let in, with full access (anyone who can reach the server).
-  """
-  openAccess: Boolean!
-
-  """
-  Added: what it runs as, in words: “Kubernetes · pod deplane-7c9d4b-x2k8q”, “macOS · home-mini”.
-  """
-  runningAs: String!
-
-  """
-  Added: the database, in words: “PostgreSQL 17.6 · deplane-db-rw” (never its user or password), “PGlite (PostgreSQL 17.4) in this process”.
-  """
-  database: String!
 }
 
 """One way the app can reach this server."""
@@ -877,11 +845,13 @@ type ServerInfo {
   """PLATFORM: kubernetes, docker, macos or other."""
   platform: String!
 
-  """The build, as `server { image }` reports it (IMAGE)."""
-  version: String!
+  """
+  The build: the image tag CI baked in (IMAGE), as GET /api/info’s `build`: “0.1.0” from a release, “92-abc1234” from main, `unknown` from a build by hand. For showing, never for comparing.
+  """
+  build: String!
 
   """
-  Added: the release people see, where version is the build: “0.1.0” from a release, “0.1.1-dev” from a build of main (docs/releasing.md), backend/package.json’s version from a build by hand; `unknown` if it can’t be read.
+  Added: the release people see, where build is the image: “0.1.0” from a release, “0.1.1-dev” from a build of main (docs/releasing.md), backend/package.json’s version from a build by hand; `unknown` if it can’t be read.
   """
   release: String!
 
@@ -899,6 +869,24 @@ type ServerInfo {
   Added: a Preview Server (PREVIEW_ONLY=on): preview flights only, every request answered in PREVIEW, its settings refused (PREVIEW_ONLY).
   """
   previewOnly: Boolean!
+
+  """Added: when the process answering started."""
+  startedAt: DateTime!
+
+  """
+  Added: OPEN_ACCESS=on: a request with no API key is let in, with full access (anyone who can reach the server).
+  """
+  openAccess: Boolean!
+
+  """
+  Added: what it runs as, in words: “Kubernetes · pod deplane-7c9d4b-x2k8q”, “macOS · home-mini”. Null unless the caller may manage the server (viewer.canManageServer).
+  """
+  runningAs: String
+
+  """
+  Added: the database, in words: “PostgreSQL 17.6 · deplane-db-rw” (never its user or password), “PGlite (PostgreSQL 17.4) in this process”. Null unless the caller may manage the server (viewer.canManageServer).
+  """
+  database: String
 
   """
   Added: where live flight data comes from now (FLIGHT_PROVIDER; with auto, FlightAware while there is a key, saved in Settings or AEROAPI_KEY), with the name to show for it. Made up (the fake) when the server has no real provider.
@@ -936,17 +924,9 @@ enum DataSource {
 }
 
 """
-Added: how far this server is set up, for the web UI’s setup panel and preview strip. Same in every data source.
+Added: how far this server is set up, for the web UI’s setup panel, beside serverInfo.previewOnly and flightAwareSettings.keySet. Same in every data source.
 """
 type SetupStatus {
-  """A Preview Server (PREVIEW_ONLY=on): no setup to do, and none possible."""
-  previewOnly: Boolean!
-
-  """
-  A FlightAware key is configured (Settings’ or AEROAPI_KEY); always false on a Preview Server.
-  """
-  keySet: Boolean!
-
   """
   Phones with a key that still works: paired by a pairing code, or keyed by hand with a key named `phone` (docs/development.md). Other keys made by the CLI, scripts or the Mac app don’t count.
   """
@@ -1074,9 +1054,7 @@ type ProviderCall {
 
   """Why: track (the saved flights’ share), search, refresh, …"""
   purpose: String!
-
-  """pending, ok or error."""
-  status: String!
+  status: CallStatus!
 
   """Result sets: pages of up to 15 records."""
   pages: Int!
@@ -1093,11 +1071,19 @@ type ProviderCall {
   flightName: String
 }
 
+"""
+How a provider call went: PENDING (sent, not answered yet: counted at its estimate), OK, or ERROR (failed, not billed).
+"""
+enum CallStatus {
+  PENDING
+  OK
+  ERROR
+}
+
 type Usage {
   """YYYY-MM"""
   month: String!
   spentUsd: Float!
-  capUsd: Float!
   calls: Int!
 
   """
@@ -1106,7 +1092,12 @@ type Usage {
   exhausted: Boolean!
 
   """
-  Added: where searches stop, so the rest of the cap is kept for tracking.
+  The month’s, the day’s and the hour’s caps every call is held to, as spendCaps answers them.
+  """
+  caps: SpendCaps!
+
+  """
+  Added: where searches stop, so the rest of the month’s cap is kept for tracking.
   """
   searchCapUsd: Float!
 
@@ -1116,22 +1107,9 @@ type Usage {
   hourSpentUsd: Float!
 
   """
-  Added: the most any 60 minutes may cost, every purpose alike; 0 is no cap.
-  """
-  hourCapUsd: Float!
-
-  """
   Added: spent in the last 24 hours, calls still pending at their estimate.
   """
   daySpentUsd: Float!
-
-  """
-  Added: the most any 24 hours may cost, every purpose alike; 0 is no cap.
-  """
-  dayCapUsd: Float!
-
-  """Added: the provider these calls go to: aeroapi, fake."""
-  provider: String!
 
   """
   Added: the provider these calls and this spend are for, with the name to show for it.
@@ -1170,7 +1148,7 @@ type Usage {
   byEndpoint: [UsageEndpoint!]!
 
   """
-  Added: calls and spend by flight this month, most spent first; the calls tied to no flight are one row, legId null.
+  Added: calls and spend by flight this month, most spent first; the calls tied to no flight are one row (noFlight), and the flights since removed another.
   """
   byFlight(
     """At most this many rows, 1 to 100."""
@@ -1318,12 +1296,10 @@ type TestNotificationResult {
   reason: String
 }
 
+"""
+A device as registered here. Whether the server can push at all is pushRegistration.tokens: NONE when it can’t.
+"""
 type PushStatus {
-  """
-  The backend can push: an APNs key or a push relay (pushSettings says which).
-  """
-  configured: Boolean!
-
   """Null if this deviceId isn’t registered in this data source."""
   device: Device
 }
@@ -1368,19 +1344,21 @@ type UsageEndpoint {
 }
 
 """
-Added: what one flight’s calls cost, or (legId null) every call tied to no flight: searches, reference lookups.
+Added: what one flight’s calls cost; or every call tied to no flight (searches, reference lookups: noFlight); or every flight’s since removed. A row is told by flightId, else by noFlight: at most one row each has flightId null with noFlight true, and with noFlight false.
 """
 type UsageFlight {
-  """null for the calls tied to no flight."""
-  legId: ID
-
   """
-  The flight’s id, as Query.flight takes it: DAL939-KLAX-2026-11-28. null for no flight, or one since removed.
+  The flight’s id, as Query.flight takes it: DAL939-KLAX-2026-11-28. null for the calls tied to no flight (noFlight), and for the flights since removed.
   """
   flightId: ID
 
   """
-  DL 939; “Not tied to a flight”, or “A removed flight” when its leg is gone.
+  The row of the calls tied to no flight: searches, reference lookups. False for a flight’s, and for the removed flights’.
+  """
+  noFlight: Boolean!
+
+  """
+  DL 939; “Not tied to a flight” (noFlight), or “Removed flights” for the flights since removed.
   """
   name: String!
 
@@ -1409,14 +1387,29 @@ type UsageDay {
 
 """Added: calls the budget or rate limit refused before they went out."""
 type UsageRefusal {
+  reason: RefusalReason!
+
   """
-  Why: RATE_LIMITED (the provider’s result sets a minute), HOUR_CAP, DAY_CAP, MONTH_CAP, SEARCH_SHARE (searches stopped, tracking goes on), or an error code.
+  For ERROR: the error’s code (CONTRACT.md’s codes), when it had one; null for every other reason.
   """
-  reason: String!
+  errorCode: String
   count: Int!
 
   """The latest."""
   lastAt: DateTime!
+}
+
+"""
+Why calls were refused before they went out: RATE_LIMITED (the provider’s result sets a minute), HOUR_CAP, DAY_CAP, MONTH_CAP, SEARCH_SHARE (searches stopped, tracking goes on), MEMBER_CAP (a member’s own monthly share spent), or ERROR (anything else: errorCode says what, when it can).
+"""
+enum RefusalReason {
+  RATE_LIMITED
+  HOUR_CAP
+  DAY_CAP
+  MONTH_CAP
+  SEARCH_SHARE
+  MEMBER_CAP
+  ERROR
 }
 
 """Added: a day of the server’s uptime, in the zone asked for."""
@@ -1483,11 +1476,10 @@ type ServerUptime {
   """The 30 days, oldest first, today last."""
   days: [UptimeDay!]!
 
-  """The times it was down in the 30 days, newest first."""
-  downtimes(
-    """At most this many, 1 to 100."""
-    limit: Int! = 20
-  ): [UptimeDowntime!]!
+  """
+  The latest 20 times it was down in the 30 days, newest first (downtimeCount counts them all).
+  """
+  downtimes: [UptimeDowntime!]!
 }
 
 """An instant, ISO 8601 in UTC: 2026-11-28T03:10:00Z"""
@@ -1511,23 +1503,15 @@ type Query {
   flightsByNumber(airline: String!, number: String!, on: LocalDate!): [Flight!]!
 
   """
-  Flights from one airport to another on the origin’s local date. Codes are IATA or ICAO. Always send `destination`: it will be required in a future API version. Without it (an older app’s “anywhere”) the answer is only the first 45 flights of the day from `origin`, not all of them.
+  Flights from one airport to another on the origin’s local date. Codes are IATA or ICAO.
   """
-  flightsByRoute(
-    origin: String!
-
-    """
-    Where the flights go. Optional only so older apps that leave it out still work; to be required in a future API version. Left out, the answer is capped at the first 45 flights of the day.
-    """
-    destination: String
-    on: LocalDate!
-  ): [Flight!]!
+  flightsByRoute(origin: String!, destination: String!, on: LocalDate!): [Flight!]!
 
   """This month’s provider spend against the cap."""
   usage: Usage!
 
   """
-  Whether the backend can push, and the device as registered in this data source.
+  The device as registered in this data source. Whether the backend can push is pushRegistration.tokens (NONE: it can’t).
   """
   pushStatus(deviceId: ID!): PushStatus!
 
@@ -1635,12 +1619,7 @@ type Query {
   mockScenarios: [String!]!
 
   """
-  Added: the server process: when it started, its build, open access, and what it runs on.
-  """
-  server: ServerProcess!
-
-  """
-  This server as the app keeps it in its list: its stable id, name, platform, build, data sources and routes.
+  This server as the app keeps it in its list: its stable id, name, platform, build, data sources and routes; and the process answering.
   """
   serverInfo: ServerInfo!
 
@@ -1658,7 +1637,7 @@ type Query {
   telemetry: Telemetry!
 
   """
-  Added: whether this is a Preview Server, a FlightAware key is set, how many phones are paired and how many real flights are saved.
+  Added: how many phones are paired and how many real flights are saved. Whether it’s a Preview Server is serverInfo.previewOnly; whether a FlightAware key is set, flightAwareSettings.keySet.
   """
   setupStatus: SetupStatus!
 }
@@ -1701,9 +1680,9 @@ type Mutation {
   endLiveActivity(deviceId: ID!, flightId: ID!): Boolean!
 
   """
-  Sends one alert to the device now. False with a reason in `errors` when APNs isn’t configured or the device has no token.
+  Sends one alert to the device now, and says how it went: `sent`, or APNs’ (or the relay’s) `reason`. An error when it can’t be tried: PROVIDER_UNAVAILABLE when pushes are off, NOT_FOUND for a device not registered here, FORBIDDEN for another key’s, BAD_INPUT when it has no notification token yet.
   """
-  sendTestNotification(deviceId: ID!): Boolean!
+  sendTestNotification(deviceId: ID!): TestNotificationResult!
 
   """
   Added: sends the test alert (sendTestNotification’s) to every phone pushSettings.notifiableDevices counts, the way every push goes (PUSH), and says how each went. PROVIDER_UNAVAILABLE when pushes are off; an empty list when there are no phones.
@@ -1858,8 +1837,10 @@ input ClientEventInput {
   """A Live Activity’s event: start, update, end."""
   event: String
 
-  """The content state’s observedAt (seconds) it shows."""
-  observedAt: Float
+  """
+  The content state’s observedAt it shows (whole seconds: the content state carries no more).
+  """
+  observedAt: DateTime
 
   """A token (hex); only its first 8 characters are kept."""
   token: String

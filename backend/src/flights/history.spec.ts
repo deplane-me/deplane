@@ -31,7 +31,7 @@ describe('historyOf', () => {
       arrived('2026-11-01', -4, 170),
       { localDepartureDate: '2026-11-04', phase: 'diverted', times: emptyTimes() },
     ]);
-    expect(history).toEqual({ delays: [-4, null, 12], usualMinutes: 175, diverted: 1 });
+    expect(history).toEqual({ delays: [-4, null, 12], usualMinutes: 175, divertedCount: 1 });
   });
 
   it('keeps the last 60 days', () => {

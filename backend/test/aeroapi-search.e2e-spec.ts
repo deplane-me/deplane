@@ -72,7 +72,7 @@ describe('the AeroAPI adapter’s searches (e2e, against a stub)', () => {
       spentUsd: 0.005,
       calls: 1,
       recentCalls: [
-        { endpoint: '/flights/{ident}', purpose: 'search', pages: 1, costUsd: 0.005, status: 'ok' },
+        { endpoint: '/flights/{ident}', purpose: 'search', pages: 1, costUsd: 0.005, status: 'OK' },
       ],
     });
   });
@@ -283,7 +283,7 @@ describe('the AeroAPI adapter’s searches (e2e, against a stub)', () => {
     expect(errors?.[0]?.extensions.code).toBe('RATE_LIMITED');
     expect((await usage()).data.usage).toMatchObject({
       spentUsd: 0,
-      recentCalls: [expect.objectContaining({ status: 'error', costUsd: 0 })],
+      recentCalls: [expect.objectContaining({ status: 'ERROR', costUsd: 0 })],
     });
   });
 

@@ -1,4 +1,5 @@
 import type { Tone } from '@/components/board/tone.ts';
+import type { CallStatus } from '@/gql/graphql.ts';
 
 import { price } from './text.ts';
 
@@ -9,7 +10,7 @@ import { price } from './text.ts';
 export interface CallLike {
   at: string;
   purpose: string;
-  status: string;
+  status: CallStatus;
   costUsd: number;
 }
 
@@ -51,11 +52,11 @@ function changeTone(change: ChangeLike): Tone {
 
 function callLine(call: CallLike, index: number): HistoryLine {
   const words = CALL_WORDS[call.purpose] ?? `Asked the provider (${call.purpose})`;
-  const failed = call.status === 'error';
+  const failed = call.status === 'ERROR';
   let text = words;
   if (failed) {
     text = `${words}: it failed`;
-  } else if (call.status === 'pending') {
+  } else if (call.status === 'PENDING') {
     text = `${words}…`;
   }
   return {
