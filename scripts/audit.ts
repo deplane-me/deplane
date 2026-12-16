@@ -19,9 +19,9 @@ import { z } from 'zod';
 import { formatTimeline, Timeline } from './audit-format.ts';
 
 const FIELDS = `
-  dataSource since until truncated spentUsd
-  flights { flightId legId originTimeZone destinationTimeZone }
-  events { id at kind flightId legId deviceId correlationId traceId causeId callId observationId outboxId summary detail }
+  until truncated spentUsd
+  flights { flightId originTimeZone destinationTimeZone }
+  events { id at kind flightId deviceId correlationId causeId callId outboxId summary detail }
   findings { check severity message eventIds }
   counts { name count }`;
 
@@ -106,26 +106,16 @@ async function main(): Promise<void> {
     limit: Number(values.limit),
   };
   const flight = positionals.join(' ').trim();
-  const data =
-    values.window || flight === ''
-      ? await ask(
-          WINDOW,
-          { ...common, since: instantOf(values.since ?? '12h') },
-          values['data-source'],
-        )
-      : await ask(
-          FLIGHT,
-          {
-            ...common,
-            flight,
-            on: values.on ?? null,
-            since: values.since === undefined ? null : instantOf(values.since),
-          },
-          values['data-source'],
-        );
+  const window = values.window || flight === '';
+  const dataSource = values['data-source'];
+  const since = window || values.since !== undefined ? instantOf(values.since ?? '12h') : null;
+  const data = window
+    ? await ask(WINDOW, { ...common, since }, dataSource)
+    : await ask(FLIGHT, { ...common, flight, on: values.on ?? null, since }, dataSource);
   const rules = new Map(data.checks.map((each) => [each.name, each.rule]));
+  const asked = { dataSource, since };
   process.stdout.write(
-    `${values.json ? JSON.stringify(data.timeline, null, 2) : formatTimeline(data.timeline, rules)}\n`,
+    `${values.json ? JSON.stringify(data.timeline, null, 2) : formatTimeline(data.timeline, rules, asked)}\n`,
   );
 }
 

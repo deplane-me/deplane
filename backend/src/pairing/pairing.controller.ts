@@ -38,7 +38,9 @@ const PairedSchema = z
         id: z.uuid().describe('Stable for this server’s database'),
         name: z.string(),
         platform: z.enum(['kubernetes', 'docker', 'macos', 'other']),
-        version: z.string(),
+        build: z
+          .string()
+          .describe('The build: the image tag CI baked in (IMAGE), or unknown; for showing'),
         apiVersion: z
           .int()
           .describe('The API this server speaks (docs/api-versioning.md); absent: API 0'),

@@ -2,7 +2,17 @@ import { sql } from 'drizzle-orm';
 
 import { Database } from '../src/core/database/index.js';
 import { startApp, type TestApp } from './support/app.js';
-import { ALERTS, hex, IPAD, PHONE, pushStatus, register, send, STARTS } from './support/push.js';
+import {
+  ALERTS,
+  hex,
+  IPAD,
+  PHONE,
+  pushStatus,
+  register,
+  send,
+  STARTS,
+  testNotification,
+} from './support/push.js';
 import { addFlight } from './support/queries.js';
 
 // More than one app of the team (APNS_TOPICS, docs/PUSH-CONTRACT.md): each
@@ -23,12 +33,6 @@ afterAll(async () => {
 const DEV = 'me.deplane.app.dev';
 const IPAD_ALERTS = hex('a2');
 const IPAD_STARTS = hex('b2');
-
-const testNotification = (gql: TestApp['gql']) =>
-  gql<{ sendTestNotification: boolean }>(
-    'mutation($d: ID!) { sendTestNotification(deviceId: $d) }',
-    { d: PHONE },
-  );
 
 describe('pushing to more than one app (e2e, APNS_TOPICS, APNs stub)', () => {
   let t: TestApp;
@@ -79,7 +83,9 @@ describe('pushing to more than one app (e2e, APNS_TOPICS, APNs stub)', () => {
     expect(stub.alerts(IPAD_ALERTS).map((push) => push.headers['apns-topic'])).toEqual([
       'me.deplane.app',
     ]);
-    expect(await testNotification(t.gql)).toEqual({ data: { sendTestNotification: true } });
+    expect((await testNotification(t.gql)).data.sendTestNotification).toMatchObject({
+      sent: true,
+    });
     expect(stub.alerts(ALERTS).at(-1)?.headers['apns-topic']).toBe(DEV);
   });
 
@@ -117,8 +123,9 @@ describe('pushing to more than one app (e2e, APNS_TOPICS, APNs stub)', () => {
       .get(Database)
       .db.execute(sql`update devices set topic = 'me.deplane.app.old' where id = ${PHONE}`);
     const { data, errors } = await testNotification(t.gql);
-    expect(data.sendTestNotification).toBe(false);
-    expect(errors?.[0]?.message).toContain(
+    expect(errors).toBeUndefined();
+    expect(data.sendTestNotification.sent).toBe(false);
+    expect(data.sendTestNotification.reason).toContain(
       "me.deplane.app.old isn't one of this server's apps (APNS_TOPIC, APNS_TOPICS)",
     );
     expect(stub.pushes).toEqual([]);

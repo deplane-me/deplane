@@ -71,15 +71,20 @@ describe('invites and shares', () => {
 });
 
 describe('people', () => {
-  const owner = { role: 'OWNER' as const, createdAt: '2026-11-01T00:00:00Z', devices: 2 };
+  const owner = { role: 'OWNER' as const, createdAt: '2026-11-01T00:00:00Z', deviceCount: 2 };
 
   it('say who owns it, when each joined, how many devices, or that they were removed', () => {
     expect(personDetail(owner)).toBe('Owner · 2 devices');
     expect(
-      personDetail({ ...owner, role: 'MEMBER', createdAt: '2026-11-03T12:00:00Z', devices: 1 }),
+      personDetail({ ...owner, role: 'MEMBER', createdAt: '2026-11-03T12:00:00Z', deviceCount: 1 }),
     ).toBe('Joined Nov 3 · 1 device');
     expect(
-      personDetail({ ...owner, role: 'MEMBER', removedAt: '2026-11-05T12:00:00Z', devices: 0 }),
+      personDetail({
+        ...owner,
+        role: 'MEMBER',
+        removedAt: '2026-11-05T12:00:00Z',
+        deviceCount: 0,
+      }),
     ).toBe('Removed Nov 5');
   });
 

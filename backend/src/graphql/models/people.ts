@@ -124,13 +124,13 @@ export class Person {
   @Field(() => Date, { nullable: true, description: 'When the owner removed them.' })
   removedAt: Date | null;
 
-  @Field(() => Int, { description: 'Devices their keys registered.' })
-  devices: number;
+  @Field(() => Int, { description: 'How many devices their keys registered.' })
+  deviceCount: number;
 
   @Field(() => Int, {
     description: 'Added: how many Live flights they have saved: a count, never which.',
   })
-  flights: number;
+  flightCount: number;
 }
 
 @ObjectType({ description: 'Added: a friend’s flight the caller follows (friendsFlights).' })

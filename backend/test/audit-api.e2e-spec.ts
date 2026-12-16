@@ -72,7 +72,7 @@ describe('the audit API (e2e)', () => {
     const trail = toTrail(
       (
         await t.gql<{ auditTimeline: never }>(
-          `query { auditTimeline(flight: "${UA2113}") { dataSource until truncated spentUsd flights { flightId originTimeZone } events { id at kind flightId legId deviceId correlationId causeId callId outboxId summary detail } findings { check severity message eventIds } counts { name count } } }`,
+          `query { auditTimeline(flight: "${UA2113}") { until truncated spentUsd flights { flightId originTimeZone } events { id at kind flightId deviceId correlationId causeId callId outboxId summary detail } findings { check severity message eventIds } counts { name count } } }`,
         )
       ).data.auditTimeline,
     );
@@ -91,11 +91,10 @@ describe('the audit API (e2e)', () => {
   });
 
   it('says so when it can’t make out a flight, and finds none for one it doesn’t have', async () => {
-    const bad = await t.gql('query { auditTimeline(flight: "not a flight") { dataSource } }');
+    const bad = await t.gql('query { auditTimeline(flight: "not a flight") { until } }');
     expect(bad.errors?.[0]?.extensions.code).toBe('BAD_INPUT');
     const none = await timeline(t, 'UAL9999-KSFO-2026-11-27');
     expect(none.data.auditTimeline).toMatchObject({
-      dataSource: 'preview',
       events: [],
       findings: [],
       flights: [],

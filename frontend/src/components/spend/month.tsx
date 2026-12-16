@@ -10,7 +10,13 @@ import type { SpendUsage } from './query.ts';
 /** The month so far, big, against the cap and where it's heading. */
 export function MonthSoFar({ usage, now }: { usage: SpendUsage; now: Date }) {
   // The cap's month is UTC's, as the backend counts it.
-  const headline = spendHeadline(usage.spentUsd, usage.capUsd, usage.projectedMonthUsd, now, 'UTC');
+  const headline = spendHeadline(
+    usage.spentUsd,
+    usage.caps.monthlyCapUsd,
+    usage.projectedMonthUsd,
+    now,
+    'UTC',
+  );
   return (
     <section aria-label="Month so far" className="flex flex-col gap-1.5 px-1 pt-4 pb-1.5">
       <Eyebrow>{monthName(usage.month)} so far</Eyebrow>

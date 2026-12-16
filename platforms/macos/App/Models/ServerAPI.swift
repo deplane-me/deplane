@@ -25,22 +25,26 @@ nonisolated struct IrohStatus: Decodable, Equatable, Sendable {
 nonisolated struct Usage: Decodable, Equatable, Sendable {
     let month: String
     let spentUsd: Double
-    let capUsd: Double
+    /// The month's, the day's and the hour's caps (the day's and hour's 0: no cap).
+    let caps: SpendCaps
     let exhausted: Bool
-    /// The last 24 hours' and 60 minutes' spend, and their caps (0: no cap).
+    /// The last 24 hours' and 60 minutes' spend.
     var daySpentUsd: Double = 0
-    var dayCapUsd: Double = 0
     var hourSpentUsd: Double = 0
-    var hourCapUsd: Double = 0
-    /// Where the calls go, by id: aeroapi (billed) or fake (free).
-    var provider: String = "fake"
-    /// The same provider as the server names it (`usage { flightData }`).
-    var flightData: FlightDataProvider? = nil
+    /// Where the calls go, as the server names it (`usage { flightData }`).
+    let flightData: FlightDataProvider
 
-    /// "FlightAware", "Made-up flights": the server's name for the provider, else its id.
-    var providerName: String { flightData?.name ?? provider }
+    /// "FlightAware", "Made-up flights": the server's name for the provider.
+    var providerName: String { flightData.name }
     /// Whether the flights are made up (the fake: free, and no key to refuse).
-    var madeUp: Bool { flightData?.madeUp ?? (provider == "fake") }
+    var madeUp: Bool { flightData.madeUp }
+}
+
+/// The caps every provider call is held to (GraphQL's `SpendCaps`).
+nonisolated struct SpendCaps: Decodable, Equatable, Sendable {
+    let monthlyCapUsd: Double
+    var dailyCapUsd: Double = 0
+    var hourlyCapUsd: Double = 0
 }
 
 /// A flight data provider as the server names it (GraphQL's
@@ -148,7 +152,6 @@ nonisolated struct ServerStatus: Decodable, Equatable, Sendable {
 /// How FlightAware answered a key (`testFlightAwareKey`), and what Settings
 /// shows for it.
 nonisolated struct KeyTestResult: Decodable, Equatable, Sendable {
-    let ok: Bool
     /// ACCEPTED, REFUSED or UNREACHABLE.
     let outcome: String
     let httpStatus: Int?
@@ -217,8 +220,8 @@ nonisolated struct ServerAPI: Sendable {
         destination { iata icao coordinates { latitude longitude } } phase \
         departure { scheduledOut estimatedOut actualOut timeZone } \
         arrival { scheduledIn estimatedIn actualIn timeZone } progress position { latitude longitude } } } \
-        usage { month spentUsd capUsd exhausted daySpentUsd dayCapUsd hourSpentUsd hourCapUsd provider \
-        flightData { id name madeUp } } \
+        usage { month spentUsd caps { monthlyCapUsd dailyCapUsd hourlyCapUsd } exhausted \
+        daySpentUsd hourSpentUsd flightData { id name madeUp } } \
         serverInfo { realFlightData { id name madeUp } } \
         pairedDevices { keyId name createdAt lastUsedAt current } \
         iroh { enabled endpointId connections { direct relay } } }
@@ -258,7 +261,7 @@ nonisolated struct ServerAPI: Sendable {
         struct Answer: Decodable { let testFlightAwareKey: KeyTestResult }
         let query = """
             mutation($key: String) { testFlightAwareKey(key: $key) { \
-            ok outcome httpStatus message monthCalls monthCostUsd } }
+            outcome httpStatus message monthCalls monthCostUsd } }
             """
         let variables = key.map { ["key": $0] } ?? [:]
         return try await self.query(query, variables: variables, as: Answer.self, timeout: 20).testFlightAwareKey

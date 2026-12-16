@@ -5,6 +5,7 @@ import { type FlightRecord, FlightStore } from '../flights/store.js';
 import type { GraphqlContext } from './loaders.js';
 import { Change, Flight, FlightSpend, History, Position } from './models/flight.js';
 import { ProviderCall } from './models/lists.js';
+import { callStatusOf } from './views.js';
 
 /** The most of a flight's calls `Flight.calls` gives. */
 const FLIGHT_CALLS = 100;
@@ -110,7 +111,7 @@ export class FlightRelationsResolver {
       at: row.calledAt,
       endpoint: row.endpoint,
       purpose: row.purpose,
-      status: row.status,
+      status: callStatusOf(row.status),
       pages: row.pages,
       costUsd: row.costUsd,
       flightId: flight.id,

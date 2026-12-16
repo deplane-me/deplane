@@ -10,7 +10,7 @@ vi.hoisted(() => {
   process.env.OPEN_ACCESS = 'on';
 });
 
-const VIEWER = '{ viewer { id canManageServer } }';
+const VIEWER = '{ viewer { keyId canManageServer } }';
 
 describe('viewer (e2e)', () => {
   let t: TestApp;
@@ -25,11 +25,11 @@ describe('viewer (e2e)', () => {
 
   it('is the request’s key, which may manage the server', async () => {
     const apiKey = await t.app.get(ApiKeysService).authenticate(t.key);
-    const { data, errors } = await t.gql<{ viewer: { id: string; canManageServer: boolean } }>(
+    const { data, errors } = await t.gql<{ viewer: { keyId: string; canManageServer: boolean } }>(
       VIEWER,
     );
     expect(errors).toBeUndefined();
-    expect(data.viewer).toEqual({ id: apiKey?.id, canManageServer: true });
+    expect(data.viewer).toEqual({ keyId: apiKey?.id, canManageServer: true });
   });
 
   it('tells two keys apart', async () => {
@@ -41,13 +41,13 @@ describe('viewer (e2e)', () => {
       .set('Authorization', `Bearer ${key}`)
       .send({ query: VIEWER });
     expect(response.body).toEqual({
-      data: { viewer: { id: apiKey.id, canManageServer: true } },
+      data: { viewer: { keyId: apiKey.id, canManageServer: true } },
     });
   });
 
-  it('has no id for a request with no key (open access), which may manage the server', async () => {
+  it('has no key id for a request with no key (open access), which may manage the server', async () => {
     const response = await request(t.app.getHttpServer()).post('/graphql').send({ query: VIEWER });
-    expect(response.body).toEqual({ data: { viewer: { id: null, canManageServer: true } } });
+    expect(response.body).toEqual({ data: { viewer: { keyId: null, canManageServer: true } } });
   });
 
   // Off a Preview Server, X-Deplane-Device (src/preview/sandbox.ts) means
@@ -57,9 +57,12 @@ describe('viewer (e2e)', () => {
       const response = await request(t.app.getHttpServer())
         .post('/graphql')
         .set('X-Deplane-Device', device)
-        .send({ query: '{ viewer { id canManageServer } serverInfo { previewOnly } }' });
+        .send({ query: '{ viewer { keyId canManageServer } serverInfo { previewOnly } }' });
       expect(response.body).toEqual({
-        data: { viewer: { id: null, canManageServer: true }, serverInfo: { previewOnly: false } },
+        data: {
+          viewer: { keyId: null, canManageServer: true },
+          serverInfo: { previewOnly: false },
+        },
       });
     }
   });

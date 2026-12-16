@@ -27,7 +27,7 @@ type Documents = {
     "\n  query PairingStatus($id: ID!) {\n    pairing(id: $id) {\n      id\n      expiresAt\n      redeemedAt\n      deviceName\n    }\n  }\n": typeof types.PairingStatusDocument,
     "\n  query PairedDevices {\n    pairedDevices {\n      keyId\n      name\n      createdAt\n      lastUsedAt\n      current\n      paired\n    }\n  }\n": typeof types.PairedDevicesDocument,
     "\n  mutation RevokePairedDevice($keyId: ID!) {\n    revokePairedDevice(keyId: $keyId)\n  }\n": typeof types.RevokePairedDeviceDocument,
-    "\n  query People {\n    users {\n      id\n      name\n      role\n      createdAt\n      removedAt\n      devices\n    }\n  }\n": typeof types.PeopleDocument,
+    "\n  query People {\n    users {\n      id\n      name\n      role\n      createdAt\n      removedAt\n      deviceCount\n    }\n  }\n": typeof types.PeopleDocument,
     "\n  query Invites {\n    invites {\n      id\n      kind\n      name\n      flightId\n      createdBy {\n        name\n      }\n      createdAt\n      expiresAt\n      revokedAt\n      maxUses\n      uses\n      open\n      redemptions {\n        user {\n          name\n        }\n        redeemedAt\n        newUser\n      }\n    }\n  }\n": typeof types.InvitesDocument,
     "\n  query FriendSettings {\n    friendSettings {\n      friendsCanShare\n      shareMaxUses\n      memberMonthlyCapUsd\n    }\n  }\n": typeof types.FriendSettingsDocument,
     "\n  mutation CreateInvite($name: String) {\n    createInvite(name: $name) {\n      id\n      code\n      link\n      shareUrl\n      expiresAt\n    }\n  }\n": typeof types.CreateInviteDocument,
@@ -38,18 +38,19 @@ type Documents = {
     "\n  query FlightAwareSettings {\n    flightAwareSettings {\n      keySet\n      keyHint\n      keySource\n      environmentKeySet\n    }\n    serverInfo {\n      flightData {\n        madeUp\n      }\n    }\n  }\n": typeof types.FlightAwareSettingsDocument,
     "\n  mutation SetFlightAwareKey($key: String) {\n    setFlightAwareKey(key: $key) {\n      keyHint\n    }\n  }\n": typeof types.SetFlightAwareKeyDocument,
     "\n  mutation SetSpendCaps($monthlyCapUsd: Float, $dailyCapUsd: Float, $hourlyCapUsd: Float) {\n    setSpendCaps(\n      monthlyCapUsd: $monthlyCapUsd\n      dailyCapUsd: $dailyCapUsd\n      hourlyCapUsd: $hourlyCapUsd\n    ) {\n      monthlyCapUsd\n    }\n  }\n": typeof types.SetSpendCapsDocument,
-    "\n  mutation TestFlightAwareKey($key: String) {\n    testFlightAwareKey(key: $key) {\n      ok\n      outcome\n      message\n      monthCostUsd\n    }\n  }\n": typeof types.TestFlightAwareKeyDocument,
-    "\n  query ServerDetails {\n    server {\n      image\n      runningAs\n      database\n      openAccess\n    }\n    serverInfo {\n      platform\n      release\n      uptime {\n        percent\n        recordingSince\n      }\n      updates {\n        status\n        latest {\n          version\n          url\n        }\n        releasesBehind\n        problem\n      }\n    }\n  }\n": typeof types.ServerDetailsDocument,
+    "\n  mutation TestFlightAwareKey($key: String) {\n    testFlightAwareKey(key: $key) {\n      outcome\n      message\n      monthCostUsd\n    }\n  }\n": typeof types.TestFlightAwareKeyDocument,
+    "\n  query ServerDetails {\n    serverInfo {\n      build\n      runningAs\n      database\n      openAccess\n      platform\n      release\n      uptime {\n        percent\n        recordingSince\n      }\n      updates {\n        status\n        latest {\n          version\n          url\n        }\n        releasesBehind\n        problem\n      }\n    }\n  }\n": typeof types.ServerDetailsDocument,
     "\n  query PushSettings {\n    pushSettings {\n      mode\n      topic\n      relayUrl\n      ours\n      relay {\n        reachable\n        servesTopic\n        topics\n        version\n        error\n      }\n      notifiableDevices\n    }\n  }\n": typeof types.PushSettingsDocument,
     "\n  mutation SendTestNotifications {\n    sendTestNotifications {\n      deviceId\n      name\n      sent\n      reason\n    }\n  }\n": typeof types.SendTestNotificationsDocument,
-    "\n  query SetupStatus {\n    setupStatus {\n      previewOnly\n      keySet\n      phonesPaired\n      liveFlights\n    }\n  }\n": typeof types.SetupStatusDocument,
-    "\n  query Server {\n    server {\n      startedAt\n      image\n      openAccess\n    }\n  }\n": typeof types.ServerDocument,
-    "\n  query UsageSummary {\n    usage {\n      month\n      spentUsd\n      capUsd\n      exhausted\n      provider\n      flightData {\n        id\n        name\n        madeUp\n      }\n    }\n    serverInfo {\n      realFlightData {\n        name\n      }\n    }\n  }\n": typeof types.UsageSummaryDocument,
+    "\n  query SetupStatus {\n    serverInfo {\n      previewOnly\n    }\n    setupStatus {\n      phonesPaired\n      liveFlights\n    }\n  }\n": typeof types.SetupStatusDocument,
+    "\n  query SetupKey {\n    flightAwareSettings {\n      keySet\n    }\n  }\n": typeof types.SetupKeyDocument,
+    "\n  query Server {\n    serverInfo {\n      startedAt\n      build\n      openAccess\n    }\n  }\n": typeof types.ServerDocument,
+    "\n  query UsageSummary {\n    usage {\n      month\n      spentUsd\n      caps {\n        monthlyCapUsd\n      }\n      exhausted\n      flightData {\n        id\n        name\n        madeUp\n      }\n    }\n    serverInfo {\n      realFlightData {\n        name\n      }\n    }\n  }\n": typeof types.UsageSummaryDocument,
     "\n  query TrackedFlights {\n    myFlights {\n      flights {\n        id\n        number\n        airline {\n          iata\n          icao\n        }\n        phase\n        nextPollAt\n        progress\n        origin {\n          iata\n          icao\n        }\n        destination {\n          iata\n          icao\n        }\n        departure {\n          scheduledOut\n          estimatedOut\n          timeZone\n        }\n      }\n    }\n  }\n": typeof types.TrackedFlightsDocument,
     "\n  query KeyCheck {\n    viewer {\n      userId\n    }\n  }\n": typeof types.KeyCheckDocument,
-    "\n  query SpendDetail($timeZone: String!) {\n    usage {\n      month\n      spentUsd\n      capUsd\n      calls\n      exhausted\n      provider\n      projectedMonthUsd\n      monthResetsAt\n      hourSpentUsd\n      hourCapUsd\n      hourFreesAt\n      daySpentUsd\n      dayCapUsd\n      dayFreesAt\n      byDay(days: 31, timeZone: $timeZone) {\n        date\n        calls\n        spentUsd\n        purposes {\n          purpose\n          label\n          spentUsd\n        }\n      }\n      byPurpose {\n        purpose\n        label\n        calls\n        spentUsd\n      }\n      recentCalls {\n        at\n        endpoint\n        purpose\n        status\n        costUsd\n        flightId\n        flightName\n      }\n      flightData {\n        id\n        name\n        madeUp\n      }\n    }\n    serverInfo {\n      realFlightData {\n        name\n      }\n    }\n  }\n": typeof types.SpendDetailDocument,
+    "\n  query SpendDetail($timeZone: String!) {\n    usage {\n      month\n      spentUsd\n      caps {\n        monthlyCapUsd\n        dailyCapUsd\n        hourlyCapUsd\n      }\n      calls\n      exhausted\n      projectedMonthUsd\n      monthResetsAt\n      hourSpentUsd\n      hourFreesAt\n      daySpentUsd\n      dayFreesAt\n      byDay(days: 31, timeZone: $timeZone) {\n        date\n        calls\n        spentUsd\n        purposes {\n          purpose\n          label\n          spentUsd\n        }\n      }\n      byPurpose {\n        purpose\n        label\n        calls\n        spentUsd\n      }\n      recentCalls {\n        at\n        endpoint\n        purpose\n        status\n        costUsd\n        flightId\n        flightName\n      }\n      flightData {\n        id\n        name\n        madeUp\n      }\n    }\n    serverInfo {\n      realFlightData {\n        name\n      }\n    }\n  }\n": typeof types.SpendDetailDocument,
     "\n  query Telemetry {\n    telemetry {\n      enabled\n      traces\n      logs\n      metrics\n    }\n  }\n": typeof types.TelemetryDocument,
-    "\n  query Viewer {\n    viewer {\n      id\n      userId\n      name\n      role\n      canManageServer\n    }\n  }\n": typeof types.ViewerDocument,
+    "\n  query Viewer {\n    viewer {\n      userId\n      name\n      role\n      canManageServer\n    }\n  }\n": typeof types.ViewerDocument,
 };
 const documents: Documents = {
     "\n  query AuditFeed($limit: Int!, $kinds: [String!]!) {\n    latestAuditEvents(limit: $limit, kinds: $kinds) {\n      id\n      at\n      kind\n      flightId\n      deviceId\n      summary\n      detail\n    }\n  }\n": types.AuditFeedDocument,
@@ -64,7 +65,7 @@ const documents: Documents = {
     "\n  query PairingStatus($id: ID!) {\n    pairing(id: $id) {\n      id\n      expiresAt\n      redeemedAt\n      deviceName\n    }\n  }\n": types.PairingStatusDocument,
     "\n  query PairedDevices {\n    pairedDevices {\n      keyId\n      name\n      createdAt\n      lastUsedAt\n      current\n      paired\n    }\n  }\n": types.PairedDevicesDocument,
     "\n  mutation RevokePairedDevice($keyId: ID!) {\n    revokePairedDevice(keyId: $keyId)\n  }\n": types.RevokePairedDeviceDocument,
-    "\n  query People {\n    users {\n      id\n      name\n      role\n      createdAt\n      removedAt\n      devices\n    }\n  }\n": types.PeopleDocument,
+    "\n  query People {\n    users {\n      id\n      name\n      role\n      createdAt\n      removedAt\n      deviceCount\n    }\n  }\n": types.PeopleDocument,
     "\n  query Invites {\n    invites {\n      id\n      kind\n      name\n      flightId\n      createdBy {\n        name\n      }\n      createdAt\n      expiresAt\n      revokedAt\n      maxUses\n      uses\n      open\n      redemptions {\n        user {\n          name\n        }\n        redeemedAt\n        newUser\n      }\n    }\n  }\n": types.InvitesDocument,
     "\n  query FriendSettings {\n    friendSettings {\n      friendsCanShare\n      shareMaxUses\n      memberMonthlyCapUsd\n    }\n  }\n": types.FriendSettingsDocument,
     "\n  mutation CreateInvite($name: String) {\n    createInvite(name: $name) {\n      id\n      code\n      link\n      shareUrl\n      expiresAt\n    }\n  }\n": types.CreateInviteDocument,
@@ -75,18 +76,19 @@ const documents: Documents = {
     "\n  query FlightAwareSettings {\n    flightAwareSettings {\n      keySet\n      keyHint\n      keySource\n      environmentKeySet\n    }\n    serverInfo {\n      flightData {\n        madeUp\n      }\n    }\n  }\n": types.FlightAwareSettingsDocument,
     "\n  mutation SetFlightAwareKey($key: String) {\n    setFlightAwareKey(key: $key) {\n      keyHint\n    }\n  }\n": types.SetFlightAwareKeyDocument,
     "\n  mutation SetSpendCaps($monthlyCapUsd: Float, $dailyCapUsd: Float, $hourlyCapUsd: Float) {\n    setSpendCaps(\n      monthlyCapUsd: $monthlyCapUsd\n      dailyCapUsd: $dailyCapUsd\n      hourlyCapUsd: $hourlyCapUsd\n    ) {\n      monthlyCapUsd\n    }\n  }\n": types.SetSpendCapsDocument,
-    "\n  mutation TestFlightAwareKey($key: String) {\n    testFlightAwareKey(key: $key) {\n      ok\n      outcome\n      message\n      monthCostUsd\n    }\n  }\n": types.TestFlightAwareKeyDocument,
-    "\n  query ServerDetails {\n    server {\n      image\n      runningAs\n      database\n      openAccess\n    }\n    serverInfo {\n      platform\n      release\n      uptime {\n        percent\n        recordingSince\n      }\n      updates {\n        status\n        latest {\n          version\n          url\n        }\n        releasesBehind\n        problem\n      }\n    }\n  }\n": types.ServerDetailsDocument,
+    "\n  mutation TestFlightAwareKey($key: String) {\n    testFlightAwareKey(key: $key) {\n      outcome\n      message\n      monthCostUsd\n    }\n  }\n": types.TestFlightAwareKeyDocument,
+    "\n  query ServerDetails {\n    serverInfo {\n      build\n      runningAs\n      database\n      openAccess\n      platform\n      release\n      uptime {\n        percent\n        recordingSince\n      }\n      updates {\n        status\n        latest {\n          version\n          url\n        }\n        releasesBehind\n        problem\n      }\n    }\n  }\n": types.ServerDetailsDocument,
     "\n  query PushSettings {\n    pushSettings {\n      mode\n      topic\n      relayUrl\n      ours\n      relay {\n        reachable\n        servesTopic\n        topics\n        version\n        error\n      }\n      notifiableDevices\n    }\n  }\n": types.PushSettingsDocument,
     "\n  mutation SendTestNotifications {\n    sendTestNotifications {\n      deviceId\n      name\n      sent\n      reason\n    }\n  }\n": types.SendTestNotificationsDocument,
-    "\n  query SetupStatus {\n    setupStatus {\n      previewOnly\n      keySet\n      phonesPaired\n      liveFlights\n    }\n  }\n": types.SetupStatusDocument,
-    "\n  query Server {\n    server {\n      startedAt\n      image\n      openAccess\n    }\n  }\n": types.ServerDocument,
-    "\n  query UsageSummary {\n    usage {\n      month\n      spentUsd\n      capUsd\n      exhausted\n      provider\n      flightData {\n        id\n        name\n        madeUp\n      }\n    }\n    serverInfo {\n      realFlightData {\n        name\n      }\n    }\n  }\n": types.UsageSummaryDocument,
+    "\n  query SetupStatus {\n    serverInfo {\n      previewOnly\n    }\n    setupStatus {\n      phonesPaired\n      liveFlights\n    }\n  }\n": types.SetupStatusDocument,
+    "\n  query SetupKey {\n    flightAwareSettings {\n      keySet\n    }\n  }\n": types.SetupKeyDocument,
+    "\n  query Server {\n    serverInfo {\n      startedAt\n      build\n      openAccess\n    }\n  }\n": types.ServerDocument,
+    "\n  query UsageSummary {\n    usage {\n      month\n      spentUsd\n      caps {\n        monthlyCapUsd\n      }\n      exhausted\n      flightData {\n        id\n        name\n        madeUp\n      }\n    }\n    serverInfo {\n      realFlightData {\n        name\n      }\n    }\n  }\n": types.UsageSummaryDocument,
     "\n  query TrackedFlights {\n    myFlights {\n      flights {\n        id\n        number\n        airline {\n          iata\n          icao\n        }\n        phase\n        nextPollAt\n        progress\n        origin {\n          iata\n          icao\n        }\n        destination {\n          iata\n          icao\n        }\n        departure {\n          scheduledOut\n          estimatedOut\n          timeZone\n        }\n      }\n    }\n  }\n": types.TrackedFlightsDocument,
     "\n  query KeyCheck {\n    viewer {\n      userId\n    }\n  }\n": types.KeyCheckDocument,
-    "\n  query SpendDetail($timeZone: String!) {\n    usage {\n      month\n      spentUsd\n      capUsd\n      calls\n      exhausted\n      provider\n      projectedMonthUsd\n      monthResetsAt\n      hourSpentUsd\n      hourCapUsd\n      hourFreesAt\n      daySpentUsd\n      dayCapUsd\n      dayFreesAt\n      byDay(days: 31, timeZone: $timeZone) {\n        date\n        calls\n        spentUsd\n        purposes {\n          purpose\n          label\n          spentUsd\n        }\n      }\n      byPurpose {\n        purpose\n        label\n        calls\n        spentUsd\n      }\n      recentCalls {\n        at\n        endpoint\n        purpose\n        status\n        costUsd\n        flightId\n        flightName\n      }\n      flightData {\n        id\n        name\n        madeUp\n      }\n    }\n    serverInfo {\n      realFlightData {\n        name\n      }\n    }\n  }\n": types.SpendDetailDocument,
+    "\n  query SpendDetail($timeZone: String!) {\n    usage {\n      month\n      spentUsd\n      caps {\n        monthlyCapUsd\n        dailyCapUsd\n        hourlyCapUsd\n      }\n      calls\n      exhausted\n      projectedMonthUsd\n      monthResetsAt\n      hourSpentUsd\n      hourFreesAt\n      daySpentUsd\n      dayFreesAt\n      byDay(days: 31, timeZone: $timeZone) {\n        date\n        calls\n        spentUsd\n        purposes {\n          purpose\n          label\n          spentUsd\n        }\n      }\n      byPurpose {\n        purpose\n        label\n        calls\n        spentUsd\n      }\n      recentCalls {\n        at\n        endpoint\n        purpose\n        status\n        costUsd\n        flightId\n        flightName\n      }\n      flightData {\n        id\n        name\n        madeUp\n      }\n    }\n    serverInfo {\n      realFlightData {\n        name\n      }\n    }\n  }\n": types.SpendDetailDocument,
     "\n  query Telemetry {\n    telemetry {\n      enabled\n      traces\n      logs\n      metrics\n    }\n  }\n": types.TelemetryDocument,
-    "\n  query Viewer {\n    viewer {\n      id\n      userId\n      name\n      role\n      canManageServer\n    }\n  }\n": types.ViewerDocument,
+    "\n  query Viewer {\n    viewer {\n      userId\n      name\n      role\n      canManageServer\n    }\n  }\n": types.ViewerDocument,
 };
 
 /**
@@ -140,7 +142,7 @@ export function graphql(source: "\n  mutation RevokePairedDevice($keyId: ID!) {\
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query People {\n    users {\n      id\n      name\n      role\n      createdAt\n      removedAt\n      devices\n    }\n  }\n"): typeof import('./graphql').PeopleDocument;
+export function graphql(source: "\n  query People {\n    users {\n      id\n      name\n      role\n      createdAt\n      removedAt\n      deviceCount\n    }\n  }\n"): typeof import('./graphql').PeopleDocument;
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -184,11 +186,11 @@ export function graphql(source: "\n  mutation SetSpendCaps($monthlyCapUsd: Float
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  mutation TestFlightAwareKey($key: String) {\n    testFlightAwareKey(key: $key) {\n      ok\n      outcome\n      message\n      monthCostUsd\n    }\n  }\n"): typeof import('./graphql').TestFlightAwareKeyDocument;
+export function graphql(source: "\n  mutation TestFlightAwareKey($key: String) {\n    testFlightAwareKey(key: $key) {\n      outcome\n      message\n      monthCostUsd\n    }\n  }\n"): typeof import('./graphql').TestFlightAwareKeyDocument;
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query ServerDetails {\n    server {\n      image\n      runningAs\n      database\n      openAccess\n    }\n    serverInfo {\n      platform\n      release\n      uptime {\n        percent\n        recordingSince\n      }\n      updates {\n        status\n        latest {\n          version\n          url\n        }\n        releasesBehind\n        problem\n      }\n    }\n  }\n"): typeof import('./graphql').ServerDetailsDocument;
+export function graphql(source: "\n  query ServerDetails {\n    serverInfo {\n      build\n      runningAs\n      database\n      openAccess\n      platform\n      release\n      uptime {\n        percent\n        recordingSince\n      }\n      updates {\n        status\n        latest {\n          version\n          url\n        }\n        releasesBehind\n        problem\n      }\n    }\n  }\n"): typeof import('./graphql').ServerDetailsDocument;
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -200,15 +202,19 @@ export function graphql(source: "\n  mutation SendTestNotifications {\n    sendT
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query SetupStatus {\n    setupStatus {\n      previewOnly\n      keySet\n      phonesPaired\n      liveFlights\n    }\n  }\n"): typeof import('./graphql').SetupStatusDocument;
+export function graphql(source: "\n  query SetupStatus {\n    serverInfo {\n      previewOnly\n    }\n    setupStatus {\n      phonesPaired\n      liveFlights\n    }\n  }\n"): typeof import('./graphql').SetupStatusDocument;
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query Server {\n    server {\n      startedAt\n      image\n      openAccess\n    }\n  }\n"): typeof import('./graphql').ServerDocument;
+export function graphql(source: "\n  query SetupKey {\n    flightAwareSettings {\n      keySet\n    }\n  }\n"): typeof import('./graphql').SetupKeyDocument;
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query UsageSummary {\n    usage {\n      month\n      spentUsd\n      capUsd\n      exhausted\n      provider\n      flightData {\n        id\n        name\n        madeUp\n      }\n    }\n    serverInfo {\n      realFlightData {\n        name\n      }\n    }\n  }\n"): typeof import('./graphql').UsageSummaryDocument;
+export function graphql(source: "\n  query Server {\n    serverInfo {\n      startedAt\n      build\n      openAccess\n    }\n  }\n"): typeof import('./graphql').ServerDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query UsageSummary {\n    usage {\n      month\n      spentUsd\n      caps {\n        monthlyCapUsd\n      }\n      exhausted\n      flightData {\n        id\n        name\n        madeUp\n      }\n    }\n    serverInfo {\n      realFlightData {\n        name\n      }\n    }\n  }\n"): typeof import('./graphql').UsageSummaryDocument;
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -220,7 +226,7 @@ export function graphql(source: "\n  query KeyCheck {\n    viewer {\n      userI
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query SpendDetail($timeZone: String!) {\n    usage {\n      month\n      spentUsd\n      capUsd\n      calls\n      exhausted\n      provider\n      projectedMonthUsd\n      monthResetsAt\n      hourSpentUsd\n      hourCapUsd\n      hourFreesAt\n      daySpentUsd\n      dayCapUsd\n      dayFreesAt\n      byDay(days: 31, timeZone: $timeZone) {\n        date\n        calls\n        spentUsd\n        purposes {\n          purpose\n          label\n          spentUsd\n        }\n      }\n      byPurpose {\n        purpose\n        label\n        calls\n        spentUsd\n      }\n      recentCalls {\n        at\n        endpoint\n        purpose\n        status\n        costUsd\n        flightId\n        flightName\n      }\n      flightData {\n        id\n        name\n        madeUp\n      }\n    }\n    serverInfo {\n      realFlightData {\n        name\n      }\n    }\n  }\n"): typeof import('./graphql').SpendDetailDocument;
+export function graphql(source: "\n  query SpendDetail($timeZone: String!) {\n    usage {\n      month\n      spentUsd\n      caps {\n        monthlyCapUsd\n        dailyCapUsd\n        hourlyCapUsd\n      }\n      calls\n      exhausted\n      projectedMonthUsd\n      monthResetsAt\n      hourSpentUsd\n      hourFreesAt\n      daySpentUsd\n      dayFreesAt\n      byDay(days: 31, timeZone: $timeZone) {\n        date\n        calls\n        spentUsd\n        purposes {\n          purpose\n          label\n          spentUsd\n        }\n      }\n      byPurpose {\n        purpose\n        label\n        calls\n        spentUsd\n      }\n      recentCalls {\n        at\n        endpoint\n        purpose\n        status\n        costUsd\n        flightId\n        flightName\n      }\n      flightData {\n        id\n        name\n        madeUp\n      }\n    }\n    serverInfo {\n      realFlightData {\n        name\n      }\n    }\n  }\n"): typeof import('./graphql').SpendDetailDocument;
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -228,7 +234,7 @@ export function graphql(source: "\n  query Telemetry {\n    telemetry {\n      e
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query Viewer {\n    viewer {\n      id\n      userId\n      name\n      role\n      canManageServer\n    }\n  }\n"): typeof import('./graphql').ViewerDocument;
+export function graphql(source: "\n  query Viewer {\n    viewer {\n      userId\n      name\n      role\n      canManageServer\n    }\n  }\n"): typeof import('./graphql').ViewerDocument;
 
 
 export function graphql(source: string) {

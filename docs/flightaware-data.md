@@ -191,8 +191,7 @@ received the job:
 The rows themselves stay, because flights point at them. A new flight that
 names an expired airport or airline fills it in again from AeroAPI. An
 expired airport has no coordinates, so the API gives its `coordinates` as
-null (and its deprecated `latitude` and `longitude` as 0, for the apps that
-still read them), and no distance for its flights. The web UI and the apps
+null, and no distance for its flights. The web UI and the apps
 draw no route or pin for it.
 
 ## What's kept, and why

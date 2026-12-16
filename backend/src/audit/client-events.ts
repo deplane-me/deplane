@@ -21,7 +21,7 @@ export interface ClientEvent {
   flightId?: string | null;
   notificationId?: string | null;
   event?: string | null;
-  observedAt?: number | null;
+  observedAt?: Date | null;
   token?: string | null;
   state?: string | null;
   appVersion?: string | null;
@@ -113,8 +113,8 @@ function problemOf(event: Given, now: Date): string | undefined {
   if (event.token !== null && !TOKEN.test(event.token)) {
     return 'token is hex, as the phone gives it';
   }
-  if (event.observedAt !== null && !(event.observedAt >= 0 && event.observedAt < 1e10)) {
-    return 'observedAt is whole seconds since 1970';
+  if (event.observedAt !== null && Number.isNaN(event.observedAt.getTime())) {
+    return 'observedAt is an instant';
   }
   return textProblem(event);
 }
@@ -139,7 +139,9 @@ export function checkClientEvent(sent: ClientEvent, now: Date): CheckedEvent | s
       clientId: event.id,
       notificationId: event.notificationId,
       event: event.event,
-      observedAt: event.observedAt,
+      // In whole seconds since 1970, as the content state the push carried
+      // has it (push/activity.ts), so the trail's check can match the two.
+      observedAt: event.observedAt === null ? null : Math.round(event.observedAt.getTime() / 1000),
       token: prefixOf(event.token),
       state: event.state,
       appVersion: event.appVersion,

@@ -46,15 +46,10 @@ provider token's signature and the headers but isn't Apple:
   share one rate-limit bucket (docs/server.md, "Iroh").
 - AeroAPI's alerts (webhooks) aren't in its Personal tier, so the server
   polls. With them, polling would back off to a safety net.
-- A route search with no destination (the iPhone app 1.0.0's "anywhere";
-  later builds always ask for one) returns the origin's first 45 flights of
-  the day (3 pages): the timetable is sorted by departure, so at a hub that's
-  the first hour or two. Deprecated, and to be required in a future API
-  version (docs/api.md, "Searching").
 - An airport neither seeded nor known to the provider can't be saved (its
   coordinates are required).
 - `usage` asked in the same request as a search shows that search's call as
-  `pending`, at its estimate: a query's fields resolve concurrently, and
+  `PENDING`, at its estimate: a query's fields resolve concurrently, and
   waiting for the request's other calls would need the ledger to know the
   request. Ask `usage` in its own request for settled calls.
 - The fake provider's flights repeat daily, so the fake's history is only

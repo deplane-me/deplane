@@ -78,25 +78,21 @@ describe('the AeroAPI adapter', () => {
     expect(await aero.byNumber('UAL', '60', '2028-01-01', context)).toEqual([]);
     expect(
       await aero.byRoute(
-        { originIcao: 'KSFO', destinationIcao: null, localDate: '2028-01-01', timeZone: 'UTC' },
+        { originIcao: 'KSFO', destinationIcao: 'KJFK', localDate: '2028-01-01', timeZone: 'UTC' },
         context,
       ),
     ).toEqual([]);
     expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
   });
 
-  it('asks two pages for a route and three for an airport alone: its first 45 flights', async () => {
+  it('asks two pages for a route', async () => {
     const aero = provider({});
     const route = { originIcao: 'KATL', localDate: '2026-11-27', timeZone: 'America/New_York' };
     await aero.byRoute({ ...route, destinationIcao: 'KJFK' }, context);
-    await aero.byRoute({ ...route, destinationIcao: null }, context);
     const asked = vi.mocked(fetch).mock.calls.map(([input]) => new URL(new Request(input).url));
     expect(
       asked.map((url) => [url.searchParams.get('destination'), url.searchParams.get('max_pages')]),
-    ).toEqual([
-      ['KJFK', '2'],
-      [null, '3'],
-    ]);
+    ).toEqual([['KJFK', '2']]);
   });
 
   it('falls back to the number when the provider’s id finds nothing', async () => {

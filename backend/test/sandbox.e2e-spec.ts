@@ -63,7 +63,7 @@ const ids = (mine: Mine | null | undefined) =>
 async function codes(t: TestApp, device: string, client: string, count: number) {
   const answers: string[] = [];
   for (let index = 0; index < count; index += 1) {
-    const { body } = await asDevice(t, device, '{ viewer { id } }', { client });
+    const { body } = await asDevice(t, device, '{ viewer { keyId } }', { client });
     answers.push(body.errors?.[0]?.extensions.code ?? 'ok');
   }
   return answers;

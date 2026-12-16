@@ -764,8 +764,9 @@
               "other"
             ]
           },
-          "version": {
-            "type": "string"
+          "build": {
+            "type": "string",
+            "description": "The build: the image tag CI baked in (IMAGE), or unknown; for showing"
           },
           "apiVersion": {
             "type": "integer",
@@ -827,7 +828,7 @@
           "id",
           "name",
           "platform",
-          "version",
+          "build",
           "apiVersion",
           "oldestApiVersion",
           "release",

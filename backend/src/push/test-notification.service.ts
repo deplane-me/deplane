@@ -8,7 +8,7 @@ import { ApnsService } from './apns.service.js';
 import { type DeviceRow, DevicesService } from './devices.service.js';
 import { othersDevice } from './input.js';
 
-/** One phone's test, for sendTestNotifications: sent, or APNs' (or the relay's) reason. */
+/** One phone's test: sent, or APNs' (or the relay's) reason. */
 export interface TestOutcome {
   device: DeviceRow;
   sent: boolean;
@@ -36,33 +36,33 @@ export class TestNotificationService {
     private readonly audit: DeliveryAudit,
   ) {}
 
-  /** Undefined when APNs took it; else the reason, for the answer's `errors`. */
+  /**
+   * The test alert to one device, and how it went: sent, or APNs' (or the
+   * relay's) reason. Throws when it can't be tried: pushes off
+   * (PROVIDER_UNAVAILABLE), no such device (NOT_FOUND), another key's
+   * (FORBIDDEN), or no notification token yet (BAD_INPUT).
+   */
   async send(
     dataSource: DataSource,
     deviceId: string,
     caller: string | null,
-  ): Promise<FlightsError | undefined> {
+  ): Promise<TestOutcome> {
     if (!this.apns.configured) {
-      return notConfigured();
+      throw notConfigured();
     }
     const device = await this.devices.device(dataSource, deviceId);
     if (device === null) {
-      return notFound('This device isn’t registered here: register it first.');
+      throw notFound('This device isn’t registered here: register it first.');
     }
     if (!(await this.devices.visibleTo(device, caller))) {
-      return othersDevice();
+      throw othersDevice();
     }
     const token = device.apnsToken;
     if (token === null) {
-      return badInput('This device has no notification token yet: allow notifications first.');
+      throw badInput('This device has no notification token yet: allow notifications first.');
     }
     const reason = await this.deliver(device, token);
-    return reason === null
-      ? undefined
-      : new FlightsError(
-          'PROVIDER_UNAVAILABLE',
-          `Apple’s push service didn’t take it (${reason}).`,
-        );
+    return { device, sent: reason === null, reason };
   }
 
   /**

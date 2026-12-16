@@ -95,7 +95,12 @@ export interface CardsInput {
   startedAt?: Date;
   /** This server's host: deplane.home. */
   host: string;
-  usage?: { flightData: FlightDataLike; spentUsd: number; capUsd: number; keyProvider?: string };
+  usage?: {
+    flightData: FlightDataLike;
+    spentUsd: number;
+    caps: { monthlyCapUsd: number };
+    keyProvider?: string;
+  };
   /** Today's polls (the last day of `dailyActivity`). */
   today?: ActivityDayLike;
   /** The paired phones (model/phones.ts's pairedPhones), names as phoneName says them. */
@@ -130,12 +135,13 @@ function providerCard(usage: CardsInput['usage']): OverviewCard {
     };
   }
   // The provider's name as the server gives it, then the month against the cap.
-  const month = usage.capUsd > 0 ? `of ${capMoney(usage.capUsd)} this month` : 'this month, no cap';
+  const cap = usage.caps.monthlyCapUsd;
+  const month = cap > 0 ? `of ${capMoney(cap)} this month` : 'this month, no cap';
   return {
     label: 'Flight data',
     value: money(usage.spentUsd),
     note: `${usage.flightData.name} · ${month}`,
-    tone: capTone(usage.spentUsd, usage.capUsd),
+    tone: capTone(usage.spentUsd, cap),
   };
 }
 

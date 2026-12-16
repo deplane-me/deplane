@@ -43,13 +43,10 @@ describe('pushes with no APNs key (e2e)', () => {
     );
     expect(registered.data.registerDevice.hasApnsToken).toBe(true);
     const status = await t.gql<{ pushStatus: unknown }>(
-      `query($d: ID!) { pushStatus(deviceId: $d) { configured device { environment } } }`,
+      `query($d: ID!) { pushStatus(deviceId: $d) { device { environment } } }`,
       { d: PHONE },
     );
-    expect(status.data.pushStatus).toEqual({
-      configured: false,
-      device: { environment: 'PRODUCTION' },
-    });
+    expect(status.data.pushStatus).toEqual({ device: { environment: 'PRODUCTION' } });
     const settings = await t.gql<{ pushSettings: unknown }>(
       '{ pushSettings { mode relayUrl ours relay { reachable } } }',
     );
@@ -84,12 +81,12 @@ describe('pushes with no APNs key (e2e)', () => {
     });
   });
 
-  it('answers a test notification false, saying why', async () => {
-    const { data, errors } = await t.gql<{ sendTestNotification: boolean }>(
-      `mutation($d: ID!) { sendTestNotification(deviceId: $d) }`,
+  it('refuses a test notification, saying why', async () => {
+    const { data, errors } = await t.gql<{ sendTestNotification: unknown } | null>(
+      `mutation($d: ID!) { sendTestNotification(deviceId: $d) { deviceId sent reason } }`,
       { d: PHONE },
     );
-    expect(data.sendTestNotification).toBe(false);
+    expect(data).toBeNull();
     expect(errors?.[0]).toMatchObject({
       message: 'Push notifications aren’t set up on the server (it has no APNs key or push relay).',
       extensions: { code: 'PROVIDER_UNAVAILABLE' },

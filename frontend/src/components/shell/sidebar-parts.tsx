@@ -24,9 +24,9 @@ const current = { current: true } as const;
 export function SidebarStatusLink() {
   const shown = useVerdict();
   // The build is the admin's (api/viewer.ts): useServer doesn't ask where it'd be refused.
-  const image = useServer()?.image;
+  const build = useServer()?.build;
   const where =
-    image === undefined ? globalThis.location.host : `${globalThis.location.host} · ${image}`;
+    build === undefined ? globalThis.location.host : `${globalThis.location.host} · ${build}`;
   return (
     <SidebarPreview>
       <StatusLink

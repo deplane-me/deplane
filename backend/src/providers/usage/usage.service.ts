@@ -26,14 +26,13 @@ import { flightNames } from './flight-spend.js';
 export interface Usage {
   month: string;
   spentUsd: number;
-  capUsd: number;
   calls: number;
   exhausted: boolean;
+  /** The month's, the day's and the hour's caps, as spendCaps answers them. */
+  caps: { monthlyCapUsd: number; dailyCapUsd: number; hourlyCapUsd: number };
   searchCapUsd: number;
   hourSpentUsd: number;
-  hourCapUsd: number;
   daySpentUsd: number;
-  dayCapUsd: number;
   projectedMonthUsd: number;
   monthResetsAt: Date;
   dayFreesAt: Date | null;
@@ -72,14 +71,16 @@ export class UsageService {
     return {
       month: monthOf(now),
       spentUsd,
-      capUsd: this.budget.capUsd,
       calls: row?.calls ?? 0,
       exhausted: spentUsd >= this.budget.capUsd - 1e-9,
+      caps: {
+        monthlyCapUsd: this.budget.capUsd,
+        dailyCapUsd: this.budget.dayCapUsd,
+        hourlyCapUsd: this.budget.hourCapUsd,
+      },
       searchCapUsd: this.budget.capUsd * this.budget.searchShare,
       hourSpentUsd: cents(spentWithin(lastDay, HOUR_MS, now)),
-      hourCapUsd: this.budget.hourCapUsd,
       daySpentUsd: cents(spentWithin(lastDay, DAY_MS, now)),
-      dayCapUsd: this.budget.dayCapUsd,
       projectedMonthUsd: cents(projectedMonthUsd(spentUsd, now)),
       monthResetsAt: nextMonthStart(now),
       dayFreesAt: freesAt(lastDay, DAY_MS, now) ?? null,

@@ -29,8 +29,8 @@ final class DashboardTests: XCTestCase {
         return ServerStatus(
             myFlights: .init(flights: []),
             usage: Usage(
-                month: "2026-11", spentUsd: exhausted ? 5 : 1.84, capUsd: 5, exhausted: exhausted,
-                provider: provider.id, flightData: provider),
+                month: "2026-11", spentUsd: exhausted ? 5 : 1.84, caps: SpendCaps(monthlyCapUsd: 5),
+                exhausted: exhausted, flightData: provider),
             pairedDevices: (0..<phones).map {
                 PairedDevice(
                     keyId: "k\($0)", name: "phone: Dale’s iPhone", createdAt: now, lastUsedAt: now, current: false)

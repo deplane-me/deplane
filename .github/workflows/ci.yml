@@ -345,7 +345,7 @@ jobs:
           # compose.yaml's app below runs with it on, for the smoke test.
           status=$(curl -sS -o /dev/null -w '%{http_code}' -X POST \
             -H 'Content-Type: application/json' \
-            -d '{"query":"{ server { openAccess } }"}' http://localhost:3375/graphql)
+            -d '{"query":"{ serverInfo { openAccess } }"}' http://localhost:3375/graphql)
           if [ "$status" != 401 ]; then
             echo "::error::GraphQL with no key answered $status, not 401 (OPEN_ACCESS's default is off)"
             exit 1

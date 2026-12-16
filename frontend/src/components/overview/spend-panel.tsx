@@ -25,13 +25,14 @@ export function SpendPanel({ className }: { className?: string }) {
   }
   const month = monthName(usage.month);
   const days = monthSoFar(usage.byDay);
+  const { caps } = usage;
   return (
     <Panel className={className} eyebrow={`Spend · ${month}`} detail={link}>
-      <p className="m-0 text-headline">{monthCapLine(usage.spentUsd, usage.capUsd)}</p>
+      <p className="m-0 text-headline">{monthCapLine(usage.spentUsd, caps.monthlyCapUsd)}</p>
       <DayStrip
         days={spendStrip(days)}
-        cap={usage.dayCapUsd > 0 ? usage.dayCapUsd : undefined}
-        capLabel={`DAY CAP ${capMoney(usage.dayCapUsd)}`}
+        cap={caps.dailyCapUsd > 0 ? caps.dailyCapUsd : undefined}
+        capLabel={`DAY CAP ${capMoney(caps.dailyCapUsd)}`}
         height={160}
         axis={stripAxis(days)}
         label={`Spend per day in ${monthName(days.at(-1)?.date ?? usage.month)}`}
@@ -39,7 +40,7 @@ export function SpendPanel({ className }: { className?: string }) {
       <CapGauge
         label={`${String(usage.calls)} calls this month`}
         used={usage.spentUsd}
-        cap={usage.capUsd > 0 ? usage.capUsd : undefined}
+        cap={caps.monthlyCapUsd > 0 ? caps.monthlyCapUsd : undefined}
       />
     </Panel>
   );

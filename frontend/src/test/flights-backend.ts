@@ -94,8 +94,8 @@ const PAST = {
 };
 
 const CALLS = [
-  { at: iso(-11), endpoint: '/flights/{ident}', purpose: 'track', status: 'ok', costUsd: 0.005 },
-  { at: iso(-40), endpoint: '/flights/{ident}', purpose: 'track', status: 'ok', costUsd: 0.005 },
+  { at: iso(-11), endpoint: '/flights/{ident}', purpose: 'track', status: 'OK', costUsd: 0.005 },
+  { at: iso(-40), endpoint: '/flights/{ident}', purpose: 'track', status: 'OK', costUsd: 0.005 },
 ];
 
 /** The backend, answering the Flights pages' questions too. `found` is what a search finds. */

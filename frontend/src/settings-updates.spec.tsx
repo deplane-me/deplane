@@ -22,13 +22,15 @@ function server(updates: unknown) {
     operation(asked.query) === 'ServerDetails'
       ? {
           data: {
-            server: {
-              image: '0.1.0',
+            serverInfo: {
+              build: '0.1.0',
               runningAs: 'Docker',
               database: 'PGlite',
               openAccess: true,
+              platform: 'docker',
+              release: '0.1.0',
+              updates,
             },
-            serverInfo: { platform: 'docker', release: '0.1.0', updates },
           },
         }
       : fallback(asked);

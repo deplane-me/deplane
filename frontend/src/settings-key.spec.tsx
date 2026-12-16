@@ -26,9 +26,11 @@ function server(key: Key, liveFlights = 0) {
     }),
     SetupStatus: () => ({
       data: {
-        setupStatus: { previewOnly: false, keySet: key.keySet, phonesPaired: 1, liveFlights },
+        serverInfo: { previewOnly: false },
+        setupStatus: { phonesPaired: 1, liveFlights },
       },
     }),
+    SetupKey: () => ({ data: { flightAwareSettings: { keySet: key.keySet } } }),
     // As the backend: back to the environment's key, if there is one, else none.
     SetFlightAwareKey: ({ variables }) => {
       if (variables?.['key'] === null) {
@@ -47,7 +49,6 @@ function server(key: Key, liveFlights = 0) {
     TestFlightAwareKey: () => ({
       data: {
         testFlightAwareKey: {
-          ok: true,
           outcome: 'ACCEPTED',
           message: 'FlightAware accepted the key.',
           monthCostUsd: 1.42,

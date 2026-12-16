@@ -11,7 +11,7 @@ struct SpendPanel: View {
         let now = Date.now
         let usage = model.status?.usage
         let spent = usage?.spentUsd ?? 0
-        let cap = usage?.capUsd ?? 0
+        let cap = usage?.caps.monthlyCapUsd ?? 0
         let projected = SpendMath.projected(spent: spent, now: now)
         let headline = SpendMath.headline(spent: spent, cap: cap, projected: projected, now: now)
         VStack(alignment: .leading, spacing: 0) {

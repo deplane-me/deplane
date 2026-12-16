@@ -90,7 +90,7 @@ export interface PersonLike {
   role: 'OWNER' | 'MEMBER';
   createdAt: string;
   removedAt?: string | null;
-  devices: number;
+  deviceCount: number;
 }
 
 /** A person's line: "Owner · 2 devices", "Joined Nov 3 · 1 device", "Removed Nov 5". */
@@ -98,7 +98,7 @@ export function personDetail(person: PersonLike): string {
   if (person.removedAt !== null && person.removedAt !== undefined) {
     return `Removed ${dayOf(person.removedAt)}`;
   }
-  const devices = `${String(person.devices)} device${person.devices === 1 ? '' : 's'}`;
+  const devices = `${String(person.deviceCount)} device${person.deviceCount === 1 ? '' : 's'}`;
   return person.role === 'OWNER'
     ? `Owner · ${devices}`
     : `Joined ${dayOf(person.createdAt)} · ${devices}`;

@@ -97,7 +97,6 @@ export type KeyTest = TestFlightAwareKeyMutation['testFlightAwareKey'];
 const TEST_KEY = graphql(`
   mutation TestFlightAwareKey($key: String) {
     testFlightAwareKey(key: $key) {
-      ok
       outcome
       message
       monthCostUsd
@@ -111,13 +110,11 @@ export const testFlightAwareKey = async (key: string | null): Promise<KeyTest> =
 
 const DETAILS = graphql(`
   query ServerDetails {
-    server {
-      image
+    serverInfo {
+      build
       runningAs
       database
       openAccess
-    }
-    serverInfo {
       platform
       release
       uptime {
@@ -186,8 +183,8 @@ export const serverDetails = () =>
   queryOptions({
     queryKey: queryKey('server', 'live', 'details'),
     queryFn: async ({ signal }) => {
-      const { server, serverInfo } = await request(DETAILS, { signal });
+      const { serverInfo } = await request(DETAILS, { signal });
       // "99.97% · 30 days" (model/uptime.ts), worked out as it's read.
-      return { ...server, ...serverInfo, uptimeLine: uptimeText(serverInfo.uptime, new Date()) };
+      return { ...serverInfo, uptimeLine: uptimeText(serverInfo.uptime, new Date()) };
     },
   });

@@ -214,13 +214,11 @@ export class TestNotificationResult {
   reason: string | null;
 }
 
-@ObjectType()
+@ObjectType({
+  description:
+    'A device as registered here. Whether the server can push at all is pushRegistration.tokens: NONE when it can’t.',
+})
 export class PushStatus {
-  @Field({
-    description: 'The backend can push: an APNs key or a push relay (pushSettings says which).',
-  })
-  configured: boolean;
-
   @Field(() => Device, {
     nullable: true,
     description: 'Null if this deviceId isn’t registered in this data source.',

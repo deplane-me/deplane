@@ -77,24 +77,46 @@ export const NO_FLIGHT_LABEL = 'Not tied to a flight';
 /** A flight's row whose leg has since been removed (the ledger keeps its calls). */
 export const REMOVED_FLIGHT_LABEL = 'A removed flight';
 
-const BUDGET_REASONS = new Map<string, string>([
+/** The one row of the breakdown by flight for every flight since removed. */
+export const REMOVED_FLIGHTS_LABEL = 'Removed flights';
+
+/** Why the ledger refused a call before it went out (UsageRefusal.reason). */
+export type RefusalReason =
+  | 'RATE_LIMITED'
+  | 'HOUR_CAP'
+  | 'DAY_CAP'
+  | 'MONTH_CAP'
+  | 'SEARCH_SHARE'
+  | 'MEMBER_CAP'
+  | 'ERROR';
+
+const BUDGET_REASONS = new Map<string, RefusalReason>([
   [REFUSAL_MESSAGES.hour, 'HOUR_CAP'],
   [REFUSAL_MESSAGES.day, 'DAY_CAP'],
   [REFUSAL_MESSAGES.searchShare, 'SEARCH_SHARE'],
+  [REFUSAL_MESSAGES.member, 'MEMBER_CAP'],
 ]);
 
 /**
  * Why a call was refused before it went out, from the code and sentence the
  * audit trail's provider.refused event has: RATE_LIMITED (the provider's
  * result sets a minute), HOUR_CAP, DAY_CAP, SEARCH_SHARE (the month's search
- * share spent; tracking goes on), MONTH_CAP (any other BUDGET_EXHAUSTED: the
- * cap with no window), or the error's own code for anything else.
+ * share spent; tracking goes on), MEMBER_CAP (a member's own monthly share),
+ * MONTH_CAP (any other BUDGET_EXHAUSTED: the cap with no window), or ERROR
+ * for anything else, with the error's own code when it had one (`ERROR` is
+ * what the trail says for an error with none).
  */
-export function refusalReason(code: string | null, message: string | null): string {
+export function refusalReason(
+  code: string | null,
+  message: string | null,
+): { reason: RefusalReason; errorCode: string | null } {
   if (code === 'BUDGET_EXHAUSTED') {
-    return BUDGET_REASONS.get(message ?? '') ?? 'MONTH_CAP';
+    return { reason: BUDGET_REASONS.get(message ?? '') ?? 'MONTH_CAP', errorCode: null };
   }
-  return code ?? 'ERROR';
+  if (code === 'RATE_LIMITED') {
+    return { reason: 'RATE_LIMITED', errorCode: null };
+  }
+  return { reason: 'ERROR', errorCode: code === null || code === 'ERROR' ? null : code };
 }
 
 /** When the month after the instant's begins, in UTC: the month's cap starts over. */

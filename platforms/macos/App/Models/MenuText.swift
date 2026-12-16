@@ -88,7 +88,7 @@ nonisolated enum MenuText {
 
     /// "$0.42 of $5.00", and ", cap reached" once it is.
     static func spent(_ usage: Usage) -> String {
-        let text = "\(money(usage.spentUsd)) of \(money(usage.capUsd))"
+        let text = "\(money(usage.spentUsd)) of \(money(usage.caps.monthlyCapUsd))"
         return usage.exhausted ? "\(text), cap reached" : text
     }
 

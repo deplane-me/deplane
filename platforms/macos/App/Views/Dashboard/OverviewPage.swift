@@ -184,17 +184,18 @@ struct StatusCards: View {
 
     private var spend: some View {
         let usage = model.status?.usage
+        let cap = usage?.caps.monthlyCapUsd ?? 0
         let tone: Tone =
             usage.map {
                 $0.exhausted
-                    ? .broken : $0.capUsd > 0 ? BoardText.capShare(spent: $0.spentUsd, cap: $0.capUsd).tone : .ok
+                    ? .broken : cap > 0 ? BoardText.capShare(spent: $0.spentUsd, cap: cap).tone : .ok
             } ?? .neutral
         return StatusCard(
             title: "Spend", tone: tone,
             value: usage.map { MenuText.money($0.spentUsd) } ?? "—",
-            note: usage.map { "of \(MenuText.money($0.capUsd)) this month" } ?? "not known yet"
+            note: usage.map { _ in "of \(MenuText.money(cap)) this month" } ?? "not known yet"
         ) {
-            CapGauge(spent: usage?.spentUsd ?? 0, cap: usage?.capUsd ?? 0, exhausted: usage?.exhausted ?? false)
+            CapGauge(spent: usage?.spentUsd ?? 0, cap: cap, exhausted: usage?.exhausted ?? false)
                 .padding(.bottom, 6)
         }
     }

@@ -4,6 +4,12 @@ import type { DocumentTypeDecoration } from '@graphql-typed-document-node/core';
 type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
 /** Internal type. DO NOT USE DIRECTLY. */
 export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
+/** How a provider call went: PENDING (sent, not answered yet: counted at its estimate), OK, or ERROR (failed, not billed). */
+export type CallStatus =
+  | 'ERROR'
+  | 'OK'
+  | 'PENDING';
+
 export type FlightPhase =
   | 'ARRIVED'
   | 'CANCELLED'
@@ -86,7 +92,7 @@ export type FlightCallsQueryVariables = Exact<{
 }>;
 
 
-export type FlightCallsQuery = { flight: { id: string, calls: Array<{ at: string, endpoint: string, purpose: string, status: string, costUsd: number }>, spend: { calls: number, spentUsd: number } } | null };
+export type FlightCallsQuery = { flight: { id: string, calls: Array<{ at: string, endpoint: string, purpose: string, status: CallStatus, costUsd: number }>, spend: { calls: number, spentUsd: number } } | null };
 
 export type AddFlightMutationVariables = Exact<{
   id: string | number;
@@ -143,7 +149,7 @@ export type RevokePairedDeviceMutation = { revokePairedDevice: boolean };
 export type PeopleQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type PeopleQuery = { users: Array<{ id: string, name: string, role: UserRole, createdAt: string, removedAt: string | null, devices: number }> };
+export type PeopleQuery = { users: Array<{ id: string, name: string, role: UserRole, createdAt: string, removedAt: string | null, deviceCount: number }> };
 
 export type InvitesQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -214,12 +220,12 @@ export type TestFlightAwareKeyMutationVariables = Exact<{
 }>;
 
 
-export type TestFlightAwareKeyMutation = { testFlightAwareKey: { ok: boolean, outcome: KeyTestOutcome, message: string, monthCostUsd: number | null } };
+export type TestFlightAwareKeyMutation = { testFlightAwareKey: { outcome: KeyTestOutcome, message: string, monthCostUsd: number | null } };
 
 export type ServerDetailsQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type ServerDetailsQuery = { server: { image: string, runningAs: string, database: string, openAccess: boolean }, serverInfo: { platform: string, release: string, uptime: { percent: number | null, recordingSince: string } | null, updates: { status: UpdateStatus, releasesBehind: number | null, problem: string | null, latest: { version: string, url: string } | null } } };
+export type ServerDetailsQuery = { serverInfo: { build: string, runningAs: string | null, database: string | null, openAccess: boolean, platform: string, release: string, uptime: { percent: number | null, recordingSince: string } | null, updates: { status: UpdateStatus, releasesBehind: number | null, problem: string | null, latest: { version: string, url: string } | null } } };
 
 export type PushSettingsQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -234,17 +240,22 @@ export type SendTestNotificationsMutation = { sendTestNotifications: Array<{ dev
 export type SetupStatusQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type SetupStatusQuery = { setupStatus: { previewOnly: boolean, keySet: boolean, phonesPaired: number, liveFlights: number } };
+export type SetupStatusQuery = { serverInfo: { previewOnly: boolean }, setupStatus: { phonesPaired: number, liveFlights: number } };
+
+export type SetupKeyQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type SetupKeyQuery = { flightAwareSettings: { keySet: boolean } };
 
 export type ServerQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type ServerQuery = { server: { startedAt: string, image: string, openAccess: boolean } };
+export type ServerQuery = { serverInfo: { startedAt: string, build: string, openAccess: boolean } };
 
 export type UsageSummaryQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type UsageSummaryQuery = { usage: { month: string, spentUsd: number, capUsd: number, exhausted: boolean, provider: string, flightData: { id: string, name: string, madeUp: boolean } }, serverInfo: { realFlightData: { name: string } } };
+export type UsageSummaryQuery = { usage: { month: string, spentUsd: number, exhausted: boolean, caps: { monthlyCapUsd: number }, flightData: { id: string, name: string, madeUp: boolean } }, serverInfo: { realFlightData: { name: string } } };
 
 export type TrackedFlightsQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -261,7 +272,7 @@ export type SpendDetailQueryVariables = Exact<{
 }>;
 
 
-export type SpendDetailQuery = { usage: { month: string, spentUsd: number, capUsd: number, calls: number, exhausted: boolean, provider: string, projectedMonthUsd: number, monthResetsAt: string, hourSpentUsd: number, hourCapUsd: number, hourFreesAt: string | null, daySpentUsd: number, dayCapUsd: number, dayFreesAt: string | null, byDay: Array<{ date: string, calls: number, spentUsd: number, purposes: Array<{ purpose: string, label: string, spentUsd: number }> }>, byPurpose: Array<{ purpose: string, label: string, calls: number, spentUsd: number }>, recentCalls: Array<{ at: string, endpoint: string, purpose: string, status: string, costUsd: number, flightId: string | null, flightName: string | null }>, flightData: { id: string, name: string, madeUp: boolean } }, serverInfo: { realFlightData: { name: string } } };
+export type SpendDetailQuery = { usage: { month: string, spentUsd: number, calls: number, exhausted: boolean, projectedMonthUsd: number, monthResetsAt: string, hourSpentUsd: number, hourFreesAt: string | null, daySpentUsd: number, dayFreesAt: string | null, caps: { monthlyCapUsd: number, dailyCapUsd: number, hourlyCapUsd: number }, byDay: Array<{ date: string, calls: number, spentUsd: number, purposes: Array<{ purpose: string, label: string, spentUsd: number }> }>, byPurpose: Array<{ purpose: string, label: string, calls: number, spentUsd: number }>, recentCalls: Array<{ at: string, endpoint: string, purpose: string, status: CallStatus, costUsd: number, flightId: string | null, flightName: string | null }>, flightData: { id: string, name: string, madeUp: boolean } }, serverInfo: { realFlightData: { name: string } } };
 
 export type TelemetryQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -271,7 +282,7 @@ export type TelemetryQuery = { telemetry: { enabled: boolean, traces: string | n
 export type ViewerQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type ViewerQuery = { viewer: { id: string | null, userId: string, name: string, role: UserRole, canManageServer: boolean } };
+export type ViewerQuery = { viewer: { userId: string, name: string, role: UserRole, canManageServer: boolean } };
 
 export class TypedDocumentString<TResult, TVariables>
   extends String
@@ -637,7 +648,7 @@ export const PeopleDocument = new TypedDocumentString(`
     role
     createdAt
     removedAt
-    devices
+    deviceCount
   }
 }
     `) as unknown as TypedDocumentString<PeopleQuery, PeopleQueryVariables>;
@@ -751,7 +762,6 @@ export const SetSpendCapsDocument = new TypedDocumentString(`
 export const TestFlightAwareKeyDocument = new TypedDocumentString(`
     mutation TestFlightAwareKey($key: String) {
   testFlightAwareKey(key: $key) {
-    ok
     outcome
     message
     monthCostUsd
@@ -760,13 +770,11 @@ export const TestFlightAwareKeyDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<TestFlightAwareKeyMutation, TestFlightAwareKeyMutationVariables>;
 export const ServerDetailsDocument = new TypedDocumentString(`
     query ServerDetails {
-  server {
-    image
+  serverInfo {
+    build
     runningAs
     database
     openAccess
-  }
-  serverInfo {
     platform
     release
     uptime {
@@ -815,19 +823,27 @@ export const SendTestNotificationsDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<SendTestNotificationsMutation, SendTestNotificationsMutationVariables>;
 export const SetupStatusDocument = new TypedDocumentString(`
     query SetupStatus {
-  setupStatus {
+  serverInfo {
     previewOnly
-    keySet
+  }
+  setupStatus {
     phonesPaired
     liveFlights
   }
 }
     `) as unknown as TypedDocumentString<SetupStatusQuery, SetupStatusQueryVariables>;
+export const SetupKeyDocument = new TypedDocumentString(`
+    query SetupKey {
+  flightAwareSettings {
+    keySet
+  }
+}
+    `) as unknown as TypedDocumentString<SetupKeyQuery, SetupKeyQueryVariables>;
 export const ServerDocument = new TypedDocumentString(`
     query Server {
-  server {
+  serverInfo {
     startedAt
-    image
+    build
     openAccess
   }
 }
@@ -837,9 +853,10 @@ export const UsageSummaryDocument = new TypedDocumentString(`
   usage {
     month
     spentUsd
-    capUsd
+    caps {
+      monthlyCapUsd
+    }
     exhausted
-    provider
     flightData {
       id
       name
@@ -895,17 +912,18 @@ export const SpendDetailDocument = new TypedDocumentString(`
   usage {
     month
     spentUsd
-    capUsd
+    caps {
+      monthlyCapUsd
+      dailyCapUsd
+      hourlyCapUsd
+    }
     calls
     exhausted
-    provider
     projectedMonthUsd
     monthResetsAt
     hourSpentUsd
-    hourCapUsd
     hourFreesAt
     daySpentUsd
-    dayCapUsd
     dayFreesAt
     byDay(days: 31, timeZone: $timeZone) {
       date
@@ -958,7 +976,6 @@ export const TelemetryDocument = new TypedDocumentString(`
 export const ViewerDocument = new TypedDocumentString(`
     query Viewer {
   viewer {
-    id
     userId
     name
     role

@@ -35,19 +35,25 @@ updates itself (docs/server.md, "Upgrading").
 How reliably the server has been up, the last 30 days, from its own
 heartbeat (docs/server.md, "Uptime"): `serverInfo { uptime(timeZone:
 "America/New_York") { since recordingSince percent upMinutes downMinutes
-downtimeCount days { date upMinutes downMinutes } downtimes(limit: 20) { from
-to minutes } } }`. The days are the 30 local days to today in `timeZone`
+downtimeCount days { date upMinutes downMinutes } downtimes { from to minutes
+} } }`. The days are the 30 local days to today in `timeZone`
 (an IANA zone, UTC by default; anything else is `BAD_INPUT`), oldest first, so
 an app asks in the phone's own zone and its columns and dates agree with the
 times it shows; today is so far. `percent` is up minutes over up and down
 ones, unrounded (round it down to show it, so a short outage never reads as
 100%); `null` with nothing recorded. `since` is when the server came up this
 time, `recordingSince` the first minute it has a record of: days before it are
-0 and 0, nothing recorded, not up. `downtimes` are newest first, each whole
-(an outage that began before the 30 days keeps its `from`), and
-`downtimeCount` counts them. `uptime` is `null` on a server with no database;
+0 and 0, nothing recorded, not up. `downtimes` are the latest 20, newest
+first, each whole (an outage that began before the 30 days keeps its
+`from`), and `downtimeCount` counts them all. `uptime` is `null` on a server with no database;
 a server without the field doesn't record its uptime. Owners, members and a
 Preview Server's callers can all read it, like the rest of `serverInfo`.
+
+The process answering is `serverInfo` too: `build` (the image tag, as
+`/api/info` says it), `startedAt`, `openAccess` (`OPEN_ACCESS=on`), and,
+for whoever may manage the server (`viewer.canManageServer`; null for anyone
+else), `runningAs` ("Kubernetes · pod deplane-7c9d4b-x2k8q") and `database`
+("PostgreSQL 17.6 · deplane-db-rw", never its user or password).
 
 Pushes: the app registers its device and Live Activities with
 `registerDevice` and `registerLiveActivity`, giving a server that pushes
@@ -79,17 +85,12 @@ again within 6 hours is answered from the cache (docs/server.md).
 - `flightsByNumber(airline, number, on)`: a number's legs on its local
   departure date.
 - `flightsByRoute(origin, destination, on)`: the flights from one airport to
-  another on the origin's local date. Always send `destination`. FlightAware
-  lists a day's departures 15 to a page, and a route is asked for 2 pages (30
-  flights), enough for nearly every pair of airports. `destination` is still
-  optional in the schema only because the iPhone app 1.0.0 offers
-  "anywhere" and leaves it out; it will be required in a future API version
-  (docs/api-versioning.md, "Deprecated, still answered"). Left out, the
-  answer is the origin's first 45 flights of the day (3 pages) and no more:
-  at a busy airport (Atlanta has about 1,000 departures a day) that's the
-  first hour or two, with nothing to say the rest are missing. The web UI
-  and the Mac app have no route search; the iPhone app asks for both
-  airports from the build after 1.0.0.
+  another on the origin's local date; both are required. FlightAware lists a
+  day's departures 15 to a page, and a route is asked for 2 pages (30
+  flights), enough for nearly every pair of airports. There's no search from
+  an airport to anywhere: at a busy airport (Atlanta has about 1,000
+  departures a day) any page limit would cut the day short with nothing to
+  say so. The web UI and the Mac app have no route search.
 
 ## Airport layouts and the gate on them
 
@@ -198,7 +199,7 @@ FlightAware key, `PREVIEW` always, `MOCK` while the AeroAPI mock is on).
 ```sh
 curl -s localhost:3375/graphql -H 'Content-Type: application/json' \
   -H "Authorization: Bearer $KEY" -H 'X-Flights-Mode: preview' \
-  -d '{"query":"{ myFlights { flights { id phase } past { id } } usage { provider spentUsd calls } }"}'
+  -d '{"query":"{ myFlights { flights { id phase } past { id } } usage { flightData { name } spentUsd calls } }"}'
 ```
 
 Preview is never empty: on its first request each day (midnight in San
@@ -233,7 +234,7 @@ hides what it would only be refused:
 
 ```graphql
 type Viewer {
-  id: ID # the request's API key id; null with no key (open access)
+  keyId: ID # the request's API key id; null with no key (open access)
   userId: ID! # the user asking
   name: String!
   role: UserRole! # OWNER or MEMBER
@@ -244,7 +245,7 @@ type Query {
 }
 ```
 
-- `id` is the id of the API key the request came with: the same id as
+- `keyId` is the id of the API key the request came with: the same id as
   `pairedDevices { keyId }` lists. It is null for a request with no key, let
   in by `OPEN_ACCESS` (the web UI's). Never the key itself.
 - `userId` is the user asking ("Users", below): the key's user, or the
@@ -302,8 +303,8 @@ and requests with no key (`OPEN_ACCESS`), are the owner's.
   `followSharedFlight`, `unfollowFlight`, `revokeInvite` (their own shares),
   `people`, `shareFlightWith`, `unshareFlightWith` and `setFlightForFriend`.
   Every other field (settings, spend and caps, usage, the audit trail, keys,
-  paired devices, the people and invites, the server, Iroh, the mock's
-  controls, setup status) answers a member `FORBIDDEN`, "Only this server’s
+  paired devices, the people and invites, Iroh, the mock's controls, setup
+  status) answers a member `FORBIDDEN`, "Only this server’s
   admin can do this.", before it reads its arguments
   (`backend/src/users/member-guard.ts`;
   `backend/test/member-leak.e2e-spec.ts` runs every field), and so does any
@@ -360,8 +361,8 @@ type CreatedInvite { id: ID! code: String! link: String! shareUrl: String! expir
   for the same member, not a new one; its link has no `invite` marker.
   `pairing(id)` answers a member for their own codes only.
 - **The people:** `users` (owner): everyone, the owner first, with how many
-  devices each has, and how many Live flights each has saved (`flights`: a
-  count, never which). `renameUser(id, name)` (owner) renames anyone, the
+  devices each has (`deviceCount`), and how many Live flights each has saved
+  (`flightCount`: a count, never which). `renameUser(id, name)` (owner) renames anyone, the
   owner too: what People, a friend's flight, and an invite's `by` call
   them (trimmed, at most 60 characters; `BAD_INPUT` for an empty name). `removeUser(id)` (owner) removes a member for good: they
   can't sign in again (their keys are revoked and refused at once), their
@@ -511,8 +512,8 @@ phone (`backend/src/push/input.ts`).
   key."), when the device is a working key's of another user ("Users", above:
   a key with no user is the owner's): `registerDevice`,
   `setDeviceNotify`, `removeDevice`, `registerLiveActivity` and
-  `endLiveActivity`. `sendTestNotification` answers false with the same
-  `FORBIDDEN` in `errors`, as it does its other reasons, and sends nothing.
+  `endLiveActivity`. `sendTestNotification` is refused with the same
+  `FORBIDDEN`, and sends nothing.
   The device is left as it was.
 - **Not shown**: `pushStatus(deviceId)` answers `device: null` for another
   key's device, as for one not registered here. It's never refused.
@@ -587,8 +588,7 @@ flights only (Preview's made-up ones), for anyone to try, at no cost.
   `setSpendCaps`), the audit trail (`auditTimeline`, `auditWindow`,
   `auditChecks`, `dailyActivity`, `latestAuditEvents`), devices and pairing
   (`pairedDevices`, `revokePairedDevice`, `createPairing`, `pairing`,
-  `pushSettings`, `sendTestNotifications`), the server itself (`server`,
-  `iroh`) and, with no sandbox, the mock's clock (`mockClock`,
+  `pushSettings`, `sendTestNotifications`), `iroh` and, with no sandbox, the mock's clock (`mockClock`,
   `mockScenarios`, `setMockClock`, `startMockJourney`, `resetMockWorld`:
   from a sandbox they act on it, "Mock controls in a sandbox" below); and any
   field added later until it's listed (`backend/src/preview/preview.ts`,
@@ -697,8 +697,9 @@ When `serverInfo.previewOnly` is true:
 4. Mock mode, if the app shows it, works on the sandbox (above): its clock,
    journeys and reset.
 
-`setupStatus { previewOnly keySet phonesPaired liveFlights }` says how far a
-server is set up, for the web UI's setup panel: whether a FlightAware key is
-configured (never on a Preview Server), the phones paired by a pairing code
-(keys from the CLI, scripts or the Mac app don't count) and the flights saved
-in Live.
+`setupStatus { phonesPaired liveFlights }` says how far a server is set up,
+for the web UI's setup panel, beside `serverInfo.previewOnly` and
+`flightAwareSettings.keySet` (whether a FlightAware key is configured; a
+Preview Server refuses `flightAwareSettings`, and never has one): the phones
+paired by a pairing code (keys from the CLI, scripts or the Mac app don't
+count) and the flights saved in Live.

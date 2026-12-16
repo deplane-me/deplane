@@ -18,11 +18,10 @@ const { port } = vi.hoisted(() => {
 
 const GIVEN = 'given-key-7f3a9c41';
 const TEST = `mutation($key: String) { testFlightAwareKey(key: $key) {
-  ok outcome httpStatus message monthCalls monthCostUsd } }`;
+  outcome httpStatus message monthCalls monthCostUsd } }`;
 
 interface Answer {
   testFlightAwareKey: {
-    ok: boolean;
     outcome: string;
     httpStatus: number | null;
     message: string;
@@ -76,7 +75,6 @@ describe('testFlightAwareKey (e2e, against a stub)', () => {
     const { data, errors } = await test(GIVEN);
     expect(errors).toBeUndefined();
     expect(data.testFlightAwareKey).toEqual({
-      ok: true,
       outcome: 'ACCEPTED',
       httpStatus: 200,
       message: 'FlightAware accepted the key.',
@@ -118,13 +116,13 @@ describe('testFlightAwareKey (e2e, against a stub)', () => {
     stub.on('/account/usage', { body: USAGE });
     const { data, errors } = await test(GIVEN);
     expect(errors).toBeUndefined();
-    expect(data.testFlightAwareKey?.ok).toBe(true);
+    expect(data.testFlightAwareKey?.outcome).toBe('ACCEPTED');
   });
 
   it('tests the configured key when given none', async () => {
     stub.on('/account/usage', { body: USAGE });
     const { data } = await test();
-    expect(data.testFlightAwareKey?.ok).toBe(true);
+    expect(data.testFlightAwareKey?.outcome).toBe('ACCEPTED');
     expect(stub.requests.map((each) => each.apiKey)).toEqual(['configured-key-0b5e']);
   });
 
@@ -135,7 +133,6 @@ describe('testFlightAwareKey (e2e, against a stub)', () => {
     });
     const { data } = await test(GIVEN);
     expect(data.testFlightAwareKey).toEqual({
-      ok: false,
       outcome: 'REFUSED',
       httpStatus: status,
       message: `FlightAware refused the key (${String(status)}).`,
@@ -150,7 +147,6 @@ describe('testFlightAwareKey (e2e, against a stub)', () => {
     stub.on('/account/usage', { status: 503, body: { title: 'Unavailable' } });
     const busy = await test(GIVEN);
     expect(busy.data.testFlightAwareKey).toMatchObject({
-      ok: false,
       outcome: 'UNREACHABLE',
       httpStatus: 503,
       message: 'Couldn’t reach FlightAware: it answered 503.',
@@ -161,7 +157,6 @@ describe('testFlightAwareKey (e2e, against a stub)', () => {
       t.clock.advance(5000);
       const { data } = await test(GIVEN);
       expect(data.testFlightAwareKey).toMatchObject({
-        ok: false,
         outcome: 'UNREACHABLE',
         httpStatus: null,
       });
@@ -203,7 +198,7 @@ describe('testFlightAwareKey (e2e, against a stub)', () => {
 
   it('allows one test every 5 seconds', async () => {
     stub.on('/account/usage', { body: USAGE });
-    expect((await test(GIVEN)).data.testFlightAwareKey?.ok).toBe(true);
+    expect((await test(GIVEN)).data.testFlightAwareKey?.outcome).toBe('ACCEPTED');
     t.clock.advance(4000);
     const again = await test(GIVEN);
     expect(again.errors?.[0]).toMatchObject({
@@ -211,7 +206,7 @@ describe('testFlightAwareKey (e2e, against a stub)', () => {
       extensions: { code: 'RATE_LIMITED' },
     });
     t.clock.advance(1000);
-    expect((await test(GIVEN)).data.testFlightAwareKey?.ok).toBe(true);
+    expect((await test(GIVEN)).data.testFlightAwareKey?.outcome).toBe('ACCEPTED');
     expect(stub.requests).toHaveLength(2);
   });
 

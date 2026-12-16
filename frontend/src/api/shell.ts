@@ -12,9 +12,9 @@ import type { Mode } from './mode.ts';
 
 const SERVER = graphql(`
   query Server {
-    server {
+    serverInfo {
       startedAt
-      image
+      build
       openAccess
     }
   }
@@ -24,7 +24,7 @@ const SERVER = graphql(`
 export const serverInfo = (mode: Mode) =>
   queryOptions({
     queryKey: queryKey('server', mode),
-    queryFn: async ({ signal }) => (await request(SERVER, { mode, signal })).server,
+    queryFn: async ({ signal }) => (await request(SERVER, { mode, signal })).serverInfo,
   });
 
 const USAGE = graphql(`
@@ -32,9 +32,10 @@ const USAGE = graphql(`
     usage {
       month
       spentUsd
-      capUsd
+      caps {
+        monthlyCapUsd
+      }
       exhausted
-      provider
       flightData {
         id
         name

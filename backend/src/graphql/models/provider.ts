@@ -9,7 +9,7 @@ import { Field, Float, ObjectType } from '@nestjs/graphql';
     'Added: a flight data provider: where a data source’s flights, polls and spend come from. Show `name` where the provider has to be named, rather than writing one in.',
 })
 export class FlightDataProvider {
-  @Field({ description: 'aeroapi, fake: as Usage.provider and Flight.source give it.' })
+  @Field({ description: 'aeroapi, fake: stable, for code; show `name`.' })
   id: string;
 
   @Field({ description: 'The name to show: “FlightAware”, “Made-up flights”.' })

@@ -30,7 +30,7 @@ const PEOPLE = graphql(`
       role
       createdAt
       removedAt
-      devices
+      deviceCount
     }
   }
 `);

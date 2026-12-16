@@ -47,17 +47,23 @@ const field = (value: unknown, key: string): unknown =>
 
 // The smoke job installs only Playwright, so the answer is checked by hand.
 async function setupStatus(page: Page): Promise<SetupStatus> {
-  const response = await page.request.post('/graphql', {
-    data: { query: '{ setupStatus { previewOnly keySet phonesPaired liveFlights } }' },
-  });
-  const body: unknown = await response.json();
+  const ask = async (query: string): Promise<unknown> =>
+    (await page.request.post('/graphql', { data: { query } })).json();
+  const body = await ask('{ serverInfo { previewOnly } setupStatus { phonesPaired liveFlights } }');
   const status = field(field(body, 'data'), 'setupStatus');
-  const [previewOnly, keySet, phonesPaired, liveFlights] = [
-    field(status, 'previewOnly'),
-    field(status, 'keySet'),
-    field(status, 'phonesPaired'),
-    field(status, 'liveFlights'),
-  ];
+  const previewOnly = field(field(field(body, 'data'), 'serverInfo'), 'previewOnly');
+  // A Preview Server refuses flightAwareSettings: it never has a key.
+  const keySet =
+    previewOnly === true
+      ? false
+      : field(
+          field(
+            field(await ask('{ flightAwareSettings { keySet } }'), 'data'),
+            'flightAwareSettings',
+          ),
+          'keySet',
+        );
+  const [phonesPaired, liveFlights] = [field(status, 'phonesPaired'), field(status, 'liveFlights')];
   if (
     typeof previewOnly !== 'boolean' ||
     typeof keySet !== 'boolean' ||

@@ -26,11 +26,12 @@ export class AuditEvent {
   @Field({ description: 'poll.started, provider.call, ingest, push.queued, apns.attempt …' })
   kind: string;
 
-  @Field(() => ID, { nullable: true })
+  @Field(() => ID, {
+    nullable: true,
+    description:
+      'The flight it was about (as Query.flight takes it); null for one about no flight (a device’s own), or about a flight since removed.',
+  })
   flightId: string | null;
-
-  @Field(() => ID, { nullable: true })
-  legId: string | null;
 
   @Field(() => ID, { nullable: true })
   deviceId: string | null;
@@ -38,20 +39,11 @@ export class AuditEvent {
   @Field(() => ID, { description: 'Shared by a poll’s (or request’s) events.' })
   correlationId: string;
 
-  @Field(() => String, {
-    nullable: true,
-    description: 'The OpenTelemetry trace, when tracing was on.',
-  })
-  traceId: string | null;
-
   @Field(() => ID, { nullable: true, description: 'The event that led to this one.' })
   causeId: string | null;
 
   @Field(() => ID, { nullable: true, description: 'provider_calls.id.' })
   callId: string | null;
-
-  @Field(() => ID, { nullable: true, description: 'flight_observations.id.' })
-  observationId: string | null;
 
   @Field(() => ID, { nullable: true, description: 'push_outbox.id.' })
   outboxId: string | null;
@@ -135,9 +127,6 @@ export class AuditFlight {
   @Field(() => ID)
   flightId: string;
 
-  @Field(() => ID)
-  legId: string;
-
   @Field(() => String, { nullable: true })
   originTimeZone: string | null;
 
@@ -149,12 +138,6 @@ export class AuditFlight {
   description: 'A flight’s, or a window’s, events in order, what the checks found, and counts.',
 })
 export class AuditTimeline {
-  @Field()
-  dataSource: string;
-
-  @Field(() => Date, { nullable: true })
-  since: Date | null;
-
   @Field(() => Date, { description: 'Where it ends: what the checks take as now.' })
   until: Date;
 
@@ -208,11 +191,12 @@ export class ClientEventInput {
   })
   event: string | null;
 
-  @Field(() => Float, {
+  @Field(() => Date, {
     nullable: true,
-    description: 'The content state’s observedAt (seconds) it shows.',
+    description:
+      'The content state’s observedAt it shows (whole seconds: the content state carries no more).',
   })
-  observedAt: number | null;
+  observedAt: Date | null;
 
   @Field(() => String, {
     nullable: true,

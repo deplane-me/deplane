@@ -113,21 +113,21 @@ export class SearchService {
   async byRoute(
     dataSource: DataSource,
     origin: string,
-    destination: string | null,
+    destination: string,
     on: string,
   ): Promise<FlightRecord[]> {
     checkDate(on);
     const from = await this.reference.airportFor(origin);
-    const to = destination === null ? null : await this.reference.airportFor(destination);
+    const to = await this.reference.airportFor(destination);
     const results = await this.cache.through(
       dataSource,
-      `route:${from.icao}:${to?.icao ?? '*'}:${on}`,
+      `route:${from.icao}:${to.icao}:${on}`,
       this.cache.ttl,
       () =>
         this.providers.for(dataSource).byRoute(
           {
             originIcao: from.icao,
-            destinationIcao: to?.icao ?? null,
+            destinationIcao: to.icao,
             localDate: on,
             timeZone: from.timeZone,
           },
@@ -139,7 +139,7 @@ export class SearchService {
       (record) =>
         record.localDepartureDate === on &&
         record.originIcao === from.icao &&
-        (to === null || record.destinationIcao === to.icao),
+        record.destinationIcao === to.icao,
     );
   }
 

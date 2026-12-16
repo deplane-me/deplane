@@ -1,5 +1,4 @@
-import { Args, Context, ID, Info, Mutation, Query, Resolver } from '@nestjs/graphql';
-import { type GraphQLResolveInfo, responsePathAsArray } from 'graphql';
+import { Args, Context, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
 
 import { ActivitiesService } from '../push/activities.service.js';
 import { ApnsService } from '../push/apns.service.js';
@@ -56,7 +55,8 @@ export class PushResolver {
   ) {}
 
   @Query(() => PushStatus, {
-    description: 'Whether the backend can push, and the device as registered in this data source.',
+    description:
+      'The device as registered in this data source. Whether the backend can push is pushRegistration.tokens (NONE: it can’t).',
   })
   async pushStatus(
     @Args('deviceId', { type: () => ID }) deviceId: string,
@@ -65,7 +65,7 @@ export class PushResolver {
     const row = await this.devices.device(context.dataSource, deviceId);
     // Another key's device isn't shown: it's as if it weren't registered.
     const shown = row !== null && (await this.devices.visibleTo(row, context.apiKeyId));
-    return { configured: this.apns.configured, device: shown ? asDevice(row) : null };
+    return { device: shown ? asDevice(row) : null };
   }
 
   @Query(() => PushSettings, {
@@ -186,26 +186,20 @@ export class PushResolver {
     return this.activities.end(context.dataSource, deviceId, flightId, context.apiKeyId);
   }
 
-  @Mutation(() => Boolean, {
+  @Mutation(() => TestNotificationResult, {
     description:
-      'Sends one alert to the device now. False with a reason in `errors` when APNs isn’t configured or the device has no token.',
+      'Sends one alert to the device now, and says how it went: `sent`, or APNs’ (or the relay’s) `reason`. An error when it can’t be tried: PROVIDER_UNAVAILABLE when pushes are off, NOT_FOUND for a device not registered here, FORBIDDEN for another key’s, BAD_INPUT when it has no notification token yet.',
   })
   async sendTestNotification(
     @Args('deviceId', { type: () => ID }) deviceId: string,
     @Context() context: GraphqlContext,
-    @Info() info: GraphQLResolveInfo,
-  ): Promise<boolean> {
-    const error = await this.test.send(context.dataSource, deviceId, context.apiKeyId);
-    if (error === undefined) {
-      return true;
-    }
-    // False, and the reason beside it (options.ts adds these to the answer).
-    context.softErrors.push({
-      message: error.message,
-      path: responsePathAsArray(info.path),
-      extensions: { code: error.code },
-    });
-    return false;
+  ): Promise<TestNotificationResult> {
+    const { device, sent, reason } = await this.test.send(
+      context.dataSource,
+      deviceId,
+      context.apiKeyId,
+    );
+    return { deviceId: device.id, name: device.name, sent, reason };
   }
 
   // The server's own settings at work, and the phones' names: a Preview

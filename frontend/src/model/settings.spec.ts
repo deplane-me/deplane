@@ -85,10 +85,16 @@ describe('the key', () => {
 
   it('test says what FlightAware said', () => {
     expect(
-      keyTestText({ ok: true, message: 'FlightAware accepted the key.', monthCostUsd: 1.42 }),
+      keyTestText({
+        outcome: 'ACCEPTED',
+        message: 'FlightAware accepted the key.',
+        monthCostUsd: 1.42,
+      }),
     ).toBe('The key works. FlightAware says $1.42 used this month.');
-    expect(keyTestText({ ok: true, message: 'x', monthCostUsd: null })).toBe('The key works.');
-    expect(keyTestText({ ok: false, message: 'FlightAware refused the key (401).' })).toBe(
+    expect(keyTestText({ outcome: 'ACCEPTED', message: 'x', monthCostUsd: null })).toBe(
+      'The key works.',
+    );
+    expect(keyTestText({ outcome: 'REFUSED', message: 'FlightAware refused the key (401).' })).toBe(
       'FlightAware refused the key (401).',
     );
   });

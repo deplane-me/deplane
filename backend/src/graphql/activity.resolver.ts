@@ -15,12 +15,16 @@ const MAX_KINDS = 50;
 const id = (value: number | null) => (value === null ? null : String(value));
 
 const asEvent = (row: LatestRow): AuditEvent => ({
-  ...row,
   id: String(row.id),
+  at: row.at,
+  kind: row.kind,
+  flightId: row.flightId,
+  deviceId: row.deviceId,
+  correlationId: row.correlationId,
   causeId: id(row.causeId),
   callId: id(row.callId),
-  observationId: id(row.observationId),
   outboxId: id(row.outboxId),
+  summary: row.summary,
   detail: JSON.stringify(row.detail),
 });
 

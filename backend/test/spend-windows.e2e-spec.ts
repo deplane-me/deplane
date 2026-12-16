@@ -31,11 +31,10 @@ describe('the hourly and daily caps (e2e)', () => {
       usage: {
         exhausted: boolean;
         hourSpentUsd: number;
-        hourCapUsd: number;
         daySpentUsd: number;
-        dayCapUsd: number;
+        caps: { hourlyCapUsd: number; dailyCapUsd: number };
       };
-    }>('{ usage { exhausted hourSpentUsd hourCapUsd daySpentUsd dayCapUsd } }');
+    }>('{ usage { exhausted hourSpentUsd daySpentUsd caps { hourlyCapUsd dailyCapUsd } } }');
   const nextPollAt = async (id: string) =>
     (await t.gql<{ flight: { nextPollAt: string } }>(`{ flight(id: "${id}") { nextPollAt } }`)).data
       .flight.nextPollAt;
@@ -53,9 +52,8 @@ describe('the hourly and daily caps (e2e)', () => {
     expect((await usage()).data.usage).toEqual({
       exhausted: false,
       hourSpentUsd: 0.01,
-      hourCapUsd: 0.01,
       daySpentUsd: 0.01,
-      dayCapUsd: 0.02,
+      caps: { hourlyCapUsd: 0.01, dailyCapUsd: 0.02 },
     });
 
     // An hour on, the hour has room; two more calls fill the day.

@@ -79,7 +79,6 @@ export function contextFactory(
       role: caller.role,
       dataSource,
       loaders: createLoaders(dataSource, caller.userId, reference, store),
-      softErrors: [],
     };
     return context;
   };

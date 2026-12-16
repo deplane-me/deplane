@@ -13,14 +13,14 @@ vi.hoisted(() => {
 });
 
 const SERVER_INFO =
-  '{ serverInfo { id name platform version dataSources flightData { id name madeUp } realFlightData { name } routes { kind address label } updates { status } } }';
+  '{ serverInfo { id name platform build dataSources flightData { id name madeUp } realFlightData { name } routes { kind address label } updates { status } } }';
 
 interface Answer {
   serverInfo: {
     id: string;
     name: string;
     platform: string;
-    version: string;
+    build: string;
     dataSources: string[];
     flightData: { id: string; name: string; madeUp: boolean };
     realFlightData: { name: string };
@@ -48,7 +48,7 @@ describe('serverInfo (e2e)', () => {
     expect(rest).toEqual({
       name: 'Homelab',
       platform: 'kubernetes',
-      version: 'unknown',
+      build: 'unknown',
       // The fake provider: no real flight data, so no live data source.
       dataSources: ['PREVIEW', 'MOCK'],
       flightData: { id: 'fake', name: 'Made-up flights', madeUp: true },

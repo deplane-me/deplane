@@ -5,7 +5,14 @@ import { ApiKeysService } from '../src/core/api-keys/index.js';
 import { Database } from '../src/core/database/index.js';
 import { startApp, type GqlBody, type TestApp } from './support/app.js';
 import { joined, member } from './support/members.js';
-import { IPAD, PHONE, pushStatus, register, reportActivity } from './support/push.js';
+import {
+  IPAD,
+  PHONE,
+  pushStatus,
+  register,
+  reportActivity,
+  testNotification,
+} from './support/push.js';
 import { addFlight } from './support/queries.js';
 
 // A device is the API key's that registered it (src/push/input.ts,
@@ -59,11 +66,6 @@ const endActivity = (gql: TestApp['gql']) =>
     'mutation($d: ID!, $f: ID!) { endLiveActivity(deviceId: $d, flightId: $f) }',
     { d: PHONE, f: SHUTTLE },
   );
-const testNotification = (gql: TestApp['gql']) =>
-  gql<{ sendTestNotification: boolean }>(
-    'mutation($d: ID!) { sendTestNotification(deviceId: $d) }',
-    { d: PHONE },
-  );
 
 describe('devices and their keys (e2e)', () => {
   let t: TestApp;
@@ -112,13 +114,10 @@ describe('devices and their keys (e2e)', () => {
     ]);
     expect((await endActivity(other.gql)).errors).toEqual([expect.objectContaining(OTHERS)]);
     const tested = await testNotification(other.gql);
-    expect(tested.data.sendTestNotification).toBe(false);
+    expect(tested.data).toBeNull();
     expect(tested.errors).toEqual([expect.objectContaining(OTHERS)]);
     expect(stub.pushes).toHaveLength(0);
-    expect((await pushStatus(other.gql)).data.pushStatus).toEqual({
-      configured: true,
-      device: null,
-    });
+    expect((await pushStatus(other.gql)).data.pushStatus).toEqual({ device: null });
     // Still the first key's, as it was.
     expect(await ownerOfPhone()).toBe(owner);
     expect((await pushStatus(t.gql)).data.pushStatus.device).toMatchObject({ id: PHONE });
@@ -200,7 +199,7 @@ describe('devices and their keys (e2e)', () => {
       // It can be tested, and the owner's other keys are left alone.
       const tested = await testNotification(second.gql);
       expect(tested.errors).toBeUndefined();
-      expect(tested.data.sendTestNotification).toBe(true);
+      expect(tested.data.sendTestNotification).toMatchObject({ deviceId: PHONE, sent: true });
       expect(stub.pushes).toHaveLength(1);
       expect(await works(t.key)).toBe(true);
       // In the trail: the takeover, and the old key's revoke as the phones list hears of one.

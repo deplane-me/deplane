@@ -2,7 +2,6 @@ import { Module } from '@nestjs/common';
 
 import { Clock } from '../clock.js';
 import { DatabaseModule } from '../core/database/index.js';
-import { UptimeDowntimesResolver } from '../graphql/uptime-downtimes.resolver.js';
 import { ServerUptimeResolver } from '../graphql/uptime.resolver.js';
 import { UptimeService } from './uptime.service.js';
 
@@ -13,6 +12,6 @@ import { UptimeService } from './uptime.service.js';
  */
 @Module({
   imports: [DatabaseModule],
-  providers: [UptimeService, Clock, ServerUptimeResolver, UptimeDowntimesResolver],
+  providers: [UptimeService, Clock, ServerUptimeResolver],
 })
 export class UptimeModule {}

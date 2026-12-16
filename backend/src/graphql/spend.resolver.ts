@@ -14,6 +14,7 @@ import {
   UsageFlight,
   UsagePurpose,
   UsageRefusal,
+  RefusalReason,
 } from './models/usage.js';
 
 const DEFAULT_FLIGHTS = 20;
@@ -61,7 +62,7 @@ export class SpendResolver {
 
   @ResolveField(() => [UsageFlight], {
     description:
-      'Added: calls and spend by flight this month, most spent first; the calls tied to no flight are one row, legId null.',
+      'Added: calls and spend by flight this month, most spent first; the calls tied to no flight are one row (noFlight), and the flights since removed another.',
   })
   byFlight(
     @Args('limit', {
@@ -114,7 +115,8 @@ export class SpendResolver {
     description:
       'Added: the calls the budget or the rate limit refused before they went out, this month, by reason, most first.',
   })
-  refusals(@Context() context: GraphqlContext): Promise<UsageRefusal[]> {
-    return this.spend.refusals(this.calls(context));
+  async refusals(@Context() context: GraphqlContext): Promise<UsageRefusal[]> {
+    const refusals = await this.spend.refusals(this.calls(context));
+    return refusals.map((refusal) => ({ ...refusal, reason: RefusalReason[refusal.reason] }));
   }
 }

@@ -26,7 +26,10 @@ const { port } = vi.hoisted(() => {
 });
 
 const MESSAGE = 'This is a Preview Server: real flights and settings are switched off.';
-const SETUP = '{ setupStatus { previewOnly keySet phonesPaired liveFlights } }';
+// flightAwareSettings (where keySet is) is refused here: what the server
+// flies on says whether a key is used.
+const SETUP = `{ setupStatus { phonesPaired liveFlights }
+  serverInfo { previewOnly dataSources flightData { madeUp } } }`;
 const MINE = '{ myFlights { flights { id } } }';
 
 const Mine = z.object({
@@ -34,7 +37,8 @@ const Mine = z.object({
 });
 
 interface Setup {
-  setupStatus: { previewOnly: boolean; keySet: boolean; phonesPaired: number; liveFlights: number };
+  setupStatus: { phonesPaired: number; liveFlights: number };
+  serverInfo: { previewOnly: boolean; dataSources: string[]; flightData: { madeUp: boolean } };
 }
 
 describe('a Preview Server (e2e, PREVIEW_ONLY=1)', () => {
@@ -68,8 +72,8 @@ describe('a Preview Server (e2e, PREVIEW_ONLY=1)', () => {
     for (const query of [
       'mutation { setFlightAwareKey(key: "a-key-of-sixteen-chars") { keySet } }',
       'mutation { setFlightAwareKey(key: null) { keySet } }',
-      'mutation { testFlightAwareKey { ok } }',
-      'mutation { testFlightAwareKey(key: "a-key-of-sixteen-chars") { ok } }',
+      'mutation { testFlightAwareKey { outcome } }',
+      'mutation { testFlightAwareKey(key: "a-key-of-sixteen-chars") { outcome } }',
       'mutation { setSpendCaps(monthlyCapUsd: 3) { monthlyCapUsd } }',
       'mutation { revokePairedDevice(keyId: "00000000-0000-4000-8000-000000000000") }',
       'mutation { createPairing(name: "a visitor") { code } }',
@@ -95,9 +99,9 @@ describe('a Preview Server (e2e, PREVIEW_ONLY=1)', () => {
     }
     // Nothing was changed, and nobody may manage it.
     const { data } = await t.gql<Setup & { viewer: { canManageServer: boolean } }>(
-      '{ setupStatus { previewOnly keySet phonesPaired liveFlights } viewer { canManageServer } }',
+      '{ serverInfo { dataSources flightData { madeUp } } viewer { canManageServer } }',
     );
-    expect(data.setupStatus.keySet).toBe(false);
+    expect(data.serverInfo).toEqual({ dataSources: ['PREVIEW'], flightData: { madeUp: true } });
     expect(data.viewer.canManageServer).toBe(false);
   });
 
@@ -136,11 +140,9 @@ describe('a Preview Server (e2e, PREVIEW_ONLY=1)', () => {
     await t.app.get(ServerSettings).load();
     const { data, errors } = await t.gql<Setup>(SETUP);
     expect(errors).toBeUndefined();
-    expect(data.setupStatus).toEqual({
-      previewOnly: true,
-      keySet: false,
-      phonesPaired: 0,
-      liveFlights: 0,
+    expect(data).toEqual({
+      setupStatus: { phonesPaired: 0, liveFlights: 0 },
+      serverInfo: { previewOnly: true, dataSources: ['PREVIEW'], flightData: { madeUp: true } },
     });
   });
 
@@ -197,7 +199,7 @@ describe('a Preview Server (e2e, PREVIEW_ONLY=1)', () => {
       .expect(200);
     const phoneKey = z.object({ apiKey: z.string() }).parse(redeemed.body).apiKey;
     const status = await t.gql<Setup>(SETUP);
-    expect(status.data.setupStatus).toMatchObject({ phonesPaired: 1, keySet: false });
+    expect(status.data.setupStatus).toMatchObject({ phonesPaired: 1 });
     const added = await request(t.app.getHttpServer())
       .post('/graphql')
       .set('Authorization', `Bearer ${phoneKey}`)

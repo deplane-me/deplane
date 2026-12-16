@@ -24,7 +24,7 @@ export class Viewer {
     description:
       'Added: the id of the API key the request came with (pairedDevices’ keyId); null for a request with no key (OPEN_ACCESS). The user is `userId`.',
   })
-  id: string | null;
+  keyId: string | null;
 
   @Field(() => ID, {
     description:

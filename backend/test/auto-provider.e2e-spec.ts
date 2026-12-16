@@ -6,7 +6,7 @@ import { startApp, type TestApp } from './support/app.js';
 // no AEROAPI_KEY), as the README's quickstart has it: made-up flights until
 // a key is saved in Settings, then FlightAware (here the stub, never
 // FlightAware itself) at once, with no restart; and made up again once the
-// key is removed. serverInfo, setupStatus, usage, searches and polls all
+// key is removed. serverInfo, flightAwareSettings, usage, searches and polls all
 // follow the key.
 const { port } = vi.hoisted(() => {
   const chosen = 20_000 + ((process.pid + 17) % 20_000);
@@ -20,14 +20,12 @@ const { port } = vi.hoisted(() => {
 const KEY = 'saved-in-settings-0a1b2c3d';
 const STATE = `{
   serverInfo { dataSources flightData { id madeUp } }
-  setupStatus { keySet }
   flightAwareSettings { keySet keySource }
   usage { flightData { id } }
 }`;
 
 interface State {
   serverInfo: { dataSources: string[]; flightData: { id: string; madeUp: boolean } };
-  setupStatus: { keySet: boolean };
   flightAwareSettings: { keySet: boolean; keySource: string | null };
   usage: { flightData: { id: string } };
 }
@@ -65,7 +63,6 @@ describe('FLIGHT_PROVIDER=auto: live follows the key saved in Settings (e2e, aga
   it('starts with no key on made-up flights, and asks FlightAware nothing', async () => {
     expect(await state()).toEqual({
       serverInfo: { dataSources: ['PREVIEW', 'MOCK'], flightData: { id: 'fake', madeUp: true } },
-      setupStatus: { keySet: false },
       flightAwareSettings: { keySet: false, keySource: null },
       usage: { flightData: { id: 'fake' } },
     });
@@ -80,7 +77,6 @@ describe('FLIGHT_PROVIDER=auto: live follows the key saved in Settings (e2e, aga
         dataSources: ['LIVE', 'PREVIEW', 'MOCK'],
         flightData: { id: 'aeroapi', madeUp: false },
       },
-      setupStatus: { keySet: true },
       flightAwareSettings: { keySet: true, keySource: 'SAVED' },
       usage: { flightData: { id: 'aeroapi' } },
     });
@@ -90,11 +86,11 @@ describe('FLIGHT_PROVIDER=auto: live follows the key saved in Settings (e2e, aga
     expect(stub.requests.map((each) => [each.path, each.apiKey])).toEqual([
       ['/flights/UAL60', KEY],
     ]);
-    const calls = await t.gql<{ usage: { provider: string; recentCalls: { endpoint: string }[] } }>(
-      '{ usage { provider recentCalls { endpoint } } }',
-    );
+    const calls = await t.gql<{
+      usage: { flightData: { id: string }; recentCalls: { endpoint: string }[] };
+    }>('{ usage { flightData { id } recentCalls { endpoint } } }');
     expect(calls.data.usage).toEqual({
-      provider: 'aeroapi',
+      flightData: { id: 'aeroapi' },
       recentCalls: [{ endpoint: '/flights/{ident}' }],
     });
 
@@ -110,7 +106,6 @@ describe('FLIGHT_PROVIDER=auto: live follows the key saved in Settings (e2e, aga
     await setKey(null);
     expect(await state()).toEqual({
       serverInfo: { dataSources: ['PREVIEW', 'MOCK'], flightData: { id: 'fake', madeUp: true } },
-      setupStatus: { keySet: false },
       flightAwareSettings: { keySet: false, keySource: null },
       usage: { flightData: { id: 'fake' } },
     });

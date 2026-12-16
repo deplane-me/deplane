@@ -20,14 +20,28 @@ export const IPAD = '1a2b3c4d-5e6f-4a1b-8c2d-3e4f5a6b7c8d';
 const REGISTER = `mutation($input: RegisterDeviceInput!) {
   registerDevice(input: $input) { id name environment notifications liveActivities hasApnsToken hasStartToken updatedAt }
 }`;
-const STATUS = `query($id: ID!) { pushStatus(deviceId: $id) { configured device { id hasApnsToken hasStartToken } } }`;
+const STATUS = `query($id: ID!) { pushStatus(deviceId: $id) { device { id hasApnsToken hasStartToken } } }`;
 
 interface StatusBody {
   pushStatus: {
-    configured: boolean;
     device: { id: string; hasApnsToken: boolean; hasStartToken: boolean } | null;
   };
 }
+
+/** sendTestNotification's answer: sent, or APNs' (or the relay's) reason. */
+export interface TestNotification {
+  deviceId: string;
+  name: string | null;
+  sent: boolean;
+  reason: string | null;
+}
+
+/** sendTestNotification to PHONE (or `id`), with every field of its answer. */
+export const testNotification = (gql: TestApp['gql'], id = PHONE) =>
+  gql<{ sendTestNotification: TestNotification }>(
+    'mutation($d: ID!) { sendTestNotification(deviceId: $d) { deviceId name sent reason } }',
+    { d: id },
+  );
 
 /** registerDevice for PHONE with notifications on and a token, Live Activities off, unless `input` says otherwise. */
 export const register = (gql: TestApp['gql'], input: Record<string, unknown> = {}) =>

@@ -16,10 +16,7 @@ registerEnumType(KeyTestOutcome, {
 
 @ObjectType({ description: 'How FlightAware answered a key, from its free GET /account/usage.' })
 export class KeyTestResult {
-  @Field({ description: 'The key works.' })
-  ok: boolean;
-
-  @Field(() => KeyTestOutcome)
+  @Field(() => KeyTestOutcome, { description: 'ACCEPTED: the key works.' })
   outcome: KeyTestOutcome;
 
   @Field(() => Int, {

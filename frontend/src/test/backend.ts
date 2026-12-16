@@ -87,12 +87,10 @@ export function backend() {
       self.asked.push(asked);
       const answers: Record<string, () => unknown> = {
         Server: () => ({
-          server: {
-            startedAt: new Date(NOW - (3 * 86_400 + 4 * 3600) * 1000).toISOString(),
-            image: '42-abc1234',
-            openAccess: self.keys === null,
-          },
           serverInfo: {
+            startedAt: new Date(NOW - (3 * 86_400 + 4 * 3600) * 1000).toISOString(),
+            build: '42-abc1234',
+            openAccess: self.keys === null,
             platform: 'docker',
             release: '0.1.0',
             updates: { status: 'UP_TO_DATE', latest: null, problem: null },
@@ -100,7 +98,6 @@ export function backend() {
         }),
         Viewer: () => ({
           viewer: {
-            id: null,
             userId: self.role === 'OWNER' ? 'u-owner' : 'u-sam',
             name: self.role === 'OWNER' ? 'Owner' : 'Sam',
             role: self.role,
@@ -109,13 +106,11 @@ export function backend() {
         }),
         KeyCheck: () => ({ viewer: { userId: 'u-owner' } }),
         ServerDetails: () => ({
-          server: {
-            image: '42-abc1234',
+          serverInfo: {
+            build: '42-abc1234',
             runningAs: 'Docker',
             database: 'PostgreSQL 17.6',
             openAccess: self.keys === null,
-          },
-          serverInfo: {
             platform: 'docker',
             release: '0.1.0',
             uptime: { percent: 99.9648, recordingSince: '2026-10-01T00:00:00Z' },
@@ -126,9 +121,8 @@ export function backend() {
           usage: {
             month: '2026-11',
             spentUsd: 1.42,
-            capUsd: 5,
+            caps: { monthlyCapUsd: 5 },
             exhausted: false,
-            provider: 'aeroapi',
             flightData: { id: 'aeroapi', name: 'FlightAware', madeUp: false },
           },
           serverInfo: { realFlightData: { name: 'FlightAware' } },

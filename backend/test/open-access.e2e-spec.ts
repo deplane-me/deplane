@@ -52,15 +52,15 @@ describe('open access (e2e)', () => {
   it('answers GraphQL with no key, and says it is open', async () => {
     const response = await post(
       t,
-      '{ usage { month } server { openAccess image startedAt runningAs database } }',
+      '{ usage { month } serverInfo { openAccess build startedAt runningAs database } }',
     );
     expect(response.status).toBe(200);
     expect(response.body).toMatchObject({
       data: {
         usage: { month: '2026-11' },
-        server: {
+        serverInfo: {
           openAccess: true,
-          image: 'unknown',
+          build: 'unknown',
           startedAt: '2026-11-27T20:00:00Z',
         },
       },
@@ -72,9 +72,10 @@ describe('open access (e2e)', () => {
   });
 
   it('answers in the data source X-Flights-Mode names, with no key', async () => {
-    const preview = await post(t, '{ usage { provider } }', { 'X-Flights-Mode': 'preview' });
-    expect(preview.body).toMatchObject({ data: { usage: { provider: 'fake' } } });
-    const odd = await post(t, '{ usage { provider } }', { 'X-Flights-Mode': 'mars' });
+    const USAGE = '{ usage { flightData { id } } }';
+    const preview = await post(t, USAGE, { 'X-Flights-Mode': 'preview' });
+    expect(preview.body).toMatchObject({ data: { usage: { flightData: { id: 'fake' } } } });
+    const odd = await post(t, USAGE, { 'X-Flights-Mode': 'mars' });
     expect(odd.status).toBe(400);
   });
 

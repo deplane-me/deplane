@@ -21,7 +21,8 @@ export interface ServerDescription {
   id: string;
   name: string;
   platform: Platform;
-  version: string;
+  /** The build: the image tag CI baked in (IMAGE), as GET /api/info's `build`. */
+  build: string;
   /** The API this server speaks, and the oldest app API it answers (api-version.ts). */
   apiVersion: number;
   oldestApiVersion: number;
@@ -34,7 +35,7 @@ export interface ServerDescription {
 /**
  * This server as the app keeps it in its list of servers (SERVERS-CONTRACT.md):
  * its id from the database (server-id.service.ts), its name and platform from the environment, its
- * build (IMAGE, as `server { image }` reports it), its API version and release
+ * build (IMAGE, as GET /api/info's `build`), its API version and release
  * (api-version.ts, docs/api-versioning.md), the data sources it offers and
  * the routes it's reached by (routes.ts).
  */
@@ -68,7 +69,7 @@ export class ServerInfoService {
       id: await this.id(),
       name: nameOf(get('SERVER_NAME'), platform),
       platform,
-      version: get('IMAGE'),
+      build: get('IMAGE'),
       ...apiVersionInfo(),
       dataSources,
       routes: routesOf({

@@ -57,7 +57,17 @@ async function phoneSaw(t: TestApp, stub: ApnsStub, from: number): Promise<void>
       if (shown !== undefined && stateOf(shown).observedAt === observedAt) {
         return [];
       }
-      return [{ id, kind: 'activity_updated', at, flightId: UA2012, event: 'update', observedAt }];
+      return [
+        {
+          id,
+          kind: 'activity_updated',
+          at,
+          flightId: UA2012,
+          event: 'update',
+          // As the app sends it: the content state's seconds as an instant.
+          observedAt: new Date(Number(observedAt) * 1000).toISOString(),
+        },
+      ];
     }
     return [];
   });

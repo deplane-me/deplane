@@ -123,20 +123,17 @@ describe('FlightAware’s airports and airlines past their time, and the purge (
       source: 'expired',
       time_zone: 'America/New_York',
     });
-    // Its coordinates are unknown, not 0,0: null, and the deprecated
-    // non-null pair 0 for the apps that still read them.
+    // Its coordinates are unknown, not 0,0: null.
     const { data } = await x.t.gql<{
       myFlights: {
         flights: { divertedTo: unknown; origin: { coordinates: { latitude: number } | null } }[];
       };
     }>(
-      '{ myFlights { flights { divertedTo { icao latitude longitude coordinates { latitude longitude } } origin { coordinates { latitude longitude } } } } }',
+      '{ myFlights { flights { divertedTo { icao coordinates { latitude longitude } } origin { coordinates { latitude longitude } } } } }',
     );
     const [flight] = data.myFlights.flights;
     expect(flight?.divertedTo).toEqual({
       icao: 'ZZZA',
-      latitude: 0,
-      longitude: 0,
       coordinates: null,
     });
     expect(flight?.origin.coordinates?.latitude).toBeCloseTo(37.62, 1);

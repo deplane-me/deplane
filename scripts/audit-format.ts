@@ -11,8 +11,6 @@ const maybe = z.string().nullable();
 
 /** An auditTimeline or auditWindow answer, as the API gives it. */
 export const Timeline = z.object({
-  dataSource: z.string(),
-  since: maybe,
   until: z.string(),
   truncated: z.boolean(),
   spentUsd: z.number(),
@@ -174,10 +172,14 @@ export function detailLines(kind: string, detail: Detail): string[] {
 }
 
 /** The whole timeline as text, ending with what the checks found. */
-export function formatTimeline(timeline: AuditTimeline, rules: Map<string, string>): string {
+export function formatTimeline(
+  timeline: AuditTimeline,
+  rules: Map<string, string>,
+  asked: { dataSource: string; since: string | null },
+): string {
   const zones = new Map(timeline.flights.map((each) => [each.flightId, each.originTimeZone]));
   const head = [
-    `${timeline.flights.map((each) => each.flightId).join(' ') || '(no flight)'}  data source=${timeline.dataSource}  events=${String(timeline.events.length)}${timeline.truncated ? ' (truncated)' : ''}  spent=$${timeline.spentUsd.toFixed(4)}  since=${timeline.since ?? '∅'}  until=${timeline.until}`,
+    `${timeline.flights.map((each) => each.flightId).join(' ') || '(no flight)'}  data source=${asked.dataSource}  events=${String(timeline.events.length)}${timeline.truncated ? ' (truncated)' : ''}  spent=$${timeline.spentUsd.toFixed(4)}  since=${asked.since ?? '∅'}  until=${timeline.until}`,
     `zones: ${timeline.flights.map((each) => `${each.flightId}=${each.originTimeZone ?? '∅'}→${each.destinationTimeZone ?? '∅'}`).join(' ')}`,
     `counts: ${timeline.counts.map((each) => `${each.name}=${String(each.count)}`).join(' ')}`,
     '',

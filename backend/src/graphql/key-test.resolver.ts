@@ -27,6 +27,6 @@ export class KeyTestResolver {
     key: string | null,
   ): Promise<KeyTestResult> {
     const test = await this.keys.test(key ?? null);
-    return { ...test, ok: test.outcome === 'accepted', outcome: OUTCOMES[test.outcome] };
+    return { ...test, outcome: OUTCOMES[test.outcome] };
   }
 }

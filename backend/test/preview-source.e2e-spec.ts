@@ -53,19 +53,19 @@ describe('preview mode (e2e, fake provider)', () => {
     request(t.app.getHttpServer())
       .post('/graphql')
       .set(headers)
-      .send({ query: '{ usage { provider } }' });
+      .send({ query: '{ usage { flightData { id } } }' });
 
   describe('the header', () => {
     it('answers live without it or with live, the preview with preview, one key for both', async () => {
       const auth = { Authorization: `Bearer ${t.key}` };
-      for (const [headers, provider] of [
+      for (const [headers, id] of [
         [auth, 'fake'],
         [{ ...auth, 'X-Flights-Mode': 'live' }, 'fake'],
         [{ ...auth, 'X-Flights-Mode': 'preview' }, 'fake'],
       ] as const) {
         const response = await raw(headers);
         expect(response.status).toBe(200);
-        expect(response.body).toEqual({ data: { usage: { provider } } });
+        expect(response.body).toEqual({ data: { usage: { flightData: { id } } } });
       }
     });
 
@@ -264,10 +264,10 @@ describe('preview mode (e2e, fake provider)', () => {
       await ids(t.preview);
       await addFlight(t, 'UAL60-KSFO-2026-11-27');
       const usage =
-        '{ usage { provider spentUsd calls exhausted hourSpentUsd daySpentUsd recentCalls { costUsd } } }';
+        '{ usage { flightData { id } spentUsd calls exhausted hourSpentUsd daySpentUsd recentCalls { costUsd } } }';
       interface UsageBody {
         usage: {
-          provider: string;
+          flightData: { id: string };
           spentUsd: number;
           calls: number;
           exhausted: boolean;
@@ -278,7 +278,7 @@ describe('preview mode (e2e, fake provider)', () => {
       }
       const preview = (await t.preview<UsageBody>(usage)).data.usage;
       expect(preview).toMatchObject({
-        provider: 'fake',
+        flightData: { id: 'fake' },
         spentUsd: 0,
         exhausted: false,
         hourSpentUsd: 0,
@@ -287,7 +287,7 @@ describe('preview mode (e2e, fake provider)', () => {
       expect(preview.calls).toBe(await t.calls('preview'));
       expect(preview.recentCalls.every((call) => call.costUsd === 0)).toBe(true);
       const live = (await t.gql<UsageBody>(usage)).data.usage;
-      expect(live).toMatchObject({ provider: 'fake', spentUsd: 0.005, calls: 1 });
+      expect(live).toMatchObject({ flightData: { id: 'fake' }, spentUsd: 0.005, calls: 1 });
     });
   });
 });
