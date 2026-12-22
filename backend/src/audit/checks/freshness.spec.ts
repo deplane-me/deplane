@@ -29,9 +29,22 @@ describe('the connection check', () => {
     expect(found(right, 'activity-connection')).toEqual([]);
   });
 
-  it('finds a wrong verdict', () => {
-    expect(messages([update({ connection: ua60(20, 'SAFE') })], 'activity-connection')).toEqual([
-      'UA 60 20 min on is SAFE, should be TIGHT',
+  it('is quiet with a verdict one of the usual minimums gives, 90 minutes here', () => {
+    const right = [
+      update({ connection: ua60(70, 'AT_RISK') }),
+      update({ connection: ua60(100, 'TIGHT') }),
+    ];
+    expect(found(right, 'activity-connection')).toEqual([]);
+  });
+
+  it('finds a verdict no usual minimum gives', () => {
+    const wrong = [
+      update({ connection: ua60(20, 'SAFE') }),
+      update({ connection: ua60(200, 'TIGHT') }),
+    ];
+    expect(messages(wrong, 'activity-connection')).toEqual([
+      'UA 60 20 min on is SAFE, should be TIGHT or AT_RISK',
+      'UA 60 200 min on is TIGHT, should be SAFE',
     ]);
   });
 

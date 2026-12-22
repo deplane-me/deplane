@@ -1,0 +1,278 @@
+{
+  "areas": [
+    ["US", "PR", "VI"],
+    [
+      "AT",
+      "BE",
+      "BG",
+      "CH",
+      "CZ",
+      "DE",
+      "DK",
+      "EE",
+      "ES",
+      "FI",
+      "FR",
+      "GR",
+      "HR",
+      "HU",
+      "IS",
+      "IT",
+      "LI",
+      "LT",
+      "LU",
+      "LV",
+      "MT",
+      "NL",
+      "NO",
+      "PL",
+      "PT",
+      "RO",
+      "SE",
+      "SI",
+      "SK"
+    ]
+  ],
+  "defaults": [
+    ["domestic", "domestic", 30],
+    ["domestic", "international", 60],
+    ["international", "domestic", 90],
+    ["international", "international", 90]
+  ],
+  "airports": [
+    {
+      "at": ["YVR", "YYC", "YEG", "YOW"],
+      "airlines": ["QK"],
+      "scope": "Between two Air Canada Express flights operated by Jazz.",
+      "source": "https://www.aircanada.com/us/en/aco/home/plan/check-in-information/minimum-connection-times.html",
+      "checked": "2026-12-22",
+      "minimums": [["domestic", "domestic", 30]]
+    },
+    {
+      "at": ["YHZ"],
+      "airlines": ["QK"],
+      "scope": "Between two Air Canada Express flights operated by Jazz.",
+      "source": "https://www.aircanada.com/us/en/aco/home/plan/check-in-information/minimum-connection-times.html",
+      "checked": "2026-12-22",
+      "minimums": [["domestic", "domestic", 25]]
+    },
+    {
+      "at": ["YYZ"],
+      "airlines": ["AC", "RV", "QK"],
+      "scope": "Air Canada, Rouge, and Express operated by Jazz.",
+      "source": "https://www.aircanada.com/us/en/aco/home/plan/check-in-information/minimum-connection-times.html",
+      "checked": "2026-12-22",
+      "minimums": [
+        ["US", "YVR", 80],
+        ["US", "YUL", 80],
+        ["US", "YOW", 80],
+        ["US", "domestic", 70],
+        ["US", "international", 60],
+        ["domestic", "domestic", 50],
+        ["domestic", "US", 70],
+        ["domestic", "international", 60],
+        ["international", "YUL", 90],
+        ["international", "YOW", 90],
+        ["international", "YVR", 90],
+        ["international", "domestic", 75],
+        ["international", "LGA", 105],
+        ["international", "US", 85],
+        ["international", "international", 60]
+      ]
+    },
+    {
+      "at": ["YVR"],
+      "airlines": ["AC", "RV", "QK"],
+      "scope": "Air Canada, Rouge, and Express operated by Jazz.",
+      "source": "https://www.aircanada.com/us/en/aco/home/plan/check-in-information/minimum-connection-times.html",
+      "checked": "2026-12-22",
+      "minimums": [
+        ["US", "domestic", 70],
+        ["US", "international", 60],
+        ["domestic", "domestic", 40],
+        ["domestic", "US", 70],
+        ["domestic", "international", 60],
+        ["ICN", "YYC", 80],
+        ["MEX", "domestic", 80],
+        ["BKK", "domestic", 80],
+        ["PEK", "domestic", 80],
+        ["PVG", "domestic", 80],
+        ["international", "domestic", 70],
+        ["international", "US", 70],
+        ["international", "international", 60]
+      ]
+    },
+    {
+      "at": ["YUL"],
+      "airlines": ["AC", "RV", "QK"],
+      "scope": "Air Canada, Rouge, and Express operated by Jazz.",
+      "source": "https://www.aircanada.com/us/en/aco/home/plan/check-in-information/minimum-connection-times.html",
+      "checked": "2026-12-22",
+      "minimums": [
+        ["US", "YYZ", 80],
+        ["US", "YTZ", 80],
+        ["US", "domestic", 60],
+        ["US", "international", 50],
+        ["domestic", "domestic", 45],
+        ["domestic", "US", 60],
+        ["domestic", "international", 50],
+        ["DEL", "YYZ", 130],
+        ["DEL", "YTZ", 130],
+        ["GRU", "YYZ", 130],
+        ["GRU", "YTZ", 130],
+        ["DEL", "domestic", 90],
+        ["GRU", "domestic", 90],
+        ["international", "YYZ", 90],
+        ["international", "YTZ", 90],
+        ["international", "domestic", 70],
+        ["international", "US", 70],
+        ["international", "international", 60]
+      ]
+    },
+    {
+      "at": ["YYC"],
+      "airlines": ["AC", "RV", "QK"],
+      "scope": "Air Canada, Rouge, and Express operated by Jazz.",
+      "source": "https://www.aircanada.com/us/en/aco/home/plan/check-in-information/minimum-connection-times.html",
+      "checked": "2026-12-22",
+      "minimums": [
+        ["US", "domestic", 60],
+        ["US", "international", 60],
+        ["domestic", "domestic", 35],
+        ["domestic", "US", 50],
+        ["domestic", "international", 40],
+        ["international", "domestic", 60],
+        ["international", "US", 75]
+      ]
+    },
+    {
+      "at": ["YOW"],
+      "airlines": ["AC", "RV", "QK"],
+      "scope": "Air Canada, Rouge, and Express operated by Jazz.",
+      "source": "https://www.aircanada.com/us/en/aco/home/plan/check-in-information/minimum-connection-times.html",
+      "checked": "2026-12-22",
+      "minimums": [
+        ["US", "domestic", 55],
+        ["US", "international", 60],
+        ["domestic", "domestic", 35],
+        ["domestic", "US", 50],
+        ["domestic", "international", 45],
+        ["international", "domestic", 60],
+        ["international", "US", 75]
+      ]
+    },
+    {
+      "at": ["YHZ"],
+      "airlines": ["AC", "RV", "QK"],
+      "scope": "Air Canada, Rouge, and Express operated by Jazz.",
+      "source": "https://www.aircanada.com/us/en/aco/home/plan/check-in-information/minimum-connection-times.html",
+      "checked": "2026-12-22",
+      "minimums": [
+        ["US", "domestic", 45],
+        ["US", "international", 45],
+        ["domestic", "domestic", 30],
+        ["domestic", "US", 45],
+        ["domestic", "international", 40],
+        ["international", "domestic", 60],
+        ["international", "US", 75]
+      ]
+    },
+    {
+      "at": ["YEG"],
+      "airlines": ["AC", "RV", "QK"],
+      "scope": "Air Canada, Rouge, and Express operated by Jazz.",
+      "source": "https://www.aircanada.com/us/en/aco/home/plan/check-in-information/minimum-connection-times.html",
+      "checked": "2026-12-22",
+      "minimums": [
+        ["US", "domestic", 50],
+        ["domestic", "domestic", 35],
+        ["domestic", "US", 50],
+        ["domestic", "international", 35]
+      ]
+    },
+    {
+      "at": ["YYT"],
+      "airlines": ["AC", "RV", "QK"],
+      "scope": "Air Canada, Rouge, and Express operated by Jazz. The page gives nothing from the US, so that's the worldwide default.",
+      "source": "https://www.aircanada.com/us/en/aco/home/plan/check-in-information/minimum-connection-times.html",
+      "checked": "2026-12-22",
+      "minimums": [
+        ["domestic", "domestic", 25],
+        ["US", "domestic", 90],
+        ["international", "domestic", 60]
+      ]
+    },
+    {
+      "at": ["YWG"],
+      "airlines": ["AC", "RV", "QK"],
+      "scope": "Air Canada, Rouge, and Express operated by Jazz.",
+      "source": "https://www.aircanada.com/us/en/aco/home/plan/check-in-information/minimum-connection-times.html",
+      "checked": "2026-12-22",
+      "minimums": [["domestic", "domestic", 25]]
+    },
+    {
+      "at": ["YQB"],
+      "airlines": ["AC", "RV", "QK"],
+      "scope": "Air Canada, Rouge, and Express operated by Jazz.",
+      "source": "https://www.aircanada.com/us/en/aco/home/plan/check-in-information/minimum-connection-times.html",
+      "checked": "2026-12-22",
+      "minimums": [["US", "domestic", 30]]
+    },
+    {
+      "at": ["ITM"],
+      "airlines": ["NH"],
+      "scope": "ANA to ANA.",
+      "source": "https://www.ana.co.jp/en/jp/guide/boarding-procedures/checkin/domestic/transit/",
+      "checked": "2026-12-22",
+      "minimums": [["domestic", "domestic", 25]]
+    },
+    {
+      "at": ["NGO"],
+      "airlines": ["NH"],
+      "scope": "ANA to ANA.",
+      "source": "https://www.ana.co.jp/en/jp/guide/boarding-procedures/checkin/domestic/transit/",
+      "checked": "2026-12-22",
+      "minimums": [
+        ["domestic", "domestic", 20],
+        ["domestic", "international", 60],
+        ["international", "domestic", 60]
+      ]
+    },
+    {
+      "at": ["HND"],
+      "airlines": ["NH"],
+      "scope": "ANA to ANA. To an international flight it's 55 from Terminal 2 and 70 from Terminal 3: the longer is here.",
+      "source": "https://www.ana.co.jp/en/jp/guide/boarding-procedures/checkin/domestic/transit/",
+      "checked": "2026-12-22",
+      "minimums": [
+        ["domestic", "domestic", 35],
+        ["domestic", "international", 70],
+        ["international", "domestic", 80]
+      ]
+    },
+    {
+      "at": ["NRT"],
+      "airlines": ["NH"],
+      "scope": "ANA to ANA.",
+      "source": "https://www.ana.co.jp/en/jp/guide/boarding-procedures/checkin/domestic/transit/",
+      "checked": "2026-12-22",
+      "minimums": [
+        ["domestic", "domestic", 20],
+        ["domestic", "international", 45],
+        ["international", "domestic", 75]
+      ]
+    },
+    {
+      "at": ["KIX"],
+      "airlines": ["NH"],
+      "scope": "ANA to ANA.",
+      "source": "https://www.ana.co.jp/en/jp/guide/boarding-procedures/checkin/domestic/transit/",
+      "checked": "2026-12-22",
+      "minimums": [
+        ["domestic", "domestic", 25],
+        ["domestic", "international", 55],
+        ["international", "domestic", 60]
+      ]
+    }
+  ]
+}

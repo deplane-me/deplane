@@ -16,6 +16,8 @@ export interface PushAirport {
   icao: string;
   iata: string | null;
   city: string | null;
+  /** ISO 3166: "US". */
+  countryCode: string | null;
   timeZone: string;
 }
 
@@ -74,6 +76,7 @@ async function airportsOf(tx: Tx, icaos: string[]): Promise<(icao: string) => Pu
       icao,
       iata: row?.iata ?? null,
       city: row?.city ?? null,
+      countryCode: row?.countryCode ?? null,
       timeZone: row?.timeZone ?? 'UTC',
     };
   };

@@ -1,4 +1,4 @@
-import { at, DCA, PHL, s, view } from '../../test/support/push-view.js';
+import { at, DCA, LGA, ORD, PHL, s, view } from '../../test/support/push-view.js';
 import {
   attributesOf,
   contentStateOf,
@@ -14,6 +14,20 @@ import {
   stateFrom,
   updatePayload,
 } from './activity.js';
+
+/** The next flight out of where view()'s lands. */
+const ua60 = (out = '18:14', gate = 'G94') => ({
+  airlineIcao: 'UAL',
+  airlineIata: 'UA',
+  number: '60',
+  origin: LGA,
+  destination: ORD,
+  phase: 'scheduled' as const,
+  times: { ...view().times, scheduledOut: at(out), scheduledOff: null, scheduledIn: null },
+  depGate: gate,
+  depTerminal: 'B',
+});
+const withNext = (times = {}, next = ua60()) => view(times, { onward: [next] });
 
 describe('Live Activity content state', () => {
   it('has every time in whole seconds, gate times first', () => {
@@ -122,21 +136,6 @@ describe('Live Activity content state', () => {
   });
 
   describe('its connection', () => {
-    const LGA = { icao: 'KLGA', iata: 'LGA', city: 'New York', timeZone: 'America/New_York' };
-    const ORD = { icao: 'KORD', iata: 'ORD', city: 'Chicago', timeZone: 'America/Chicago' };
-    const ua60 = (out = '18:14', gate = 'G94') => ({
-      airlineIcao: 'UAL',
-      airlineIata: 'UA',
-      number: '60',
-      origin: LGA,
-      destination: ORD,
-      phase: 'scheduled' as const,
-      times: { ...view().times, scheduledOut: at(out), scheduledOff: null, scheduledIn: null },
-      depGate: gate,
-      depTerminal: 'B',
-    });
-    const withNext = (times = {}, next = ua60()) => view(times, { onward: [next] });
-
     it('carries the next saved flight out of where it lands', () => {
       expect(contentStateOf(withNext()).connection).toEqual({
         name: 'UA 60',

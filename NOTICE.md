@@ -26,6 +26,9 @@ packages from others, under their own licenses:
 - **Airlines** (`backend/src/reference/data/airlines.json`): each airline's
   IATA and ICAO codes, name and country, written for Deplane, from no outside
   source.
+- **Connection times** (`backend/src/reference/data/connection-minimums.json`):
+  put together by hand for Deplane. Airlines' own figures are from their
+  public pages, each linked beside them: docs/connections.md.
 - **Coastlines** on the web UI's route map: [Natural
   Earth](https://www.naturalearthdata.com)'s 1:110m land (public domain),
   through [world-atlas](https://github.com/topojson/world-atlas) (ISC).
