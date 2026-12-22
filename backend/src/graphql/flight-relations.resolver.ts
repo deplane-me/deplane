@@ -1,9 +1,10 @@
 import { Context, Parent, ResolveField, Resolver } from '@nestjs/graphql';
 
 import { LiveService } from '../flights/live.service.js';
+import { bigShifts } from '../flights/shifts.js';
 import { type FlightRecord, FlightStore } from '../flights/store.js';
 import type { GraphqlContext } from './loaders.js';
-import { Change, Flight, FlightSpend, History, Position } from './models/flight.js';
+import { BigShift, Change, Flight, FlightSpend, History, Position } from './models/flight.js';
 import { ProviderCall } from './models/lists.js';
 import { callStatusOf } from './views.js';
 
@@ -89,6 +90,19 @@ export class FlightRelationsResolver {
       new: row.new,
       text: row.text,
     }));
+  }
+
+  @ResolveField(() => [BigShift], {
+    description:
+      'Added: only what moved a lot, newest first, out of `changes`: a departure or arrival 15 minutes or more from the last one told here (or the schedule), so small moves add up; another gate, terminal, belt or aircraft type; a cancellation or diversion. The same for whoever asks, whenever.',
+  })
+  async bigShifts(
+    @Parent() flight: FlightRecord,
+    @Context() context: GraphqlContext,
+  ): Promise<BigShift[]> {
+    return flight.legId === null
+      ? []
+      : bigShifts(await context.loaders.changes.load(flight.legId), flight.times);
   }
 
   @ResolveField(() => [ProviderCall], {

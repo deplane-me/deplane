@@ -172,6 +172,36 @@ export class Change {
   text: string;
 }
 
+@ObjectType({ description: 'Added: something that moved a lot, from one or more changes.' })
+export class BigShift {
+  @Field(() => Date, { description: 'When its latest step came in.' })
+  at: Date;
+
+  @Field({ description: 'As Change.field: departure.gate, arrival.estimatedIn, phase ...' })
+  field: string;
+
+  @Field(() => String, {
+    nullable: true,
+    description: 'Before all its steps; for a time `fromSchedule`, the schedule.',
+  })
+  old: string | null;
+
+  @Field(() => String, { nullable: true })
+  new: string | null;
+
+  @Field({ description: 'Its latest change’s sentence.' })
+  text: string;
+
+  @Field(() => Int, {
+    nullable: true,
+    description: 'For a time, the minutes from `old` to `new`: negative is earlier.',
+  })
+  minutes: number | null;
+
+  @Field({ description: 'The minutes are against the schedule, not a time told before.' })
+  fromSchedule: boolean;
+}
+
 @ObjectType({ description: 'Added: what every provider call about one flight cost.' })
 export class FlightSpend {
   @Field(() => Int, { description: 'Polls, refreshes and delay lookups made for it.' })

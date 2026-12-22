@@ -104,6 +104,22 @@ describe('saving and tracking (e2e, fake provider)', () => {
       'Departure now expected at 5:30 PM',
       'Departure gate C71',
     ]);
+    // Of those, what moved a lot: not the gate first given, nor the runway's times.
+    const shifts = await t.gql<{ flight: { bigShifts: unknown[] } }>(
+      '{ flight(id: "UAL2012-KEWR-2026-11-27") { bigShifts { at field old new minutes fromSchedule } } }',
+    );
+    expect(shifts.data.flight.bigShifts).toEqual([
+      {
+        at: '2026-11-27T21:10:00Z',
+        field: 'departure.gate',
+        old: 'C71',
+        new: 'C93',
+        minutes: null,
+        fromSchedule: false,
+      },
+      expect.objectContaining({ field: 'departure.estimatedOut', minutes: 25, fromSchedule: true }),
+      expect.objectContaining({ field: 'arrival.estimatedIn', minutes: 25, fromSchedule: true }),
+    ]);
   });
 
   it('stops polling a cancelled flight, and says so', async () => {

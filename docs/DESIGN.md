@@ -100,6 +100,16 @@ So the history is complete and replayable, and every update can say which
 observation it came from. `departure.gateWas` and `gateChangedAt` are read
 from the changes, not stored twice.
 
+So are a flight's big shifts (`Flight.bigShifts`,
+`backend/src/flights/shifts.ts`), what the app's page lists: a departure or
+arrival time 15 minutes or more from the last one told as a shift, or from the
+schedule before any was. Small moves add up however far apart they come, ones
+that cancel out say nothing, and a delay still growing the same way within an
+hour is one shift. Another gate, terminal, belt or aircraft type is one too,
+and a cancellation or diversion; a value given for the first time isn't.
+Nothing about who looked, or when, goes into it. Alerts go by the changes, not
+the shifts.
+
 ## Providers
 
 A provider is an interface (`backend/src/providers/provider.ts`) returning our
