@@ -108,6 +108,9 @@ matched). Added fields: no API version change.
 #   terminals aprons: [LayoutArea!]!   { id name rings hasGates }
 #   gates: [LayoutGate!]!              { id ref terminal coordinates }
 #   jetBridges runways taxiways: [LayoutLine!]!  { id points widthMeters }
+#   doors: [LayoutDoor!]!              { id terminal coordinates }  from the street
+#   stations: [LayoutStation!]!        { id name network coordinates }
+#   taxis: [LayoutTaxiRank!]!          { id name coordinates }
 # Departure.gatePlace, Arrival.gatePlace: GatePlace
 #   { ref terminal coordinates match }  match: EXACT | SPLIT | STAND
 # Departure.terminalPlace, Arrival.terminalPlace: TerminalPlace

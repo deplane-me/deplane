@@ -36,7 +36,7 @@ export const USUAL_MAX_ATTEMPTS = 3;
 
 /** One airport's layout fetched from OpenStreetMap (payload: { icao }), keyed by the airport (airport-layouts/). */
 export const LAYOUT_TASK = 'refresh-airport-layout';
-/** Every day, and once when a worker starts: a LAYOUT_TASK for each airport whose layout is missing or 30 days old. */
+/** Every day, and once when a worker starts: a LAYOUT_TASK for each airport whose layout is due: missing, or 30 days old (layout-queue.service.ts). */
 export const LAYOUT_CHECK_TASK = 'check-airport-layouts';
 /** A layout fetch that fails is tried this often, further apart each time, before the day's check queues it again. */
 export const LAYOUT_MAX_ATTEMPTS = 10;

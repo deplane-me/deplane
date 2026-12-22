@@ -26,6 +26,10 @@ import type { Coordinates } from './models/reference.js';
 
 const coordinatesOf = ([longitude, latitude]: LonLat): Coordinates => ({ latitude, longitude });
 
+/** The street side's doors, stations or taxi ranks; none in a layout stored before it had them. */
+const placed = <T extends { coordinates: LonLat }>(places: T[] | undefined) =>
+  (places ?? []).map((place) => ({ ...place, coordinates: coordinatesOf(place.coordinates) }));
+
 const gateOf = (gate: StoredGate): LayoutGate => ({
   id: gate.id,
   ref: gate.ref,
@@ -52,6 +56,9 @@ export function layoutOf(stored: StoredLayout): AirportLayout {
     aprons: layout.aprons.map(areaOf),
     runways: layout.runways,
     taxiways: layout.taxiways,
+    doors: placed(layout.doors),
+    stations: placed(layout.stations),
+    taxis: placed(layout.taxis),
   };
 }
 

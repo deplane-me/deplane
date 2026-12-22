@@ -32,7 +32,7 @@ describe('cli layouts check', () => {
   it('sums up an airport’s layout and says a server would serve it', async () => {
     const { code, out } = await run(['check', 'kjfk'], answers);
     expect(code).toBe(0);
-    expect(out).toContain('KJFK: 24 elements, data as of 2026-06-15\n  usable\n');
+    expect(out).toContain('KJFK: 29 elements, data as of 2026-06-15\n  usable\n');
     expect(out).toContain('gates 12, in a terminal 11, stands 2');
     expect(out).toMatch(/served \d+ KB \(\d+ KB gzipped\)/u);
     expect(out).toContain('Terminal 4: 4 gate(s)');

@@ -15,9 +15,10 @@ going, and where it went instead once a diversion is known. That's decided
 when a flight is saved, at each of its polls, and at a worker's start and
 daily for every saved flight still polled (so flights saved before a server
 had this get theirs too; `backend/src/airport-layouts/layout-queue.service.ts`).
-An airport is queued only if it has no layout yet, or its last fetch, kept
-or not, is 30 days old; and not again within a day of being queued (its job
-is waiting, or ran out of tries). Never on a read.
+An airport is queued only if it has no layout yet, its last fetch, kept or
+not, is 30 days old, or it was fetched before layouts had a street side
+("The street side", below); and not again within a day of being queued (its
+job is waiting, or ran out of tries). Never on a read.
 
 A busy server (a public Preview Server, where anyone saves made-up flights)
 mustn't flood Overpass: at most `AIRPORT_LAYOUTS_PER_DAY` airports (50 by
@@ -75,7 +76,9 @@ For each airport in the list (`LAYOUT_AIRPORTS` in
 `backend/src/airport-layouts/airports.ts`), one Overpass request asks for
 every feature tagged `aeroway` = `terminal`, `gate`, `parking_position`,
 `jet_bridge`, `apron`, `runway` or `taxiway` inside the aerodrome tagged with
-the airport's ICAO code (`icao=KJFK`), with each one's geometry and metadata
+the airport's ICAO code (`icao=KJFK`), and the doors within 20 m of its
+terminals and the stations and taxi ranks within 300 m, with each one's
+geometry and metadata
 (`out geom meta`; `backend/src/airport-layouts/overpass.ts`). The request
 names the server, `Deplane/<version> (+https://deplane.me)`, and may take 180
 seconds.
@@ -123,6 +126,36 @@ one row per airport: OpenStreetMap's data only. A flight's gate, which comes
 from FlightAware, is joined to the layout when the API answers, never stored
 with it, so the table holds nothing of FlightAware's and needs no retention
 step (docs/flightaware-data.md).
+
+## The street side
+
+`doors`, `stations` and `taxis` are where a passenger comes in from the road
+or the train, so the app can mark them on the map and say how far a gate is
+from the way in. OpenStreetMap doesn't say which side of security a door or a
+station is on, so it's worked out from what's round it, by the same rule
+everywhere (`backend/src/airport-layouts/street.ts`, tested on made-up
+airports), and what's in doubt is left out:
+
+- **Doors**: nodes with `entrance` = `yes` or `main`, inside a terminal or
+  within 20 m of its outline, with that terminal's name. Not one tagged as a
+  loading dock, with a `network` (a station's own way in) or an `access` that
+  keeps passengers out. Not one that opens on the airside: within 15 m of an
+  apron, or 40 m of a gate or a jet bridge. That drops a few real doors where
+  a gate is close behind the front of a small terminal. A door mapped once
+  for each level it's on is served as often, at the same point.
+- **Which terminals**: those with gates. Where none of those has a door but
+  another building does, that building's instead: Denver's gates are in
+  concourses out on the airfield, and its doors in Jeppesen Terminal, which
+  has none.
+- **Stations**: `railway` = `station`, `halt` or `tram_stop` with a
+  `network`, the nearest of each network to each of those terminals, within
+  300 m (so a car park's stop further along the line isn't one). One with no
+  `network` is left out: it's mostly a train between gates, past security.
+- **Taxi ranks**: `amenity` = `taxi` within 300 m of those terminals.
+
+Many airports have none of these mapped, and their lists are empty. A layout
+stored before a server asked for them has empty lists too, until its next
+fetch, which is due at once.
 
 ## Where a flight's gate is
 
@@ -198,8 +231,8 @@ usual terminal, for nothing.
 
 Each airport's fetch is a Graphile Worker job, `refresh-airport-layout`
 (docs/DESIGN.md, "Airport layouts"). When a worker starts, and daily, every
-airport in the list or used by a saved flight with no layout, or one 30
-days old, gets one ("Which airports"), each 3 minutes after the last, in one queue (`airport-layouts`) so they run one at a
+airport in the list or used by a saved flight with no layout, one 30 days old
+or one with no street side yet, gets one ("Which airports"), each 3 minutes after the last, in one queue (`airport-layouts`) so they run one at a
 time: Overpass is a shared service run by volunteers. A fetch
 that fails (Overpass busy, a timeout, an empty or partial answer) keeps the
 layout the server has, and the job tries again, further apart each time; the

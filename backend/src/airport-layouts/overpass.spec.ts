@@ -27,6 +27,14 @@ describe('the Overpass query', () => {
     expect(query).toContain('out geom meta;');
   });
 
+  it('asks for the doors, stations and taxi ranks round the terminals', () => {
+    const query = overpassQuery('KJFK');
+    expect(query).toContain('wr.layout["aeroway"="terminal"]->.terminals;');
+    expect(query).toContain('node["entrance"~"^(yes|main)$"](around.terminals:20);');
+    expect(query).toContain('nwr["railway"~"^(station|halt|tram_stop)$"](around.terminals:300);');
+    expect(query).toContain('nwr["amenity"="taxi"](around.terminals:300);');
+  });
+
   it('keeps only a code’s letters and digits', () => {
     expect(overpassQuery('KJ"FK')).toContain('["icao"="KJFK"]');
   });

@@ -24,8 +24,9 @@ const unique = (codes: (string | null)[]): string[] => [
  * Which airports' layouts are fetched, and when (docs/airport-layouts.md,
  * "Which airports"): those in LAYOUT_AIRPORTS, and any a saved flight uses,
  * in any data source (where it leaves from, where it's going, a diversion).
- * One is queued only when it has no layout row or its last fetch (kept or
- * not) is 30 days old, and not again within a day of being queued. Queued
+ * One is queued only when it has no layout row, its last fetch (kept or
+ * not) is 30 days old or its layout has no street side yet (street.ts), and
+ * not again within a day of being queued. Queued
  * on saving and at each poll (want), and at a worker's start and daily for
  * every saved, still-polled flight (scheduleDue). Each is a job in the
  * `airport-layouts` queue, one at a time, 3 minutes after the last queued.
@@ -83,12 +84,15 @@ export class LayoutQueue {
     return queued;
   }
 
-  /** Those with no layout row or one 30 days old, not queued in the last day. */
+  /**
+   * Those with no layout row, one 30 days old or one fetched before layouts
+   * had a street side (street.ts), not queued in the last day.
+   */
   private async dueOf(wanted: string[], now: Date): Promise<string[]> {
     const fetched = await this.database.db
       .select({ icao: airportLayouts.icao, at: airportLayouts.fetchedAt })
       .from(airportLayouts)
-      .where(inArray(airportLayouts.icao, wanted));
+      .where(and(inArray(airportLayouts.icao, wanted), sql`${airportLayouts.layout} ? 'doors'`));
     const requested = await this.database.db
       .select({ icao: airportLayoutRequests.icao, at: airportLayoutRequests.queuedAt })
       .from(airportLayoutRequests)
