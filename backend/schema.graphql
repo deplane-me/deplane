@@ -197,6 +197,11 @@ type Flight {
   changes: [Change!]!
 
   """
+  Added: only what moved a lot, newest first, out of `changes`: a departure or arrival 15 minutes or more from the last one told here (or the schedule), so small moves add up; another gate, terminal, belt or aircraft type; a cancellation or diversion. The same for whoever asks, whenever.
+  """
+  bigShifts: [BigShift!]!
+
+  """
   Added: the provider calls made for it (its polls, refreshes, delay lookups), newest first, at most 100. The search that found it is on no flight.
   """
   calls: [ProviderCall!]!
@@ -346,6 +351,28 @@ type Change {
 
   """A plain sentence: Gate changed from G98 to G94."""
   text: String!
+}
+
+"""Added: something that moved a lot, from one or more changes."""
+type BigShift {
+  """When its latest step came in."""
+  at: DateTime!
+
+  """As Change.field: departure.gate, arrival.estimatedIn, phase ..."""
+  field: String!
+
+  """Before all its steps; for a time `fromSchedule`, the schedule."""
+  old: String
+  new: String
+
+  """Its latest change’s sentence."""
+  text: String!
+
+  """For a time, the minutes from `old` to `new`: negative is earlier."""
+  minutes: Int
+
+  """The minutes are against the schedule, not a time told before."""
+  fromSchedule: Boolean!
 }
 
 """Added: what every provider call about one flight cost."""
