@@ -1,4 +1,5 @@
 import { AIRPORT_RESOLVERS } from './airports.resolvers.js';
+import { ArrivalResolver } from './arrival.resolver.js';
 import { EXTRA_RESOLVERS } from './extras.resolvers.js';
 import { FlightRelationsResolver } from './flight-relations.resolver.js';
 import { FlightResolver } from './flight.resolver.js';
@@ -16,6 +17,7 @@ export const RESOLVERS = [
   MutationResolver,
   PushResolver,
   FlightResolver,
+  ArrivalResolver,
   FlightRelationsResolver,
   ...AIRPORT_RESOLVERS,
   ...EXTRA_RESOLVERS,

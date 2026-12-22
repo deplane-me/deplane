@@ -72,7 +72,10 @@ export class Departure {
   legId: string | null;
 }
 
-@ObjectType({ description: 'On is wheels down, in is at the gate.' })
+@ObjectType({
+  description:
+    'On is wheels down, in is at the gate. Some flights never get a gate time: down an hour without one, the scheduled and estimated in are null too, so show the on times.',
+})
 export class Arrival {
   @Field(() => String, { nullable: true })
   terminal: string | null;

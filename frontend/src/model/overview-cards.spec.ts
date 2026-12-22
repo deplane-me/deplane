@@ -140,6 +140,9 @@ describe('a tracked flight’s time', () => {
     expect(
       flightTime({ phase: 'ARRIVED', arrival: { ...arrival, actualIn: '2026-11-15T19:38:00Z' } }),
     ).toBe('landed 2:38 PM');
+    // Over with no gate time: the server gives only the runway's.
+    const runway = { actualOn: '2026-11-15T19:33:00Z', timeZone: 'America/New_York' };
+    expect(flightTime({ phase: 'LANDED', arrival: runway })).toBe('landed 2:33 PM');
   });
 
   it('says nothing it doesn’t know, or for a cancelled flight', () => {

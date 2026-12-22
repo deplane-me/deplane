@@ -49,6 +49,7 @@ const FLIGHTS = graphql(`
           scheduledIn
           estimatedIn
           actualIn
+          actualOn
           timeZone
         }
         position {

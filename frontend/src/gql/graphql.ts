@@ -111,7 +111,7 @@ export type RemoveFlightMutation = { removeFlight: boolean };
 export type OverviewFlightsQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type OverviewFlightsQuery = { myFlights: { flights: Array<{ id: string, number: string, phase: FlightPhase, nextPollAt: string | null, progress: number | null, airline: { iata: string | null, icao: string }, origin: { iata: string | null, icao: string, coordinates: { latitude: number, longitude: number } | null }, destination: { iata: string | null, icao: string, coordinates: { latitude: number, longitude: number } | null }, departure: { scheduledOut: string | null, estimatedOut: string | null, timeZone: string }, arrival: { scheduledIn: string | null, estimatedIn: string | null, actualIn: string | null, timeZone: string }, position: { latitude: number, longitude: number } | null }> } };
+export type OverviewFlightsQuery = { myFlights: { flights: Array<{ id: string, number: string, phase: FlightPhase, nextPollAt: string | null, progress: number | null, airline: { iata: string | null, icao: string }, origin: { iata: string | null, icao: string, coordinates: { latitude: number, longitude: number } | null }, destination: { iata: string | null, icao: string, coordinates: { latitude: number, longitude: number } | null }, departure: { scheduledOut: string | null, estimatedOut: string | null, timeZone: string }, arrival: { scheduledIn: string | null, estimatedIn: string | null, actualIn: string | null, actualOn: string | null, timeZone: string }, position: { latitude: number, longitude: number } | null }> } };
 
 export type OverviewActivityQueryVariables = Exact<{
   timeZone: string;
@@ -559,6 +559,7 @@ export const OverviewFlightsDocument = new TypedDocumentString(`
         scheduledIn
         estimatedIn
         actualIn
+        actualOn
         timeZone
       }
       position {

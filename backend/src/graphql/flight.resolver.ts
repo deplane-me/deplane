@@ -5,12 +5,12 @@ import type { FlightRecord } from '../flights/store.js';
 import { milesBetween, placeOf } from '../geo.js';
 import { aircraftTypeName } from '../reference/aircraft-types.js';
 import type { GraphqlContext } from './loaders.js';
-import { Aircraft, Arrival, Departure, Flight } from './models/flight.js';
+import { Aircraft, Departure, Flight } from './models/flight.js';
 import { Airline, Airport, FlightPhase } from './models/reference.js';
 import { LocalDate } from './scalars.js';
 import { airlineOf, airportOf, PHASE } from './views.js';
 
-/** A flight's own fields, from its record (flight-relations.resolver.ts has the rest). */
+/** A flight's own fields, from its record (arrival.resolver.ts and flight-relations.resolver.ts have the rest). */
 @Resolver(() => Flight)
 export class FlightResolver {
   @ResolveField(() => Airline, { description: 'The operating airline.' })
@@ -117,29 +117,6 @@ export class FlightResolver {
       scheduledOff: times.scheduledOff,
       estimatedOff: times.estimatedOff,
       actualOff: times.actualOff,
-    };
-  }
-
-  @ResolveField(() => Arrival)
-  async arrival(
-    @Parent() flight: FlightRecord,
-    @Context() context: GraphqlContext,
-  ): Promise<Arrival> {
-    const { times } = flight;
-    const landsAt = flight.divertedToIcao ?? flight.destinationIcao;
-    return {
-      timeZone: airportOf(await context.loaders.airport.load(landsAt), landsAt).timeZone,
-      airportIcao: landsAt,
-      legId: flight.legId,
-      terminal: flight.arrTerminal,
-      gate: flight.arrGate,
-      baggage: flight.baggage,
-      scheduledOn: times.scheduledOn,
-      estimatedOn: times.estimatedOn,
-      actualOn: times.actualOn,
-      scheduledIn: times.scheduledIn,
-      estimatedIn: times.estimatedIn,
-      actualIn: times.actualIn,
     };
   }
 

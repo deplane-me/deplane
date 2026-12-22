@@ -4,7 +4,7 @@ import { type About, PushAudit } from '../audit/push-audit.service.js';
 import { Clock } from '../clock.js';
 import type { DataSource } from '../data-source.js';
 import type { Change } from '../flights/changes.js';
-import { activitiesOf, type PushView, viewOf } from './activities-of.js';
+import { activitiesOf, type PushView, shownAt, viewOf } from './activities-of.js';
 import {
   changedKeys,
   type ContentState,
@@ -157,20 +157,17 @@ export class PushPlanner {
    * ended; the end goes when the app reports one. Stale from `nextPollAt` (staleDateFor).
    */
   async sync(tx: Tx, activity: ActivityRow, now: Against) {
-    const { view, saved, polled } = now;
-    const { dataSource } = activity;
+    const { view, saved, polled, cause } = now;
+    const { dataSource, legId, deviceId } = activity;
     // The data source's time for the flight and the rows; the real one for APNs.
     const at = this.clock.at(dataSource);
     const toReal = (instant: Date) => this.clock.realAt(dataSource, instant);
     const last = stateFrom(activity.lastState);
-    const state = view === undefined ? last : contentStateOf(view, this.clock.warpOf(dataSource));
-    const about: About = {
-      dataSource: activity.dataSource,
-      legId: activity.legId,
-      flightId: view?.flightId ?? null,
-      deviceId: activity.deviceId,
-      cause: now.cause,
-    };
+    const state =
+      view === undefined
+        ? last
+        : contentStateOf(shownAt(view, at, this.schedule), this.clock.warpOf(dataSource));
+    const about: About = { dataSource, legId, flightId: view?.flightId ?? null, deviceId, cause };
     const removed = { reason: 'removed', dismissal: at };
     const end = !saved || view === undefined ? removed : endOf(view, at, this.schedule);
     if (await this.silencedOrEnded(tx, activity, about, { end, state, now: at })) {

@@ -196,6 +196,7 @@ export interface TimedFlightLike {
     scheduledIn?: string | null;
     estimatedIn?: string | null;
     actualIn?: string | null;
+    actualOn?: string | null;
     timeZone?: string | null;
   } | null;
 }
@@ -225,7 +226,9 @@ export function flightTime(flight: TimedFlightLike): string {
     }
     case 'LANDED':
     case 'ARRIVED': {
-      const at = timeIn(arrival?.actualIn ?? arrival?.estimatedIn ?? arrival?.scheduledIn, zone);
+      // Down an hour with no gate time, it has only its wheels-on (the server's timesToShow).
+      const gate = arrival?.actualIn ?? arrival?.estimatedIn ?? arrival?.scheduledIn;
+      const at = timeIn(gate ?? arrival?.actualOn, zone);
       text = at === undefined ? undefined : `landed ${at}`;
       break;
     }

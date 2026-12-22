@@ -96,7 +96,14 @@ describe('a flight down with no gate time ever (e2e, AeroAPI and APNs stubs)', (
     expect(apns.events(ACTIVITY).at(-1)).toBe('end');
     const end = apns.to(ACTIVITY).at(-1);
     expect(end?.body.aps['dismissal-date']).toBe(seconds('2026-11-29T00:20:00Z'));
-    expect(stateOf(end)).toMatchObject({ phase: 'LANDED', landed: true, arrived: false });
+    // Its last state says when it landed, not when it was expected at the gate.
+    expect(stateOf(end)).toMatchObject({
+      phase: 'LANDED',
+      landed: true,
+      arrived: false,
+      arrives: seconds(ON),
+      landing: seconds(ON),
+    });
     expect(await outbox(t, "kind = 'end'")).toHaveLength(1);
     // Polling stopped: nothing more is asked, or sent.
     expect(await nextPoll()).toEqual({ next: null, reason: 'down 1 h and no gate time: stopped' });
@@ -128,6 +135,24 @@ describe('a flight down with no gate time ever (e2e, AeroAPI and APNs stubs)', (
       seconds('2026-11-29T00:20:00Z'),
     );
     expect((await nextPoll())?.next).toBeNull();
+  });
+
+  it('gives its gate estimate until the hour, then only its runway times', async () => {
+    const arrival = async () =>
+      (
+        await t.gql<{ flight: { arrival: Record<string, string | null> } }>(
+          `{ flight(id: "${UA60}") { arrival { scheduledOn actualOn scheduledIn estimatedIn actualIn } } }`,
+        )
+      ).data.flight.arrival;
+    stub.on(`/flights/${UAL60_ID}`, flights(down));
+    t.clock.set('2026-11-28T22:25:00Z');
+    await t.poll();
+    const taxiing = await arrival();
+    expect(taxiing.actualOn).toMatch(/^2026-11-28T22:20:00/u);
+    expect(taxiing.scheduledIn).not.toBeNull();
+    expect(taxiing.estimatedIn).not.toBeNull();
+    t.clock.set('2026-11-28T23:20:00Z');
+    expect(await arrival()).toEqual({ ...taxiing, scheduledIn: null, estimatedIn: null });
   });
 
   it('keeps it in myFlights’ flights for a day after it landed, then past', async () => {

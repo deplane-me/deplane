@@ -151,7 +151,6 @@ type Flight {
   distanceMiles: Int
   aircraft: Aircraft
   departure: Departure!
-  arrival: Arrival!
 
   """0...1 while it's in the air; null otherwise."""
   progress: Float
@@ -174,6 +173,7 @@ type Flight {
   Added: when the backend asks the provider next, for a saved flight being tracked.
   """
   nextPollAt: DateTime
+  arrival: Arrival!
 
   """
   Where it was last seen, while in the air, if a position is stored; asks the provider nothing (estimate it from the times instead).
@@ -279,7 +279,9 @@ type Departure {
   likelyTerminalPlace: TerminalPlace
 }
 
-"""On is wheels down, in is at the gate."""
+"""
+On is wheels down, in is at the gate. Some flights never get a gate time: down an hour without one, the scheduled and estimated in are null too, so show the on times.
+"""
 type Arrival {
   terminal: String
   gate: String
@@ -382,6 +384,183 @@ type FlightSpend {
 
   """Calls still pending at their estimate."""
   spentUsd: Float!
+}
+
+"""
+Added: a flight data provider: where a data source’s flights, polls and spend come from. Show `name` where the provider has to be named, rather than writing one in.
+"""
+type FlightDataProvider {
+  """aeroapi, fake: stable, for code; show `name`."""
+  id: String!
+
+  """The name to show: “FlightAware”, “Made-up flights”."""
+  name: String!
+
+  """
+  Whether its flights are made up (and free): the fake. False for real flight data.
+  """
+  madeUp: Boolean!
+}
+
+"""
+Added: the caps every flight data provider call is held to, in dollars.
+"""
+type SpendCaps {
+  """The most a (UTC) month may cost."""
+  monthlyCapUsd: Float!
+
+  """The most any 24 hours may cost; 0 is no cap."""
+  dailyCapUsd: Float!
+
+  """The most any 60 minutes may cost; 0 is no cap."""
+  hourlyCapUsd: Float!
+}
+
+type MyFlights {
+  """
+  Not finished yet (or finished within the last 24 hours), by scheduled departure.
+  """
+  flights: [Flight!]!
+
+  """Finished flights, newest first."""
+  past: [Flight!]!
+
+  """
+  Added: when the server built this answer, by its clock: how old a copy the app keeps is.
+  """
+  generatedAt: DateTime!
+
+  """
+  Added: the server that answered, as serverInfo.id: a copy kept from another server is not this one’s.
+  """
+  serverId: ID!
+}
+
+"""One call to the flight data provider (added: the status page’s)."""
+type ProviderCall {
+  at: DateTime!
+
+  """The endpoint, as its price list names it: /flights/{ident}."""
+  endpoint: String!
+
+  """Why: track (the saved flights’ share), search, refresh, …"""
+  purpose: String!
+  status: CallStatus!
+
+  """Result sets: pages of up to 15 records."""
+  pages: Int!
+  costUsd: Float!
+
+  """
+  Added: the flight it was for, as Query.flight takes it: UAL60-KSFO-2026-11-27. null for a call tied to no flight, or one since removed.
+  """
+  flightId: ID
+
+  """
+  Added: the flight it was for: UA 60, or “A removed flight” when its leg is gone. null for a call tied to no flight.
+  """
+  flightName: String
+}
+
+"""
+How a provider call went: PENDING (sent, not answered yet: counted at its estimate), OK, or ERROR (failed, not billed).
+"""
+enum CallStatus {
+  PENDING
+  OK
+  ERROR
+}
+
+type Usage {
+  """YYYY-MM"""
+  month: String!
+  spentUsd: Float!
+  calls: Int!
+
+  """
+  True when the month’s cap is reached and only stored data is served. Only the month: the hourly and daily caps (hourSpentUsd, daySpentUsd) refuse calls for a while without making this true.
+  """
+  exhausted: Boolean!
+
+  """
+  The month’s, the day’s and the hour’s caps every call is held to, as spendCaps answers them.
+  """
+  caps: SpendCaps!
+
+  """
+  Added: where searches stop, so the rest of the month’s cap is kept for tracking.
+  """
+  searchCapUsd: Float!
+
+  """
+  Added: spent in the last 60 minutes, calls still pending at their estimate.
+  """
+  hourSpentUsd: Float!
+
+  """
+  Added: spent in the last 24 hours, calls still pending at their estimate.
+  """
+  daySpentUsd: Float!
+
+  """
+  Added: the provider these calls and this spend are for, with the name to show for it.
+  """
+  flightData: FlightDataProvider!
+
+  """
+  Added: the month’s spend if it goes on as it has: spentUsd over the time the month has run (at least an hour), times the month’s length. Linear, from the month-to-date total only.
+  """
+  projectedMonthUsd: Float!
+
+  """
+  Added: when the month’s cap starts over: the next month’s start, in UTC.
+  """
+  monthResetsAt: DateTime!
+
+  """
+  Added: when daySpentUsd next goes down: the oldest call in the last 24 hours that cost anything, plus 24 hours. null when none did.
+  """
+  dayFreesAt: DateTime
+
+  """
+  Added: when hourSpentUsd next goes down: the oldest call in the last 60 minutes that cost anything, plus 60 minutes. null when none did.
+  """
+  hourFreesAt: DateTime
+
+  """Added: the latest calls, newest first."""
+  recentCalls: [ProviderCall!]!
+
+  """Added: calls and spend by purpose this month, most spent first."""
+  byPurpose: [UsagePurpose!]!
+
+  """
+  Added: calls, result sets and spend by endpoint and purpose this month, most spent first, with each endpoint’s price.
+  """
+  byEndpoint: [UsageEndpoint!]!
+
+  """
+  Added: calls and spend by flight this month, most spent first; the calls tied to no flight are one row (noFlight), and the flights since removed another.
+  """
+  byFlight(
+    """At most this many rows, 1 to 100."""
+    limit: Int! = 20
+  ): [UsageFlight!]!
+
+  """
+  Added: calls and spend per local day, the last `days` days to today, oldest first, every day there even when nothing was spent.
+  """
+  byDay(
+    """How many days, today among them: 1 to 366."""
+    days: Int! = 31
+
+    """The IANA zone whose days to count in: the phone’s, America/New_York."""
+    timeZone: String! = "UTC"
+  ): [UsageDay!]!
+
+  """
+  Added: the calls the budget or the rate limit refused before they went out, this month, by reason, most first.
+  """
+  refusals: [UsageRefusal!]!
 }
 
 """
@@ -808,36 +987,6 @@ type PairedDevice {
   paired: Boolean!
 }
 
-"""
-Added: a flight data provider: where a data source’s flights, polls and spend come from. Show `name` where the provider has to be named, rather than writing one in.
-"""
-type FlightDataProvider {
-  """aeroapi, fake: stable, for code; show `name`."""
-  id: String!
-
-  """The name to show: “FlightAware”, “Made-up flights”."""
-  name: String!
-
-  """
-  Whether its flights are made up (and free): the fake. False for real flight data.
-  """
-  madeUp: Boolean!
-}
-
-"""
-Added: the caps every flight data provider call is held to, in dollars.
-"""
-type SpendCaps {
-  """The most a (UTC) month may cost."""
-  monthlyCapUsd: Float!
-
-  """The most any 24 hours may cost; 0 is no cap."""
-  dailyCapUsd: Float!
-
-  """The most any 60 minutes may cost; 0 is no cap."""
-  hourlyCapUsd: Float!
-}
-
 """One way the app can reach this server."""
 type ServerRoute {
   kind: RouteKind!
@@ -1050,153 +1199,6 @@ type Telemetry {
 
   """Where metrics go, as `traces` says it."""
   metrics: String
-}
-
-type MyFlights {
-  """
-  Not finished yet (or finished within the last 24 hours), by scheduled departure.
-  """
-  flights: [Flight!]!
-
-  """Finished flights, newest first."""
-  past: [Flight!]!
-
-  """
-  Added: when the server built this answer, by its clock: how old a copy the app keeps is.
-  """
-  generatedAt: DateTime!
-
-  """
-  Added: the server that answered, as serverInfo.id: a copy kept from another server is not this one’s.
-  """
-  serverId: ID!
-}
-
-"""One call to the flight data provider (added: the status page’s)."""
-type ProviderCall {
-  at: DateTime!
-
-  """The endpoint, as its price list names it: /flights/{ident}."""
-  endpoint: String!
-
-  """Why: track (the saved flights’ share), search, refresh, …"""
-  purpose: String!
-  status: CallStatus!
-
-  """Result sets: pages of up to 15 records."""
-  pages: Int!
-  costUsd: Float!
-
-  """
-  Added: the flight it was for, as Query.flight takes it: UAL60-KSFO-2026-11-27. null for a call tied to no flight, or one since removed.
-  """
-  flightId: ID
-
-  """
-  Added: the flight it was for: UA 60, or “A removed flight” when its leg is gone. null for a call tied to no flight.
-  """
-  flightName: String
-}
-
-"""
-How a provider call went: PENDING (sent, not answered yet: counted at its estimate), OK, or ERROR (failed, not billed).
-"""
-enum CallStatus {
-  PENDING
-  OK
-  ERROR
-}
-
-type Usage {
-  """YYYY-MM"""
-  month: String!
-  spentUsd: Float!
-  calls: Int!
-
-  """
-  True when the month’s cap is reached and only stored data is served. Only the month: the hourly and daily caps (hourSpentUsd, daySpentUsd) refuse calls for a while without making this true.
-  """
-  exhausted: Boolean!
-
-  """
-  The month’s, the day’s and the hour’s caps every call is held to, as spendCaps answers them.
-  """
-  caps: SpendCaps!
-
-  """
-  Added: where searches stop, so the rest of the month’s cap is kept for tracking.
-  """
-  searchCapUsd: Float!
-
-  """
-  Added: spent in the last 60 minutes, calls still pending at their estimate.
-  """
-  hourSpentUsd: Float!
-
-  """
-  Added: spent in the last 24 hours, calls still pending at their estimate.
-  """
-  daySpentUsd: Float!
-
-  """
-  Added: the provider these calls and this spend are for, with the name to show for it.
-  """
-  flightData: FlightDataProvider!
-
-  """
-  Added: the month’s spend if it goes on as it has: spentUsd over the time the month has run (at least an hour), times the month’s length. Linear, from the month-to-date total only.
-  """
-  projectedMonthUsd: Float!
-
-  """
-  Added: when the month’s cap starts over: the next month’s start, in UTC.
-  """
-  monthResetsAt: DateTime!
-
-  """
-  Added: when daySpentUsd next goes down: the oldest call in the last 24 hours that cost anything, plus 24 hours. null when none did.
-  """
-  dayFreesAt: DateTime
-
-  """
-  Added: when hourSpentUsd next goes down: the oldest call in the last 60 minutes that cost anything, plus 60 minutes. null when none did.
-  """
-  hourFreesAt: DateTime
-
-  """Added: the latest calls, newest first."""
-  recentCalls: [ProviderCall!]!
-
-  """Added: calls and spend by purpose this month, most spent first."""
-  byPurpose: [UsagePurpose!]!
-
-  """
-  Added: calls, result sets and spend by endpoint and purpose this month, most spent first, with each endpoint’s price.
-  """
-  byEndpoint: [UsageEndpoint!]!
-
-  """
-  Added: calls and spend by flight this month, most spent first; the calls tied to no flight are one row (noFlight), and the flights since removed another.
-  """
-  byFlight(
-    """At most this many rows, 1 to 100."""
-    limit: Int! = 20
-  ): [UsageFlight!]!
-
-  """
-  Added: calls and spend per local day, the last `days` days to today, oldest first, every day there even when nothing was spent.
-  """
-  byDay(
-    """How many days, today among them: 1 to 366."""
-    days: Int! = 31
-
-    """The IANA zone whose days to count in: the phone’s, America/New_York."""
-    timeZone: String! = "UTC"
-  ): [UsageDay!]!
-
-  """
-  Added: the calls the budget or the rate limit refused before they went out, this month, by reason, most first.
-  """
-  refusals: [UsageRefusal!]!
 }
 
 type Device {

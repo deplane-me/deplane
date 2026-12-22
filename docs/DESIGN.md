@@ -466,7 +466,9 @@ connection coming or going, or changing flight, gate, terminal, verdict or a
 time by 5 minutes, is priority 10. Stored state only: no provider call. It ends at the gate, down an hour with
 still no gate time (some flights never get one: the poll at that hour ends it
 though it changed nothing, and stops the polling, which ends it too if that
-poll found nothing), cancelled, or when the flight is taken off; an activity with no token yet is marked ended and the end goes
+poll found nothing; from then the API and the activity's last state give only
+its runway times, `timesToShow` in `backend/src/flights/phase.ts`, so no client
+shows it as still expected at the gate), cancelled, or when the flight is taken off; an activity with no token yet is marked ended and the end goes
 when the app reports one. Push-to-start (`backend/src/push/starter.service.ts`)
 runs every minute of its own (the `start-window` cron job), because a flight can enter the 3-hour window
 between polls; it reads only stored state, never a provider. It also runs when
