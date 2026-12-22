@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { arrivalOf, departureOf, scheduledDepartureOf } from '../providers/observation.js';
 import { hours, minutes } from '../time.js';
+import { usualMinimum } from './usual-minimum.js';
 import { codeOf, type PushLeg, type PushView } from './view.js';
 
 // A Live Activity's connection, as a plain function (connection.spec.ts): the
@@ -33,18 +34,22 @@ export const ConnectionSchema = z.object({
 export type Connection = z.infer<typeof ConnectionSchema>;
 
 const WITHIN_MS = hours(24);
-const SAFE_MINUTES = 45;
-const TIGHT_MINUTES = 15;
+/** The least time to go by when the usual minimum isn't known. */
+const LEAST_MINUTES = 15;
+/** This much over the least is safe. */
+const COMFORT_MINUTES = 30;
 
 /**
- * Safe with three quarters of an hour to spare, tight with a quarter, at risk
- * below that. The app takes the walk off first; the backend doesn't know it.
+ * At risk under the usual minimum (usual-minimum.ts), tight up to half an
+ * hour over it, safe from there. The app also counts the walk between gates;
+ * the backend doesn't know it.
  */
-export function verdictOf(spare: number): Verdict {
-  if (spare >= SAFE_MINUTES) {
+export function verdictOf(spare: number, minimum: number | null): Verdict {
+  const least = minimum ?? LEAST_MINUTES;
+  if (spare >= least + COMFORT_MINUTES) {
     return 'SAFE';
   }
-  return spare >= TIGHT_MINUTES ? 'TIGHT' : 'AT_RISK';
+  return spare >= least ? 'TIGHT' : 'AT_RISK';
 }
 
 /** When a leg is scheduled to leave, in ms; never, for one with no time. */
@@ -88,7 +93,15 @@ const stopsFor = (
 export function connectionOf(
   view: Pick<
     PushView,
-    'airlineIcao' | 'number' | 'phase' | 'times' | 'destination' | 'divertedTo' | 'onward'
+    | 'airlineIcao'
+    | 'airlineIata'
+    | 'number'
+    | 'phase'
+    | 'times'
+    | 'origin'
+    | 'destination'
+    | 'divertedTo'
+    | 'onward'
   >,
 ): Connection | null {
   const next = nextFlightOf(view);
@@ -98,6 +111,11 @@ export function connectionOf(
     return null;
   }
   const spare = Math.round((scheduled.getTime() - arrives.getTime()) / minutes(1));
+  // Where the next one leaves is where this one lands (nextFlightOf).
+  const least = usualMinimum({ from: view.origin, at: next.origin, to: next.destination }, [
+    view.airlineIata,
+    next.airlineIata,
+  ]);
   return {
     name: `${next.airlineIata ?? next.airlineIcao} ${next.number}`,
     destination: codeOf(next.destination),
@@ -105,7 +123,7 @@ export function connectionOf(
     terminal: next.depTerminal,
     departs: seconds(departureOf(next.times) ?? scheduled),
     departsScheduled: seconds(scheduled),
-    verdict: stopsFor(view, next) ? 'STOP' : verdictOf(spare),
+    verdict: stopsFor(view, next) ? 'STOP' : verdictOf(spare, least),
   };
 }
 

@@ -8,14 +8,17 @@ export const at = (clock: string): Date => new Date(`2026-11-28T${clock}:00Z`);
 /** The same, in whole seconds, as the pushes write times. */
 export const s = (clock: string): number => at(clock).getTime() / 1000;
 
-export const DCA = { icao: 'KDCA', iata: 'DCA', city: 'Washington', timeZone: 'America/New_York' };
-const LGA = { icao: 'KLGA', iata: 'LGA', city: 'New York', timeZone: 'America/New_York' };
-export const PHL = {
-  icao: 'KPHL',
-  iata: 'PHL',
-  city: 'Philadelphia',
-  timeZone: 'America/New_York',
-};
+const inUs = (iata: string, city: string, timeZone = 'America/New_York') => ({
+  icao: `K${iata}`,
+  iata,
+  city,
+  countryCode: 'US',
+  timeZone,
+});
+export const DCA = inUs('DCA', 'Washington');
+export const LGA = inUs('LGA', 'New York');
+export const PHL = inUs('PHL', 'Philadelphia');
+export const ORD = inUs('ORD', 'Chicago', 'America/Chicago');
 
 export function view(times: Partial<Times> = {}, more: Partial<PushView> = {}): PushView {
   return {

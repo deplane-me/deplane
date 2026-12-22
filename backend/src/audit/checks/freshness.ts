@@ -1,5 +1,6 @@
 import { priorityOf, stateFrom } from '../../push/activity.js';
 import { verdictOf } from '../../push/connection.js';
+import { EVERY_MINIMUM } from '../../push/usual-minimum.js';
 import {
   type Check,
   finding,
@@ -128,15 +129,20 @@ function problemOf(state: ReturnType<typeof stateFrom>): string | null {
     return `${connection.name} leaves ${String(Math.round(gap / 60))} min after it arrives: not a connection`;
   }
   // The same flight stopping has nothing to catch, so no time verdict.
-  const expected = verdictOf(Math.round(gap / 60));
-  return expected === connection.verdict || connection.verdict === 'STOP'
+  if (connection.verdict === 'STOP') {
+    return null;
+  }
+  // The push doesn't say which usual minimum it went by: wrong is a verdict none of them gives.
+  const spare = Math.round(gap / 60);
+  const possible = [...new Set(EVERY_MINIMUM.map((least) => verdictOf(spare, least)))];
+  return possible.includes(connection.verdict)
     ? null
-    : `${connection.name} ${String(Math.round(gap / 60))} min on is ${connection.verdict}, should be ${expected}`;
+    : `${connection.name} ${String(spare)} min on is ${connection.verdict}, should be ${possible.join(' or ')}`;
 }
 
 export const activityConnection: Check = {
   name: 'activity-connection',
-  rule: 'A Live Activity push’s connection, when it has one, leaves after the flight’s best arrival and less than 24 hours after, the flight not cancelled; its verdict is SAFE with 45 minutes or more from that arrival to its scheduled departure, TIGHT with 15, AT_RISK below, or STOP when it is the same flight going on.',
+  rule: 'A Live Activity push’s connection, when it has one, leaves after the flight’s best arrival and less than 24 hours after, the flight not cancelled; its verdict is AT_RISK with less than the usual minimum (docs/connections.md) from that arrival to its scheduled departure, TIGHT up to 30 minutes over it, SAFE from there, or STOP when it is the same flight going on. The push doesn’t say which minimum it went by, so only a verdict that none of them gives is found.',
   run(events) {
     return ofKind(events, 'push.queued').flatMap((event) => {
       const detail = parse(QueuedDetail, event);
