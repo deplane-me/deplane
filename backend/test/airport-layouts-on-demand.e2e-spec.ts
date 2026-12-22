@@ -104,6 +104,31 @@ describe('the layouts of the airports saved flights use (e2e)', () => {
     expect(await destinationLayout()).toEqual({ attribution: '© OpenStreetMap contributors' });
   });
 
+  it('fetches again, inside the 30 days, a layout stored before it had a street side', async () => {
+    await save();
+    await fetchAll();
+    t.clock.advance(DAY);
+    const queue = t.app.get(LayoutQueue);
+    expect(await queue.want(['KSFO', 'YMML'])).toEqual([]);
+    await t.app
+      .get(Database)
+      .db.execute(
+        sql`update airport_layouts set layout = layout - 'doors' - 'stations' - 'taxis' where icao = 'YMML'`,
+      );
+    // It's served as it is meanwhile, and queued once.
+    const { data } = await t.gql(
+      `{ flight(id: "${UA60}") { destination { layout { doors { id } stations { id } taxis { id } } } } }`,
+    );
+    expect(data).toEqual({
+      flight: { destination: { layout: { doors: [], stations: [], taxis: [] } } },
+    });
+    expect(await queue.want(['KSFO', 'YMML'])).toEqual(['YMML']);
+    expect(await queue.want(['YMML'])).toEqual([]);
+    await fetchAll();
+    t.clock.advance(DAY);
+    expect(await queue.want(['YMML'])).toEqual([]);
+  });
+
   it('stops serving a layout that a later fetch finds poor', async () => {
     await save();
     await fetchAll();

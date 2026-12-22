@@ -125,6 +125,16 @@ export const OVERPASS_FIXTURE = {
       ],
       '2026-06-15T12:00:00Z',
     ),
+    // The street side: a door to each terminal, one onto the apron, a station and a taxi rank.
+    node(7001, { entrance: 'yes' }, [-73.788, 40.64]),
+    node(7002, { entrance: 'main' }, [-73.778, 40.649]),
+    node(7003, { entrance: 'yes' }, [-73.789, 40.643]),
+    node(
+      7004,
+      { railway: 'station', network: 'Airport Train', name: 'Terminal 4' },
+      [-73.788, 40.6395],
+    ),
+    node(7005, { amenity: 'taxi' }, [-73.7875, 40.6397]),
     way(5001, { aeroway: 'apron', name: 'Apron A' }, box([-73.792, 40.643], [-73.774, 40.646])),
     way(6001, { aeroway: 'runway', ref: '4L/22R', width: '61' }, [
       [-73.8, 40.63],

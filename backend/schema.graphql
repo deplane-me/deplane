@@ -66,6 +66,32 @@ type LayoutGate {
   coordinates: Coordinates!
 }
 
+"""A door from the street into a terminal."""
+type LayoutDoor {
+  id: String!
+
+  """The terminal it's a door of: LayoutArea.name."""
+  terminal: String
+  coordinates: Coordinates!
+}
+
+"""A station by a terminal, on a train to the airport."""
+type LayoutStation {
+  id: String!
+  name: String
+
+  """The train's own name: AirTrain JFK."""
+  network: String!
+  coordinates: Coordinates!
+}
+
+"""A taxi rank by a terminal."""
+type LayoutTaxiRank {
+  id: String!
+  name: String
+  coordinates: Coordinates!
+}
+
 type AirportLayout {
   """Show this wherever the layout is drawn: © OpenStreetMap contributors."""
   attribution: String!
@@ -85,6 +111,19 @@ type AirportLayout {
   aprons: [LayoutArea!]!
   runways: [LayoutLine!]!
   taxiways: [LayoutLine!]!
+
+  """
+  Added: the terminals' doors from the street, one for each level it's on. Empty when none is mapped, or it can't tell which side of security they're on.
+  """
+  doors: [LayoutDoor!]!
+
+  """
+  Added: the stations by the terminals, but not of a train between gates.
+  """
+  stations: [LayoutStation!]!
+
+  """Added: the taxi ranks by the terminals."""
+  taxis: [LayoutTaxiRank!]!
 }
 
 """Where a flight's gate is on its airport's layout."""

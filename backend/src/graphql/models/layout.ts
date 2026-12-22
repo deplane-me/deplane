@@ -60,6 +60,48 @@ export class LayoutGate {
   coordinates: Coordinates;
 }
 
+@ObjectType({ description: 'A door from the street into a terminal.' })
+export class LayoutDoor {
+  @Field()
+  id: string;
+
+  @Field(() => String, {
+    nullable: true,
+    description: "The terminal it's a door of: LayoutArea.name.",
+  })
+  terminal: string | null;
+
+  @Field(() => Coordinates)
+  coordinates: Coordinates;
+}
+
+@ObjectType({ description: 'A station by a terminal, on a train to the airport.' })
+export class LayoutStation {
+  @Field()
+  id: string;
+
+  @Field(() => String, { nullable: true })
+  name: string | null;
+
+  @Field({ description: "The train's own name: AirTrain JFK." })
+  network: string;
+
+  @Field(() => Coordinates)
+  coordinates: Coordinates;
+}
+
+@ObjectType({ description: 'A taxi rank by a terminal.' })
+export class LayoutTaxiRank {
+  @Field()
+  id: string;
+
+  @Field(() => String, { nullable: true })
+  name: string | null;
+
+  @Field(() => Coordinates)
+  coordinates: Coordinates;
+}
+
 @ObjectType()
 export class AirportLayout {
   @Field({ description: 'Show this wherever the layout is drawn: © OpenStreetMap contributors.' })
@@ -99,6 +141,20 @@ export class AirportLayout {
 
   @Field(() => [LayoutLine])
   taxiways: LayoutLine[];
+
+  @Field(() => [LayoutDoor], {
+    description:
+      "Added: the terminals' doors from the street, one for each level it's on. Empty when none is mapped, or it can't tell which side of security they're on.",
+  })
+  doors: LayoutDoor[];
+
+  @Field(() => [LayoutStation], {
+    description: 'Added: the stations by the terminals, but not of a train between gates.',
+  })
+  stations: LayoutStation[];
+
+  @Field(() => [LayoutTaxiRank], { description: 'Added: the taxi ranks by the terminals.' })
+  taxis: LayoutTaxiRank[];
 }
 
 @ObjectType({ description: "Where a flight's gate is on its airport's layout." })

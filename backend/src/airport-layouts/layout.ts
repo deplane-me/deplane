@@ -33,6 +33,26 @@ export interface LayoutGate {
 /** A parking stand: only for matching a gate name no gate has (gates.ts), not drawn. */
 type LayoutStand = LayoutGate;
 
+/** A door from the street into a terminal (street.ts). */
+export interface LayoutDoor {
+  id: string;
+  /** The name of the terminal it's a door of. */
+  terminal: string | null;
+  coordinates: LonLat;
+}
+
+/** Somewhere by a terminal: a taxi rank, or a station. */
+export interface LayoutPlace {
+  id: string;
+  name: string | null;
+  coordinates: LonLat;
+}
+
+export interface LayoutStation extends LayoutPlace {
+  /** OpenStreetMap's `network`: the train's own name, AirTrain JFK. */
+  network: string;
+}
+
 export interface Layout {
   terminals: LayoutArea[];
   gates: LayoutGate[];
@@ -41,6 +61,10 @@ export interface Layout {
   aprons: LayoutArea[];
   runways: LayoutLine[];
   taxiways: LayoutLine[];
+  /** The street side: not in a layout stored before it was asked for, until it's fetched again. */
+  doors?: LayoutDoor[];
+  stations?: LayoutStation[];
+  taxis?: LayoutPlace[];
 }
 
 /** What every place a layout is drawn shows (ODbL 1.0's attribution), and where it links. */

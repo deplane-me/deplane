@@ -21,14 +21,22 @@ const TIMEOUT_SECONDS = 180;
 
 /**
  * The query: every feature of the layout's kinds inside the aerodrome
- * tagged with the airport's ICAO code, with each one's geometry and
+ * tagged with the airport's ICAO code, and by its terminals the doors,
+ * stations and taxi ranks (street.ts), with each one's geometry and
  * metadata (its last edit's time, for `data_as_of`).
  */
 export function overpassQuery(icao: string): string {
   return [
     `[out:json][timeout:${String(TIMEOUT_SECONDS)}];`,
     `area["aeroway"="aerodrome"]["icao"="${icao.replaceAll(/[^A-Z0-9]/gu, '')}"]->.airport;`,
-    `nwr["aeroway"~"^(${AEROWAYS.join('|')})$"](area.airport);`,
+    `nwr["aeroway"~"^(${AEROWAYS.join('|')})$"](area.airport)->.layout;`,
+    'wr.layout["aeroway"="terminal"]->.terminals;',
+    '(',
+    '  .layout;',
+    '  node["entrance"~"^(yes|main)$"](around.terminals:20);',
+    '  nwr["railway"~"^(station|halt|tram_stop)$"](around.terminals:300);',
+    '  nwr["amenity"="taxi"](around.terminals:300);',
+    ');',
     'out geom meta;',
   ].join('\n');
 }

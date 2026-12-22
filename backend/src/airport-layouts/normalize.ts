@@ -1,3 +1,4 @@
+import { idOf, pointOf, pointsOf, spotOf, tagOf } from './elements.js';
 import { normalizeRef } from './gates.js';
 import {
   areaOf,
@@ -13,6 +14,7 @@ import {
 } from './geometry.js';
 import type { Layout, LayoutArea, LayoutGate, LayoutLine, LonLat } from './layout.js';
 import type { OverpassElement, OverpassJson } from './overpass.js';
+import { streetOf } from './street.js';
 
 // Overpass's answer for an airport (overpass.ts) as the layout Deplane
 // keeps and serves: a pure function of OpenStreetMap's data, with no hand
@@ -34,19 +36,6 @@ type Aeroway =
   | 'apron'
   | 'runway'
   | 'taxiway';
-
-const round = (value: number): number => Math.round(value * 1e6) / 1e6;
-const lonLat = (point: { lat: number; lon: number }): LonLat => [
-  round(point.lon),
-  round(point.lat),
-];
-
-const idOf = (element: OverpassElement): string => `${element.type}/${String(element.id)}`;
-
-const tagOf = (element: OverpassElement, tag: string): string | undefined => element.tags?.[tag];
-
-const pointsOf = (geometry: ({ lat: number; lon: number } | null)[] | undefined): LonLat[] =>
-  (geometry ?? []).flatMap((point) => (point === null ? [] : [lonLat(point)]));
 
 /** A feature's polygons, each its outline then its holes: a closed way's one, or a multipolygon's. */
 function polygonsOf(element: OverpassElement): LonLat[][][] {
@@ -193,14 +182,6 @@ function terminalAt(point: LonLat, terminals: Terminal[]): string | null {
   return nearest === undefined ? null : nearest.terminal.name;
 }
 
-/** Where a gate or stand is: a node's point, or a way's first. */
-function pointOf(element: OverpassElement): LonLat | undefined {
-  if (element.type === 'node') {
-    return lonLat(element);
-  }
-  return element.type === 'way' ? pointsOf(element.geometry)[0] : undefined;
-}
-
 /** Gates (or stands) with a ref, one per ref: the lowest id's. */
 function placesOf(elements: OverpassElement[], terminals: Terminal[]): LayoutGate[] {
   const byRef = new Map<string, LayoutGate>();
@@ -253,16 +234,21 @@ export function normalizeLayout(answer: OverpassJson): { layout: Layout; dataAsO
   );
   const stands = placesOf(of('parking_position'), terminals);
   const aprons = of('apron').flatMap((element) => areasOf(element, polygonsOf(element)));
-  const layout: Layout = {
+  const airside = {
     terminals: terminals.flatMap((terminal) =>
       areasOf(terminal.element, terminal.polygons, terminal.name),
     ),
     gates,
-    stands,
     jetBridges: linesOf(of('jet_bridge')),
     aprons,
+  };
+  const street = streetOf(answer.elements.flatMap(spotOf), airside);
+  const layout: Layout = {
+    ...airside,
+    stands,
     runways: linesOf(of('runway')),
     taxiways: linesOf(of('taxiway')),
+    ...street,
   };
   const used = new Set([
     ...terminals.map((terminal) => idOf(terminal.element)),
@@ -273,6 +259,9 @@ export function normalizeLayout(answer: OverpassJson): { layout: Layout; dataAsO
       ...layout.jetBridges,
       ...layout.runways,
       ...layout.taxiways,
+      ...street.doors,
+      ...street.stations,
+      ...street.taxis,
     ].map((feature) => feature.id),
   ]);
   return {

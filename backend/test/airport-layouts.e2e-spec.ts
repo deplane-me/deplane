@@ -30,6 +30,9 @@ const QUERY = `query($on: LocalDate!) {
       aprons { id name hasGates }
       runways { id widthMeters }
       taxiways { id widthMeters }
+      doors { id terminal coordinates { latitude longitude } }
+      stations { id name network coordinates { latitude longitude } }
+      taxis { id name coordinates { latitude longitude } }
     } }
     destination { icao layout { attribution } }
     departure { gate gatePlace { ref terminal match coordinates { latitude longitude } } }
@@ -119,6 +122,34 @@ describe('airport layouts (e2e)', () => {
       taxiways: [
         { id: 'way/6002', widthMeters: 23 },
         { id: 'way/6003', widthMeters: null },
+      ],
+      // The street side: not the door onto the apron.
+      doors: [
+        {
+          id: 'node/7001',
+          terminal: 'Terminal 4',
+          coordinates: { latitude: 40.64, longitude: -73.788 },
+        },
+        {
+          id: 'node/7002',
+          terminal: 'Terminal 8',
+          coordinates: { latitude: 40.649, longitude: -73.778 },
+        },
+      ],
+      stations: [
+        {
+          id: 'node/7004',
+          name: 'Terminal 4',
+          network: 'Airport Train',
+          coordinates: { latitude: 40.6395, longitude: -73.788 },
+        },
+      ],
+      taxis: [
+        {
+          id: 'node/7005',
+          name: null,
+          coordinates: { latitude: 40.6397, longitude: -73.7875 },
+        },
       ],
     });
     expect(flight.origin.layout?.['terminals']).toMatchObject([

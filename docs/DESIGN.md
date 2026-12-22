@@ -336,9 +336,9 @@ starting together queue one) by `LayoutQueue`
 (`backend/src/airport-layouts/layout-queue.service.ts`), for the built-in list
 and every airport a saved flight uses: on saving, at each poll, at a
 worker's start and by a daily cron (`check-airport-layouts`, which takes in
-the flights saved before), for an airport with no layout or one 30 days old,
-not queued in the last day (`airport_layout_requests`). The airports flights
-bring in are capped at `AIRPORT_LAYOUTS_PER_DAY` in any 24 hours, counted from
+the flights saved before), for an airport with no layout, one 30 days old or
+one fetched before layouts had a street side, not queued in the last day
+(`airport_layout_requests`). The airports flights bring in are capped at `AIRPORT_LAYOUTS_PER_DAY` in any 24 hours, counted from
 those requests, so a public Preview Server can't flood Overpass. Each fetch
 goes 3 minutes after the last in their own queue (`airport-layouts`), so they
 reach the shared Overpass one at a time; a failure keeps what's stored. A
