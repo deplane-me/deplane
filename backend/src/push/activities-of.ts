@@ -1,4 +1,6 @@
 import type { DataSource } from '../data-source.js';
+import { timesToShow } from '../flights/phase.js';
+import type { PollSchedule } from '../flights/poll-schedule.js';
 import { type ActivityRow, openActivities, type Tx, usersOfDevices, watchersOf } from './outbox.js';
 import { type PushView, viewOf } from './view.js';
 
@@ -6,6 +8,12 @@ import { type PushView, viewOf } from './view.js';
 // its device's user sees the flight; and the view itself, for the planner's
 // one import of both.
 export { type PushView, viewOf } from './view.js';
+
+/** The view with its times as they're to be shown at `now` (phase.ts, timesToShow), for the content state. */
+export const shownAt = (view: PushView, now: Date, schedule: PollSchedule): PushView => ({
+  ...view,
+  times: timesToShow(view.phase, view.times, now, schedule),
+});
 
 /** A Live Activity's flight as its device's user sees it. */
 interface Theirs {

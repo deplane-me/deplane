@@ -692,7 +692,7 @@ A poll is never planned past the start of the next band:
 | The last 20 min, landed, taxiing in | every 5 min                                                    |
 | Past its landing time, not down     | every 10 min; every 30 after 2 h; stops at 24                  |
 | In the air with no landing estimate | hourly                                                         |
-| Down 1 h and still no gate time     | stop (some flights never get one); it counts as finished       |
+| Down 1 h and still no gate time     | stop (some never get one); finished, shown by its runway times |
 | At the gate                         | once more 15 min later (the belt), then stop; none past 2 h    |
 | Diverted                            | every 10 min until it's in                                     |
 | Cancelled                           | stop                                                           |

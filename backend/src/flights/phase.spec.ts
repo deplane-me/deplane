@@ -1,6 +1,6 @@
 import { emptyTimes, type Times } from '../providers/observation.js';
 import { flightId, normalizeFlightNumber, parseFlightId, splitIdent } from './flight-id.js';
-import { finishedAt, isDownWithoutGate, isFinished, phaseOf } from './phase.js';
+import { finishedAt, isDownWithoutGate, isFinished, phaseOf, timesToShow } from './phase.js';
 
 const at = (iso: string) => new Date(iso);
 const times = (values: Partial<Times>): Times => ({ ...emptyTimes(), ...values });
@@ -56,6 +56,26 @@ describe('phaseOf', () => {
     expect(isDownWithoutGate('en_route', down, at('2026-12-03T05:00Z'))).toBe(false);
     expect(isDownWithoutGate('diverted', down, at('2026-12-03T05:00Z'))).toBe(false);
     expect(isDownWithoutGate('landed', times({}), at('2026-12-03T05:00Z'))).toBe(false);
+  });
+
+  it('shows a flight over with no gate time by its runway times, not as expected at the gate', () => {
+    const down = times({
+      scheduledOn: at('2026-12-09T19:25Z'),
+      actualOn: at('2026-12-09T19:00Z'),
+      scheduledIn: at('2026-12-09T19:35Z'),
+      estimatedIn: at('2026-12-09T19:08Z'),
+    });
+    expect(timesToShow('landed', down, at('2026-12-09T19:59Z'))).toBe(down);
+    expect(timesToShow('landed', down, at('2026-12-09T20:00Z'))).toEqual({
+      ...down,
+      scheduledIn: null,
+      estimatedIn: null,
+    });
+    // One that got there, and one with no runway schedule to show instead, are as stored.
+    const arrived = { ...down, actualIn: at('2026-12-09T19:09Z') };
+    expect(timesToShow('arrived', arrived, at('2026-12-09T23:00Z'))).toBe(arrived);
+    const unscheduled = { ...down, scheduledOn: null };
+    expect(timesToShow('landed', unscheduled, at('2026-12-09T23:00Z'))).toBe(unscheduled);
   });
 });
 

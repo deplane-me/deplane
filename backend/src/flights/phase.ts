@@ -64,6 +64,23 @@ export function isDownWithoutGate(
 }
 
 /**
+ * The times to show for a flight at `now`: as stored, but once it's over with
+ * no gate time (isDownWithoutGate) without the scheduled and estimated in, so
+ * it's shown by its runway times, down at its wheels-on, and not as expected
+ * at the gate for good. Left alone with no scheduled on to show instead.
+ */
+export function timesToShow(
+  phase: Phase,
+  times: Times,
+  now: Date,
+  schedule: Pick<PollSchedule, 'taxiInStopAfter'> = SHIPPED_SCHEDULE,
+): Times {
+  return times.scheduledOn !== null && isDownWithoutGate(phase, times, now, schedule)
+    ? { ...times, scheduledIn: null, estimatedIn: null }
+    : times;
+}
+
+/**
  * Whether nothing more will happen to it at `now`: at the gate, cancelled, in
  * where it was diverted to, or down an hour with no gate time
  * (isDownWithoutGate). Polling stops (after a last look at the gate).
