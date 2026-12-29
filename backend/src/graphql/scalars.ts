@@ -15,6 +15,10 @@ export const DateTimeScalar = new GraphQLScalarType<Date, string>({
     return isoSeconds(value);
   },
   parseValue(value) {
+    // iOS 1.0 sends reportClientEvents' observedAt as whole seconds since 1970.
+    if (typeof value === 'number' && !Number.isNaN(new Date(value * 1000).getTime())) {
+      return new Date(value * 1000);
+    }
     if (typeof value !== 'string' || Number.isNaN(Date.parse(value))) {
       throw invalid('A DateTime is an ISO 8601 instant: 2026-11-28T03:10:00Z');
     }

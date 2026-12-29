@@ -268,7 +268,7 @@ export class DeliveryAudit {
     );
   }
 
-  /** sendTestNotification's alert, past the outbox. */
+  /** testNotification's alert, past the outbox. */
   async test(
     dataSource: DataSource,
     deviceId: string,

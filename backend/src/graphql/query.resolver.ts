@@ -6,7 +6,7 @@ import { SearchService } from '../flights/search.service.js';
 import { ServerId } from '../server/server-id.service.js';
 import type { GraphqlContext } from './loaders.js';
 import { Flight } from './models/flight.js';
-import { MyFlights } from './models/lists.js';
+import { AirportConditions, MyFlights } from './models/lists.js';
 import { LocalDate } from './scalars.js';
 
 /**
@@ -27,7 +27,7 @@ export class QueryResolver {
   })
   async myFlights(@Context() context: GraphqlContext) {
     const mine = await this.mine.myFlights(context.dataSource, context.userId);
-    return { ...mine, serverId: await this.server.id() };
+    return { ...mine, serverId: await this.server.id(), notices: [] };
   }
 
   @Query(() => Flight, {
@@ -58,10 +58,26 @@ export class QueryResolver {
   })
   flightsByRoute(
     @Args('origin') origin: string,
-    @Args('destination') destination: string,
+    @Args('destination', {
+      type: () => String,
+      nullable: true,
+      description:
+        'Optional only so older apps that leave it out still work: send it. Left out, the answer is every destination’s, capped at the first 45 flights of the day.',
+    })
+    destination: string | null | undefined,
     @Args('on', { type: () => LocalDate }) on: string,
     @Context() context: GraphqlContext,
   ) {
-    return this.search.byRoute(context.dataSource, origin, destination, on);
+    return this.search.byRoute(context.dataSource, origin, destination ?? null, on);
+  }
+
+  @Query(() => [AirportConditions], {
+    description: 'Always empty: airport operations were never known.',
+    deprecationReason: 'Always empty. Kept for iOS 1.0.',
+  })
+  airportConditions(
+    @Args('codes', { type: () => [String] }) _codes: string[],
+  ): AirportConditions[] {
+    return [];
   }
 }

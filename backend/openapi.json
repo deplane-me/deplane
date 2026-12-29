@@ -768,6 +768,10 @@
             "type": "string",
             "description": "The build: the image tag CI baked in (IMAGE), or unknown; for showing"
           },
+          "version": {
+            "type": "string",
+            "description": "Deprecated: `build` again, which iOS 1.0 can’t pair without"
+          },
           "apiVersion": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -829,6 +833,7 @@
           "name",
           "platform",
           "build",
+          "version",
           "apiVersion",
           "oldestApiVersion",
           "release",

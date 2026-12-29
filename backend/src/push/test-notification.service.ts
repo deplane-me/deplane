@@ -23,7 +23,7 @@ const notConfigured = (): FlightsError =>
   );
 
 /**
- * sendTestNotification: one alert to a device now, past the outbox, or why
+ * testNotification: one alert to a device now, past the outbox, or why
  * not; sendTestNotifications: the same alert to every phone this server
  * notifies, each with how it went. Both go the way every push does (PUSH:
  * straight to Apple, or through the relay).

@@ -15,6 +15,8 @@ export interface History {
   delays: (number | null)[];
   usualMinutes: number | null;
   divertedCount: number;
+  /** The same count, by iOS 1.0's name (docs/api-versioning.md). */
+  diverted: number;
 }
 
 export const HISTORY_DAYS = 60;
@@ -60,9 +62,11 @@ export function historyOf(legs: PastLeg[]): History | null {
       }
     }
   }
+  const divertedCount = counted.filter((leg) => leg.phase === 'diverted').length;
   return {
     delays,
     usualMinutes: median(blocks),
-    divertedCount: counted.filter((leg) => leg.phase === 'diverted').length,
+    divertedCount,
+    diverted: divertedCount,
   };
 }

@@ -74,7 +74,7 @@ describe('pushes through a push relay (e2e, PUSH=relay)', () => {
 
   it('sends a test notification through the relay, and drops a token Apple says is gone', async () => {
     await register(t.gql);
-    expect((await testNotification(t.gql)).data.sendTestNotification).toMatchObject({
+    expect((await testNotification(t.gql)).data.testNotification).toMatchObject({
       sent: true,
       reason: null,
     });
@@ -96,7 +96,10 @@ describe('pushes through a push relay (e2e, PUSH=relay)', () => {
     stub.refuse(410, 'Unregistered', true);
     const gone = await testNotification(t.gql);
     expect(gone.errors).toBeUndefined();
-    expect(gone.data.sendTestNotification).toMatchObject({ sent: false, reason: 'Unregistered' });
+    expect(gone.data.testNotification).toMatchObject({
+      sent: false,
+      reason: 'Unregistered',
+    });
     expect((await pushStatus(t.gql)).data.pushStatus.device).toMatchObject({
       hasApnsToken: false,
     });
@@ -136,7 +139,7 @@ describe('pushes through a push relay (e2e, PUSH=relay)', () => {
       { deviceId: IPAD, name: 'Dale’s iPad', sent: false, reason: 'BadDeviceToken' },
       { deviceId: PHONE, name: 'Dale’s iPhone', sent: true, reason: null },
     ]);
-    // The same alert sendTestNotification sends, the way every push goes.
+    // The same alert testNotification sends, the way every push goes.
     const [alert] = stub.alerts(ALERTS);
     expect(alert).toMatchObject({
       pushType: 'alert',
@@ -224,8 +227,8 @@ describe('pushes through a push relay (e2e, PUSH=relay)', () => {
     await stub.stop();
     const unreachable = await testNotification(t.gql);
     expect(unreachable.errors).toBeUndefined();
-    expect(unreachable.data.sendTestNotification).toMatchObject({ sent: false });
-    expect(unreachable.data.sendTestNotification.reason).toMatch(
+    expect(unreachable.data.testNotification).toMatchObject({ sent: false });
+    expect(unreachable.data.testNotification.reason).toMatch(
       /^Couldn't reach the push relay: .+$/u,
     );
     const { data } = await t.gql<{ pushSettings: { relay: unknown } }>(SETTINGS);

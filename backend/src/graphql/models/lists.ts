@@ -2,9 +2,45 @@ import { Field, Float, ID, Int, ObjectType, registerEnumType } from '@nestjs/gra
 
 import { Flight } from './flight.js';
 import { FlightDataProvider, SpendCaps } from './provider.js';
+import { Airport } from './reference.js';
 
 // The schema's other types: my flights, the provider's usage (code first:
 // CONTRACT.md's schema; fields marked "Added" go beyond it).
+
+// Never answered any more: Notice, Operations and AirportConditions are here
+// so iOS 1.0's queries, which name them, still run (docs/api-versioning.md).
+
+@ObjectType({
+  description: 'Deprecated: an airport-wide notice. None is ever answered.',
+})
+export class Notice {
+  @Field()
+  text: string;
+
+  @Field(() => Airport)
+  airport: Airport;
+}
+
+export enum Operations {
+  NORMAL = 'NORMAL',
+  MINOR = 'MINOR',
+  MAJOR = 'MAJOR',
+}
+registerEnumType(Operations, {
+  name: 'Operations',
+  description: 'Deprecated: how an airport was running (AirportConditions).',
+});
+
+@ObjectType({
+  description: 'Deprecated: an airport’s delays. None is ever answered.',
+})
+export class AirportConditions {
+  @Field(() => Airport)
+  airport: Airport;
+
+  @Field(() => Operations, { nullable: true })
+  operations: Operations | null;
+}
 
 @ObjectType()
 export class MyFlights {
@@ -27,6 +63,12 @@ export class MyFlights {
       'Added: the server that answered, as serverInfo.id: a copy kept from another server is not this one’s.',
   })
   serverId: string;
+
+  @Field(() => [Notice], {
+    description: 'Always empty: airport notices were never known.',
+    deprecationReason: 'Always empty. Kept for iOS 1.0.',
+  })
+  notices: Notice[];
 }
 
 export enum CallStatus {
@@ -97,6 +139,24 @@ export class Usage {
       'The month’s, the day’s and the hour’s caps every call is held to, as spendCaps answers them.',
   })
   caps: SpendCaps;
+
+  @Field(() => Float, {
+    deprecationReason: 'Use caps.monthlyCapUsd. Kept for iOS 1.0.',
+  })
+  capUsd: number;
+
+  @Field(() => Float, {
+    deprecationReason: 'Use caps.dailyCapUsd. Kept for iOS 1.0.',
+  })
+  dayCapUsd: number;
+
+  @Field(() => Float, {
+    deprecationReason: 'Use caps.hourlyCapUsd. Kept for iOS 1.0.',
+  })
+  hourCapUsd: number;
+
+  @Field({ deprecationReason: 'Use flightData.provider. Kept for iOS 1.0.' })
+  provider: string;
 
   @Field(() => Float, {
     description: 'Added: where searches stop, so the rest of the month’s cap is kept for tracking.',

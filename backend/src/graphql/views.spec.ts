@@ -16,16 +16,27 @@ const SFO: AirportRow = {
 };
 
 describe('airportOf', () => {
-  it('gives a stored airport’s coordinates', () => {
-    const airport = airportOf(SFO, 'KSFO');
-    expect(airport).toMatchObject({ coordinates: { latitude: 37.62, longitude: -122.37 } });
-    expect(airport).not.toHaveProperty('latitude');
-    expect(airport).not.toHaveProperty('longitude');
+  it('gives a stored airport’s coordinates, and iOS 1.0’s two fields', () => {
+    expect(airportOf(SFO, 'KSFO')).toMatchObject({
+      coordinates: { latitude: 37.62, longitude: -122.37 },
+      latitude: 37.62,
+      longitude: -122.37,
+    });
   });
 
   it('gives an airport reduced to its codes no coordinates', () => {
-    const expired = { ...SFO, name: 'KSFO', latitude: null, longitude: null, source: 'expired' };
-    expect(airportOf(expired, 'KSFO')).toMatchObject({ coordinates: null });
+    const expired = {
+      ...SFO,
+      name: 'KSFO',
+      latitude: null,
+      longitude: null,
+      source: 'expired',
+    };
+    expect(airportOf(expired, 'KSFO')).toMatchObject({
+      coordinates: null,
+      latitude: 0,
+      longitude: 0,
+    });
   });
 
   it('gives one it has no row for no coordinates either', () => {

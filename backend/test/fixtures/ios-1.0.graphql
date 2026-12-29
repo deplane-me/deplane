@@ -1,0 +1,2161 @@
+# Every document the iPhone app 1.0.0 sends, one after another between the
+# rules: test/schema.spec.ts checks the served schema still answers them all.
+# From the released app, so never edited; gone when 1.0 is.
+
+# myFlights
+query MyFlights {
+  myFlights {
+    flights {
+      id
+      number
+      localDepartureDate
+      phase
+      codeshares
+      distanceMiles
+      progress
+      observedAt
+      saved
+      airline {
+        icao
+        iata
+        name
+        callsign
+        alliance
+        phone
+        website
+      }
+      origin {
+        icao
+        iata
+        name
+        city
+        countryCode
+        timeZone
+        latitude
+        longitude
+      }
+      destination {
+        icao
+        iata
+        name
+        city
+        countryCode
+        timeZone
+        latitude
+        longitude
+      }
+      divertedTo {
+        icao
+        iata
+        name
+        city
+        countryCode
+        timeZone
+        latitude
+        longitude
+      }
+      aircraft {
+        type
+        typeCode
+        registration
+      }
+      departure {
+        terminal
+        gate
+        gateWas
+        gateChangedAt
+        scheduledOut
+        estimatedOut
+        actualOut
+        scheduledOff
+        estimatedOff
+        actualOff
+        timeZone
+      }
+      arrival {
+        terminal
+        gate
+        baggage
+        scheduledOn
+        estimatedOn
+        actualOn
+        scheduledIn
+        estimatedIn
+        actualIn
+        timeZone
+      }
+      inbound {
+        id
+        number
+        localDepartureDate
+        phase
+        codeshares
+        distanceMiles
+        progress
+        observedAt
+        saved
+        airline {
+          icao
+          iata
+          name
+          callsign
+          alliance
+          phone
+          website
+        }
+        origin {
+          icao
+          iata
+          name
+          city
+          countryCode
+          timeZone
+          latitude
+          longitude
+        }
+        destination {
+          icao
+          iata
+          name
+          city
+          countryCode
+          timeZone
+          latitude
+          longitude
+        }
+        divertedTo {
+          icao
+          iata
+          name
+          city
+          countryCode
+          timeZone
+          latitude
+          longitude
+        }
+        aircraft {
+          type
+          typeCode
+          registration
+        }
+        departure {
+          terminal
+          gate
+          gateWas
+          gateChangedAt
+          scheduledOut
+          estimatedOut
+          actualOut
+          scheduledOff
+          estimatedOff
+          actualOff
+          timeZone
+        }
+        arrival {
+          terminal
+          gate
+          baggage
+          scheduledOn
+          estimatedOn
+          actualOn
+          scheduledIn
+          estimatedIn
+          actualIn
+          timeZone
+        }
+      }
+      earlierLegs {
+        id
+        number
+        localDepartureDate
+        phase
+        codeshares
+        distanceMiles
+        progress
+        observedAt
+        saved
+        airline {
+          icao
+          iata
+          name
+          callsign
+          alliance
+          phone
+          website
+        }
+        origin {
+          icao
+          iata
+          name
+          city
+          countryCode
+          timeZone
+          latitude
+          longitude
+        }
+        destination {
+          icao
+          iata
+          name
+          city
+          countryCode
+          timeZone
+          latitude
+          longitude
+        }
+        divertedTo {
+          icao
+          iata
+          name
+          city
+          countryCode
+          timeZone
+          latitude
+          longitude
+        }
+        aircraft {
+          type
+          typeCode
+          registration
+        }
+        departure {
+          terminal
+          gate
+          gateWas
+          gateChangedAt
+          scheduledOut
+          estimatedOut
+          actualOut
+          scheduledOff
+          estimatedOff
+          actualOff
+          timeZone
+        }
+        arrival {
+          terminal
+          gate
+          baggage
+          scheduledOn
+          estimatedOn
+          actualOn
+          scheduledIn
+          estimatedIn
+          actualIn
+          timeZone
+        }
+      }
+      history {
+        delays
+        usualMinutes
+        diverted
+      }
+      changes {
+        at
+        field
+        old
+        new
+        text
+      }
+    }
+    past {
+      id
+      number
+      localDepartureDate
+      phase
+      codeshares
+      distanceMiles
+      progress
+      observedAt
+      saved
+      airline {
+        icao
+        iata
+        name
+        callsign
+        alliance
+        phone
+        website
+      }
+      origin {
+        icao
+        iata
+        name
+        city
+        countryCode
+        timeZone
+        latitude
+        longitude
+      }
+      destination {
+        icao
+        iata
+        name
+        city
+        countryCode
+        timeZone
+        latitude
+        longitude
+      }
+      divertedTo {
+        icao
+        iata
+        name
+        city
+        countryCode
+        timeZone
+        latitude
+        longitude
+      }
+      aircraft {
+        type
+        typeCode
+        registration
+      }
+      departure {
+        terminal
+        gate
+        gateWas
+        gateChangedAt
+        scheduledOut
+        estimatedOut
+        actualOut
+        scheduledOff
+        estimatedOff
+        actualOff
+        timeZone
+      }
+      arrival {
+        terminal
+        gate
+        baggage
+        scheduledOn
+        estimatedOn
+        actualOn
+        scheduledIn
+        estimatedIn
+        actualIn
+        timeZone
+      }
+    }
+    notices {
+      airport {
+        icao
+        iata
+        name
+        city
+        countryCode
+        timeZone
+        latitude
+        longitude
+      }
+      text
+    }
+    generatedAt
+    serverId
+  }
+}
+
+#---
+
+# myFlightsOld
+query MyFlights {
+  myFlights {
+    flights {
+      id
+      number
+      localDepartureDate
+      phase
+      codeshares
+      distanceMiles
+      progress
+      observedAt
+      saved
+      airline {
+        icao
+        iata
+        name
+        callsign
+        alliance
+        phone
+        website
+      }
+      origin {
+        icao
+        iata
+        name
+        city
+        countryCode
+        timeZone
+        latitude
+        longitude
+      }
+      destination {
+        icao
+        iata
+        name
+        city
+        countryCode
+        timeZone
+        latitude
+        longitude
+      }
+      divertedTo {
+        icao
+        iata
+        name
+        city
+        countryCode
+        timeZone
+        latitude
+        longitude
+      }
+      aircraft {
+        type
+        typeCode
+        registration
+      }
+      departure {
+        terminal
+        gate
+        gateWas
+        gateChangedAt
+        scheduledOut
+        estimatedOut
+        actualOut
+        scheduledOff
+        estimatedOff
+        actualOff
+        timeZone
+      }
+      arrival {
+        terminal
+        gate
+        baggage
+        scheduledOn
+        estimatedOn
+        actualOn
+        scheduledIn
+        estimatedIn
+        actualIn
+        timeZone
+      }
+      inbound {
+        id
+        number
+        localDepartureDate
+        phase
+        codeshares
+        distanceMiles
+        progress
+        observedAt
+        saved
+        airline {
+          icao
+          iata
+          name
+          callsign
+          alliance
+          phone
+          website
+        }
+        origin {
+          icao
+          iata
+          name
+          city
+          countryCode
+          timeZone
+          latitude
+          longitude
+        }
+        destination {
+          icao
+          iata
+          name
+          city
+          countryCode
+          timeZone
+          latitude
+          longitude
+        }
+        divertedTo {
+          icao
+          iata
+          name
+          city
+          countryCode
+          timeZone
+          latitude
+          longitude
+        }
+        aircraft {
+          type
+          typeCode
+          registration
+        }
+        departure {
+          terminal
+          gate
+          gateWas
+          gateChangedAt
+          scheduledOut
+          estimatedOut
+          actualOut
+          scheduledOff
+          estimatedOff
+          actualOff
+          timeZone
+        }
+        arrival {
+          terminal
+          gate
+          baggage
+          scheduledOn
+          estimatedOn
+          actualOn
+          scheduledIn
+          estimatedIn
+          actualIn
+          timeZone
+        }
+      }
+      earlierLegs {
+        id
+        number
+        localDepartureDate
+        phase
+        codeshares
+        distanceMiles
+        progress
+        observedAt
+        saved
+        airline {
+          icao
+          iata
+          name
+          callsign
+          alliance
+          phone
+          website
+        }
+        origin {
+          icao
+          iata
+          name
+          city
+          countryCode
+          timeZone
+          latitude
+          longitude
+        }
+        destination {
+          icao
+          iata
+          name
+          city
+          countryCode
+          timeZone
+          latitude
+          longitude
+        }
+        divertedTo {
+          icao
+          iata
+          name
+          city
+          countryCode
+          timeZone
+          latitude
+          longitude
+        }
+        aircraft {
+          type
+          typeCode
+          registration
+        }
+        departure {
+          terminal
+          gate
+          gateWas
+          gateChangedAt
+          scheduledOut
+          estimatedOut
+          actualOut
+          scheduledOff
+          estimatedOff
+          actualOff
+          timeZone
+        }
+        arrival {
+          terminal
+          gate
+          baggage
+          scheduledOn
+          estimatedOn
+          actualOn
+          scheduledIn
+          estimatedIn
+          actualIn
+          timeZone
+        }
+      }
+      history {
+        delays
+        usualMinutes
+        diverted
+      }
+      changes {
+        at
+        field
+        old
+        new
+        text
+      }
+    }
+    past {
+      id
+      number
+      localDepartureDate
+      phase
+      codeshares
+      distanceMiles
+      progress
+      observedAt
+      saved
+      airline {
+        icao
+        iata
+        name
+        callsign
+        alliance
+        phone
+        website
+      }
+      origin {
+        icao
+        iata
+        name
+        city
+        countryCode
+        timeZone
+        latitude
+        longitude
+      }
+      destination {
+        icao
+        iata
+        name
+        city
+        countryCode
+        timeZone
+        latitude
+        longitude
+      }
+      divertedTo {
+        icao
+        iata
+        name
+        city
+        countryCode
+        timeZone
+        latitude
+        longitude
+      }
+      aircraft {
+        type
+        typeCode
+        registration
+      }
+      departure {
+        terminal
+        gate
+        gateWas
+        gateChangedAt
+        scheduledOut
+        estimatedOut
+        actualOut
+        scheduledOff
+        estimatedOff
+        actualOff
+        timeZone
+      }
+      arrival {
+        terminal
+        gate
+        baggage
+        scheduledOn
+        estimatedOn
+        actualOn
+        scheduledIn
+        estimatedIn
+        actualIn
+        timeZone
+      }
+    }
+    notices {
+      airport {
+        icao
+        iata
+        name
+        city
+        countryCode
+        timeZone
+        latitude
+        longitude
+      }
+      text
+    }
+  }
+}
+
+#---
+
+# flight
+query Flight($id: ID!) {
+  flight(id: $id) {
+    id
+    number
+    localDepartureDate
+    phase
+    codeshares
+    distanceMiles
+    progress
+    observedAt
+    saved
+    airline {
+      icao
+      iata
+      name
+      callsign
+      alliance
+      phone
+      website
+    }
+    origin {
+      icao
+      iata
+      name
+      city
+      countryCode
+      timeZone
+      latitude
+      longitude
+    }
+    destination {
+      icao
+      iata
+      name
+      city
+      countryCode
+      timeZone
+      latitude
+      longitude
+    }
+    divertedTo {
+      icao
+      iata
+      name
+      city
+      countryCode
+      timeZone
+      latitude
+      longitude
+    }
+    aircraft {
+      type
+      typeCode
+      registration
+    }
+    departure {
+      terminal
+      gate
+      gateWas
+      gateChangedAt
+      scheduledOut
+      estimatedOut
+      actualOut
+      scheduledOff
+      estimatedOff
+      actualOff
+      timeZone
+    }
+    arrival {
+      terminal
+      gate
+      baggage
+      scheduledOn
+      estimatedOn
+      actualOn
+      scheduledIn
+      estimatedIn
+      actualIn
+      timeZone
+    }
+    inbound {
+      id
+      number
+      localDepartureDate
+      phase
+      codeshares
+      distanceMiles
+      progress
+      observedAt
+      saved
+      airline {
+        icao
+        iata
+        name
+        callsign
+        alliance
+        phone
+        website
+      }
+      origin {
+        icao
+        iata
+        name
+        city
+        countryCode
+        timeZone
+        latitude
+        longitude
+      }
+      destination {
+        icao
+        iata
+        name
+        city
+        countryCode
+        timeZone
+        latitude
+        longitude
+      }
+      divertedTo {
+        icao
+        iata
+        name
+        city
+        countryCode
+        timeZone
+        latitude
+        longitude
+      }
+      aircraft {
+        type
+        typeCode
+        registration
+      }
+      departure {
+        terminal
+        gate
+        gateWas
+        gateChangedAt
+        scheduledOut
+        estimatedOut
+        actualOut
+        scheduledOff
+        estimatedOff
+        actualOff
+        timeZone
+      }
+      arrival {
+        terminal
+        gate
+        baggage
+        scheduledOn
+        estimatedOn
+        actualOn
+        scheduledIn
+        estimatedIn
+        actualIn
+        timeZone
+      }
+    }
+    earlierLegs {
+      id
+      number
+      localDepartureDate
+      phase
+      codeshares
+      distanceMiles
+      progress
+      observedAt
+      saved
+      airline {
+        icao
+        iata
+        name
+        callsign
+        alliance
+        phone
+        website
+      }
+      origin {
+        icao
+        iata
+        name
+        city
+        countryCode
+        timeZone
+        latitude
+        longitude
+      }
+      destination {
+        icao
+        iata
+        name
+        city
+        countryCode
+        timeZone
+        latitude
+        longitude
+      }
+      divertedTo {
+        icao
+        iata
+        name
+        city
+        countryCode
+        timeZone
+        latitude
+        longitude
+      }
+      aircraft {
+        type
+        typeCode
+        registration
+      }
+      departure {
+        terminal
+        gate
+        gateWas
+        gateChangedAt
+        scheduledOut
+        estimatedOut
+        actualOut
+        scheduledOff
+        estimatedOff
+        actualOff
+        timeZone
+      }
+      arrival {
+        terminal
+        gate
+        baggage
+        scheduledOn
+        estimatedOn
+        actualOn
+        scheduledIn
+        estimatedIn
+        actualIn
+        timeZone
+      }
+    }
+    history {
+      delays
+      usualMinutes
+      diverted
+    }
+    changes {
+      at
+      field
+      old
+      new
+      text
+    }
+  }
+}
+
+#---
+
+# flightWithPosition
+query Flight($id: ID!) {
+  flight(id: $id) {
+    id
+    number
+    localDepartureDate
+    phase
+    codeshares
+    distanceMiles
+    progress
+    observedAt
+    saved
+    airline {
+      icao
+      iata
+      name
+      callsign
+      alliance
+      phone
+      website
+    }
+    origin {
+      icao
+      iata
+      name
+      city
+      countryCode
+      timeZone
+      latitude
+      longitude
+    }
+    destination {
+      icao
+      iata
+      name
+      city
+      countryCode
+      timeZone
+      latitude
+      longitude
+    }
+    divertedTo {
+      icao
+      iata
+      name
+      city
+      countryCode
+      timeZone
+      latitude
+      longitude
+    }
+    aircraft {
+      type
+      typeCode
+      registration
+    }
+    departure {
+      terminal
+      gate
+      gateWas
+      gateChangedAt
+      scheduledOut
+      estimatedOut
+      actualOut
+      scheduledOff
+      estimatedOff
+      actualOff
+      timeZone
+    }
+    arrival {
+      terminal
+      gate
+      baggage
+      scheduledOn
+      estimatedOn
+      actualOn
+      scheduledIn
+      estimatedIn
+      actualIn
+      timeZone
+    }
+    inbound {
+      id
+      number
+      localDepartureDate
+      phase
+      codeshares
+      distanceMiles
+      progress
+      observedAt
+      saved
+      airline {
+        icao
+        iata
+        name
+        callsign
+        alliance
+        phone
+        website
+      }
+      origin {
+        icao
+        iata
+        name
+        city
+        countryCode
+        timeZone
+        latitude
+        longitude
+      }
+      destination {
+        icao
+        iata
+        name
+        city
+        countryCode
+        timeZone
+        latitude
+        longitude
+      }
+      divertedTo {
+        icao
+        iata
+        name
+        city
+        countryCode
+        timeZone
+        latitude
+        longitude
+      }
+      aircraft {
+        type
+        typeCode
+        registration
+      }
+      departure {
+        terminal
+        gate
+        gateWas
+        gateChangedAt
+        scheduledOut
+        estimatedOut
+        actualOut
+        scheduledOff
+        estimatedOff
+        actualOff
+        timeZone
+      }
+      arrival {
+        terminal
+        gate
+        baggage
+        scheduledOn
+        estimatedOn
+        actualOn
+        scheduledIn
+        estimatedIn
+        actualIn
+        timeZone
+      }
+    }
+    earlierLegs {
+      id
+      number
+      localDepartureDate
+      phase
+      codeshares
+      distanceMiles
+      progress
+      observedAt
+      saved
+      airline {
+        icao
+        iata
+        name
+        callsign
+        alliance
+        phone
+        website
+      }
+      origin {
+        icao
+        iata
+        name
+        city
+        countryCode
+        timeZone
+        latitude
+        longitude
+      }
+      destination {
+        icao
+        iata
+        name
+        city
+        countryCode
+        timeZone
+        latitude
+        longitude
+      }
+      divertedTo {
+        icao
+        iata
+        name
+        city
+        countryCode
+        timeZone
+        latitude
+        longitude
+      }
+      aircraft {
+        type
+        typeCode
+        registration
+      }
+      departure {
+        terminal
+        gate
+        gateWas
+        gateChangedAt
+        scheduledOut
+        estimatedOut
+        actualOut
+        scheduledOff
+        estimatedOff
+        actualOff
+        timeZone
+      }
+      arrival {
+        terminal
+        gate
+        baggage
+        scheduledOn
+        estimatedOn
+        actualOn
+        scheduledIn
+        estimatedIn
+        actualIn
+        timeZone
+      }
+    }
+    history {
+      delays
+      usualMinutes
+      diverted
+    }
+    changes {
+      at
+      field
+      old
+      new
+      text
+    }
+    position {
+      at
+      latitude
+      longitude
+      altitudeFeet
+      groundSpeedMph
+      heading
+    }
+  }
+}
+
+#---
+
+# byNumber
+query FlightsByNumber($airline: String!, $number: String!, $on: LocalDate!) {
+  flightsByNumber(airline: $airline, number: $number, on: $on) {
+    id
+    number
+    localDepartureDate
+    phase
+    codeshares
+    distanceMiles
+    progress
+    observedAt
+    saved
+    airline {
+      icao
+      iata
+      name
+      callsign
+      alliance
+      phone
+      website
+    }
+    origin {
+      icao
+      iata
+      name
+      city
+      countryCode
+      timeZone
+      latitude
+      longitude
+    }
+    destination {
+      icao
+      iata
+      name
+      city
+      countryCode
+      timeZone
+      latitude
+      longitude
+    }
+    divertedTo {
+      icao
+      iata
+      name
+      city
+      countryCode
+      timeZone
+      latitude
+      longitude
+    }
+    aircraft {
+      type
+      typeCode
+      registration
+    }
+    departure {
+      terminal
+      gate
+      gateWas
+      gateChangedAt
+      scheduledOut
+      estimatedOut
+      actualOut
+      scheduledOff
+      estimatedOff
+      actualOff
+      timeZone
+    }
+    arrival {
+      terminal
+      gate
+      baggage
+      scheduledOn
+      estimatedOn
+      actualOn
+      scheduledIn
+      estimatedIn
+      actualIn
+      timeZone
+    }
+  }
+}
+
+#---
+
+# byRoute
+query FlightsByRoute($origin: String!, $destination: String, $on: LocalDate!) {
+  flightsByRoute(origin: $origin, destination: $destination, on: $on) {
+    id
+    number
+    localDepartureDate
+    phase
+    codeshares
+    distanceMiles
+    progress
+    observedAt
+    saved
+    airline {
+      icao
+      iata
+      name
+      callsign
+      alliance
+      phone
+      website
+    }
+    origin {
+      icao
+      iata
+      name
+      city
+      countryCode
+      timeZone
+      latitude
+      longitude
+    }
+    destination {
+      icao
+      iata
+      name
+      city
+      countryCode
+      timeZone
+      latitude
+      longitude
+    }
+    divertedTo {
+      icao
+      iata
+      name
+      city
+      countryCode
+      timeZone
+      latitude
+      longitude
+    }
+    aircraft {
+      type
+      typeCode
+      registration
+    }
+    departure {
+      terminal
+      gate
+      gateWas
+      gateChangedAt
+      scheduledOut
+      estimatedOut
+      actualOut
+      scheduledOff
+      estimatedOff
+      actualOff
+      timeZone
+    }
+    arrival {
+      terminal
+      gate
+      baggage
+      scheduledOn
+      estimatedOn
+      actualOn
+      scheduledIn
+      estimatedIn
+      actualIn
+      timeZone
+    }
+  }
+}
+
+#---
+
+# conditions
+query AirportConditions($codes: [String!]!) {
+  airportConditions(codes: $codes) {
+    airport {
+      icao
+      iata
+      name
+      city
+      countryCode
+      timeZone
+      latitude
+      longitude
+    }
+    operations
+  }
+}
+
+#---
+
+# usage
+query Usage {
+  usage {
+    month
+    spentUsd
+    capUsd
+    calls
+    exhausted
+  }
+}
+
+#---
+
+# add
+mutation AddFlight($id: ID!) {
+  addFlight(id: $id) {
+    id
+    number
+    localDepartureDate
+    phase
+    codeshares
+    distanceMiles
+    progress
+    observedAt
+    saved
+    airline {
+      icao
+      iata
+      name
+      callsign
+      alliance
+      phone
+      website
+    }
+    origin {
+      icao
+      iata
+      name
+      city
+      countryCode
+      timeZone
+      latitude
+      longitude
+    }
+    destination {
+      icao
+      iata
+      name
+      city
+      countryCode
+      timeZone
+      latitude
+      longitude
+    }
+    divertedTo {
+      icao
+      iata
+      name
+      city
+      countryCode
+      timeZone
+      latitude
+      longitude
+    }
+    aircraft {
+      type
+      typeCode
+      registration
+    }
+    departure {
+      terminal
+      gate
+      gateWas
+      gateChangedAt
+      scheduledOut
+      estimatedOut
+      actualOut
+      scheduledOff
+      estimatedOff
+      actualOff
+      timeZone
+    }
+    arrival {
+      terminal
+      gate
+      baggage
+      scheduledOn
+      estimatedOn
+      actualOn
+      scheduledIn
+      estimatedIn
+      actualIn
+      timeZone
+    }
+    inbound {
+      id
+      number
+      localDepartureDate
+      phase
+      codeshares
+      distanceMiles
+      progress
+      observedAt
+      saved
+      airline {
+        icao
+        iata
+        name
+        callsign
+        alliance
+        phone
+        website
+      }
+      origin {
+        icao
+        iata
+        name
+        city
+        countryCode
+        timeZone
+        latitude
+        longitude
+      }
+      destination {
+        icao
+        iata
+        name
+        city
+        countryCode
+        timeZone
+        latitude
+        longitude
+      }
+      divertedTo {
+        icao
+        iata
+        name
+        city
+        countryCode
+        timeZone
+        latitude
+        longitude
+      }
+      aircraft {
+        type
+        typeCode
+        registration
+      }
+      departure {
+        terminal
+        gate
+        gateWas
+        gateChangedAt
+        scheduledOut
+        estimatedOut
+        actualOut
+        scheduledOff
+        estimatedOff
+        actualOff
+        timeZone
+      }
+      arrival {
+        terminal
+        gate
+        baggage
+        scheduledOn
+        estimatedOn
+        actualOn
+        scheduledIn
+        estimatedIn
+        actualIn
+        timeZone
+      }
+    }
+    earlierLegs {
+      id
+      number
+      localDepartureDate
+      phase
+      codeshares
+      distanceMiles
+      progress
+      observedAt
+      saved
+      airline {
+        icao
+        iata
+        name
+        callsign
+        alliance
+        phone
+        website
+      }
+      origin {
+        icao
+        iata
+        name
+        city
+        countryCode
+        timeZone
+        latitude
+        longitude
+      }
+      destination {
+        icao
+        iata
+        name
+        city
+        countryCode
+        timeZone
+        latitude
+        longitude
+      }
+      divertedTo {
+        icao
+        iata
+        name
+        city
+        countryCode
+        timeZone
+        latitude
+        longitude
+      }
+      aircraft {
+        type
+        typeCode
+        registration
+      }
+      departure {
+        terminal
+        gate
+        gateWas
+        gateChangedAt
+        scheduledOut
+        estimatedOut
+        actualOut
+        scheduledOff
+        estimatedOff
+        actualOff
+        timeZone
+      }
+      arrival {
+        terminal
+        gate
+        baggage
+        scheduledOn
+        estimatedOn
+        actualOn
+        scheduledIn
+        estimatedIn
+        actualIn
+        timeZone
+      }
+    }
+    history {
+      delays
+      usualMinutes
+      diverted
+    }
+    changes {
+      at
+      field
+      old
+      new
+      text
+    }
+  }
+}
+
+#---
+
+# remove
+mutation RemoveFlight($id: ID!) {
+  removeFlight(id: $id)
+}
+
+#---
+
+# mockClock
+query MockClock {
+  mockClock {
+    now
+    speed
+    ownTime
+    realNow
+    anchorReal
+    anchorWorld
+  }
+}
+
+#---
+
+# mockScenarios
+query MockScenarios {
+  mockScenarios
+}
+
+#---
+
+# setMockClock
+mutation SetMockClock($speed: Float, $jumpMinutes: Int) {
+  setMockClock(speed: $speed, jumpMinutes: $jumpMinutes) {
+    now
+    speed
+    ownTime
+    realNow
+    anchorReal
+    anchorWorld
+  }
+}
+
+#---
+
+# startMockJourney
+mutation StartMockJourney($scenario: String!, $speed: Float!) {
+  startMockJourney(scenario: $scenario, speed: $speed) {
+    flight {
+      id
+    }
+    clock {
+      now
+      speed
+      ownTime
+      realNow
+      anchorReal
+      anchorWorld
+    }
+  }
+}
+
+#---
+
+# resetMockWorld
+mutation ResetMockWorld {
+  resetMockWorld {
+    now
+    speed
+    ownTime
+    realNow
+    anchorReal
+    anchorWorld
+  }
+}
+
+#---
+
+# registerDevice
+mutation RegisterDevice($input: RegisterDeviceInput!) {
+  registerDevice(input: $input) {
+    id
+    name
+    environment
+    notifications
+    liveActivities
+    hasApnsToken
+    hasStartToken
+    updatedAt
+  }
+}
+
+#---
+
+# pushStatus
+query PushStatus($deviceId: ID!) {
+  pushStatus(deviceId: $deviceId) {
+    configured
+    device {
+      id
+      name
+      environment
+      notifications
+      liveActivities
+      hasApnsToken
+      hasStartToken
+      updatedAt
+    }
+  }
+}
+
+#---
+
+# registerLiveActivity
+mutation RegisterLiveActivity($deviceId: ID!, $flightId: ID!, $token: String!) {
+  registerLiveActivity(deviceId: $deviceId, flightId: $flightId, token: $token)
+}
+
+#---
+
+# endLiveActivity
+mutation EndLiveActivity($deviceId: ID!, $flightId: ID!) {
+  endLiveActivity(deviceId: $deviceId, flightId: $flightId)
+}
+
+#---
+
+# setDeviceNotify
+mutation SetDeviceNotify($deviceId: ID!, $notify: Boolean!) {
+  setDeviceNotify(deviceId: $deviceId, notify: $notify) {
+    id
+  }
+}
+
+#---
+
+# pushRegistration
+query PushRegistration {
+  pushRegistration {
+    tokens
+    topic
+    relayUrl
+    serverKey
+  }
+}
+
+#---
+
+# removeDevice
+mutation RemoveDevice($deviceId: ID!) {
+  removeDevice(deviceId: $deviceId)
+}
+
+#---
+
+# viewer
+query Viewer {
+  viewer {
+    id
+    canManageServer
+  }
+}
+
+#---
+
+# sendTestNotification
+mutation SendTestNotification($deviceId: ID!) {
+  sendTestNotification(deviceId: $deviceId)
+}
+
+#---
+
+# auditTimeline
+query AuditTimeline($flight: String!) {
+  auditTimeline(flight: $flight) {
+    until
+    spentUsd
+    truncated
+    flights {
+      flightId
+      originTimeZone
+      destinationTimeZone
+    }
+    findings {
+      check
+      severity
+      message
+      eventIds
+    }
+    counts {
+      name
+      count
+    }
+    events {
+      id
+      at
+      kind
+      flightId
+      legId
+      deviceId
+      correlationId
+      causeId
+      callId
+      outboxId
+      summary
+      detail
+    }
+  }
+}
+
+#---
+
+# auditSummary
+query AuditSummary($flight: String!) {
+  auditTimeline(flight: $flight) {
+    spentUsd
+    truncated
+    counts {
+      name
+      count
+    }
+    findings {
+      check
+      severity
+      message
+    }
+  }
+}
+
+#---
+
+# reportClientEvents
+mutation ReportClientEvents($deviceId: ID!, $events: [ClientEventInput!]!) {
+  reportClientEvents(deviceId: $deviceId, events: $events) {
+    accepted
+    rejected {
+      index
+      reason
+    }
+  }
+}
+
+#---
+
+# usageReport
+query UsageReport($days: Int!, $timeZone: String!) {
+  usage {
+    month
+    spentUsd
+    capUsd
+    calls
+    exhausted
+    searchCapUsd
+    hourSpentUsd
+    hourCapUsd
+    daySpentUsd
+    dayCapUsd
+    provider
+    flightData {
+      id
+      name
+      madeUp
+    }
+    projectedMonthUsd
+    monthResetsAt
+    dayFreesAt
+    hourFreesAt
+    recentCalls {
+      at
+      endpoint
+      purpose
+      status
+      pages
+      costUsd
+    }
+    byPurpose {
+      purpose
+      label
+      description
+      calls
+      spentUsd
+    }
+    byEndpoint {
+      endpoint
+      purpose
+      calls
+      pages
+      spentUsd
+      unitPriceUsd
+    }
+    byFlight(limit: 20) {
+      legId
+      flightId
+      name
+      origin
+      destination
+      calls
+      spentUsd
+      purposes {
+        purpose
+        label
+        calls
+        spentUsd
+      }
+    }
+    byDay(days: $days, timeZone: $timeZone) {
+      date
+      calls
+      spentUsd
+      purposes {
+        purpose
+        label
+        spentUsd
+      }
+    }
+    refusals {
+      reason
+      count
+      lastAt
+    }
+  }
+}
+
+#---
+
+# usageReportOld
+query UsageReport($days: Int!, $timeZone: String!) {
+  usage {
+    month
+    spentUsd
+    capUsd
+    calls
+    exhausted
+    searchCapUsd
+    hourSpentUsd
+    hourCapUsd
+    daySpentUsd
+    dayCapUsd
+    provider
+    projectedMonthUsd
+    monthResetsAt
+    dayFreesAt
+    hourFreesAt
+    recentCalls {
+      at
+      endpoint
+      purpose
+      status
+      pages
+      costUsd
+    }
+    byPurpose {
+      purpose
+      label
+      description
+      calls
+      spentUsd
+    }
+    byEndpoint {
+      endpoint
+      purpose
+      calls
+      pages
+      spentUsd
+      unitPriceUsd
+    }
+    byFlight(limit: 20) {
+      legId
+      flightId
+      name
+      origin
+      destination
+      calls
+      spentUsd
+      purposes {
+        purpose
+        label
+        calls
+        spentUsd
+      }
+    }
+    byDay(days: $days, timeZone: $timeZone) {
+      date
+      calls
+      spentUsd
+      purposes {
+        purpose
+        label
+        spentUsd
+      }
+    }
+    refusals {
+      reason
+      count
+      lastAt
+    }
+  }
+}
+
+#---
+
+# createPairing
+mutation CreatePairing($name: String) {
+  createPairing(name: $name) {
+    id
+    code
+    link
+    expiresAt
+  }
+}
+
+#---
+
+# pairing
+query Pairing($id: ID!) {
+  pairing(id: $id) {
+    id
+    expiresAt
+    redeemedAt
+    deviceName
+  }
+}
+
+#---
+
+# pairedDevices
+query PairedDevices {
+  pairedDevices {
+    keyId
+    name
+    createdAt
+    lastUsedAt
+    current
+  }
+}
+
+#---
+
+# revokePairedDevice
+mutation RevokePairedDevice($keyId: ID!) {
+  revokePairedDevice(keyId: $keyId)
+}
+
+#---
+
+# serverInfo
+query ServerInfo {
+  serverInfo {
+    id
+    name
+    platform
+    version
+    dataSources
+    previewOnly
+    routes {
+      kind
+      address
+      label
+    }
+    realFlightData {
+      id
+      name
+      madeUp
+    }
+  }
+}

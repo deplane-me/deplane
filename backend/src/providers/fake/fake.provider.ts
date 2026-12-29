@@ -74,10 +74,14 @@ export class FakeProvider implements FlightProvider {
   }
 
   byRoute(
-    route: { originIcao: string; destinationIcao: string; localDate: string },
+    route: {
+      originIcao: string;
+      destinationIcao: string | null;
+      localDate: string;
+    },
     context: CallContext,
   ) {
-    const maxPages = 2;
+    const maxPages = route.destinationIcao === null ? 3 : 2;
     // The timetable, as AeroAPI's /schedules is: scheduled times and type,
     // never a flight's state, however near the day.
     return this.call(
@@ -89,7 +93,8 @@ export class FakeProvider implements FlightProvider {
           .filter(
             (flight) =>
               flight.template.origin === route.originIcao &&
-              flight.template.destination === route.destinationIcao,
+              (route.destinationIcao === null ||
+                flight.template.destination === route.destinationIcao),
           )
           .map((flight) => ({
             observation: timetableOf(flight),

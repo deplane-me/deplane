@@ -43,7 +43,7 @@ describe('tokens with PUSH=apns (e2e, APNs stub)', () => {
     await register(t.gql, { apnsToken: `dh1.${'Qk'.repeat(60)}` });
     const { data, errors } = await testNotification(t.gql);
     expect(errors).toBeUndefined();
-    expect(data.sendTestNotification).toMatchObject({
+    expect(data.testNotification).toMatchObject({
       sent: false,
       reason: 'A relay handle, but pushes go straight to APNs (PUSH=apns)',
     });

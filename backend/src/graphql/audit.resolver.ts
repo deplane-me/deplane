@@ -29,6 +29,7 @@ function asTimeline(timeline: Timeline): AuditTimeline {
     at: row.at,
     kind: row.kind,
     flightId: row.flightId ?? (row.legId === null ? null : (flightOfLeg.get(row.legId) ?? null)),
+    legId: row.legId,
     deviceId: row.deviceId,
     correlationId: row.correlationId,
     causeId: id(row.causeId),

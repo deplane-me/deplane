@@ -8,7 +8,9 @@ import {
   type GraphQLSchema,
   isEnumType,
   isObjectType,
+  parse,
   printSchema,
+  validate,
 } from 'graphql';
 
 import { AppModule } from '../src/app.module.js';
@@ -82,6 +84,16 @@ describe('the GraphQL schema', () => {
   it('serves all of CONTRACT.md’s schema, unchanged', () => {
     const contract = buildSchema(readFileSync('test/fixtures/contract.graphql', 'utf8'));
     expect(missing(contract, served)).toEqual([]);
+  });
+
+  // The released apps' own documents: one that fails here is an app that breaks.
+  it('answers everything iOS 1.0 asks', () => {
+    const documents = readFileSync('test/fixtures/ios-1.0.graphql', 'utf8').split(/^#---$/mu);
+    expect(documents).toHaveLength(34);
+    const problems = documents.flatMap((document) =>
+      validate(served, parse(document)).map((error) => error.message),
+    );
+    expect(problems).toEqual([]);
   });
 
   it('would notice a field taken away or changed', () => {

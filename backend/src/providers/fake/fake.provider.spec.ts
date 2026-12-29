@@ -25,10 +25,15 @@ describe('the fake provider', () => {
       { originIcao: 'KSFO', destinationIcao: 'KJFK', localDate: '2026-11-27' },
       search,
     );
+    await provider.byRoute(
+      { originIcao: 'KSFO', destinationIcao: null, localDate: '2026-11-27' },
+      search,
+    );
     expect(asked.map((spec) => [spec.endpoint, spec.maxPages])).toEqual([
       ['/flights/{ident}', 1],
       ['/schedules/{date_start}/{date_end}', 1],
       ['/schedules/{date_start}/{date_end}', 2],
+      ['/schedules/{date_start}/{date_end}', 3],
     ]);
   });
 

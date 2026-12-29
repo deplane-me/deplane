@@ -85,7 +85,7 @@ it. The proxy drops a local socket after
 
 ## In every push
 
-Every APNs payload the backend sends (alerts, `sendTestNotification`, Live
+Every APNs payload the backend sends (alerts, `testNotification`, Live
 Activity start, update and end, refreshes) has `"server": "<serverInfo.id>"`
 at the top level, beside `aps`. A Live Activity's `content-state` keeps its
 shape: `server` is never in it. It's added as the push is sent

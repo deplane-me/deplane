@@ -192,7 +192,7 @@ export const sharedAlert = (
   sharedBy,
 });
 
-/** The one alert sendTestNotification sends. */
+/** The one alert testNotification sends. */
 export const testAlert = (): AlertPayload => ({
   aps: {
     alert: { title: 'Deplane', body: 'Notifications from the server work.' },

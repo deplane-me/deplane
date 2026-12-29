@@ -2,7 +2,8 @@ import request from 'supertest';
 
 import type { TestApp } from './app.js';
 
-// Every root field of the schema as served, each called once with the least
+// Every root field of the schema as served (deprecated ones too: they still
+// answer), each called once with the least
 // it needs to run: its required arguments made up from their introspected
 // types (a value a phone would send for the names it knows, else any value of
 // the type), and `{ __typename }` for an object. For
@@ -38,7 +39,7 @@ const REF =
   'kind name ofType { kind name ofType { kind name ofType { kind name ofType { kind name } } } }';
 const INTROSPECTION = `{ schema: __schema { queryType { name } mutationType { name } types {
   kind name enumValues { name }
-  fields { name type { ${REF} } args { name defaultValue type { ${REF} } } }
+  fields(includeDeprecated: true) { name type { ${REF} } args { name defaultValue type { ${REF} } } }
   inputFields { name defaultValue type { ${REF} } }
 } } }`;
 

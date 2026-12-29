@@ -33,6 +33,7 @@ export class ViewerResolver {
     const owner = context.role === 'owner';
     return {
       keyId: context.apiKeyId,
+      id: context.apiKeyId,
       userId: context.userId,
       name: await this.users.nameOf(context.userId),
       role: owner ? UserRole.OWNER : UserRole.MEMBER,

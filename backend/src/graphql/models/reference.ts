@@ -15,6 +15,9 @@ export enum FlightPhase {
 }
 registerEnumType(FlightPhase, { name: 'FlightPhase' });
 
+const NOT_KEPT = 'Not kept: always null. Kept for iOS 1.0.';
+const USE_COORDINATES = 'Use coordinates: this is 0 where it isn’t known. Kept for iOS 1.0.';
+
 @ObjectType()
 export class Airline {
   @Field({ description: 'ICAO, the key: UAL.' })
@@ -28,6 +31,18 @@ export class Airline {
 
   @Field()
   name: string;
+
+  @Field(() => String, { nullable: true, deprecationReason: NOT_KEPT })
+  callsign: string | null;
+
+  @Field(() => String, { nullable: true, deprecationReason: NOT_KEPT })
+  alliance: string | null;
+
+  @Field(() => String, { nullable: true, deprecationReason: NOT_KEPT })
+  phone: string | null;
+
+  @Field(() => String, { nullable: true, deprecationReason: NOT_KEPT })
+  website: string | null;
 }
 
 @ObjectType({ description: 'Added: a place, in degrees (WGS 84).' })
@@ -68,4 +83,10 @@ export class Airport {
       'Added: where it is. Null when not known: an airport filled in from FlightAware whose data has since been cleared, which is only its codes.',
   })
   coordinates: Coordinates | null;
+
+  @Field(() => Float, { deprecationReason: USE_COORDINATES })
+  latitude: number;
+
+  @Field(() => Float, { deprecationReason: USE_COORDINATES })
+  longitude: number;
 }

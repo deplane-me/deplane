@@ -82,11 +82,24 @@ describe('pushes with no APNs key (e2e)', () => {
   });
 
   it('refuses a test notification, saying why', async () => {
-    const { data, errors } = await t.gql<{ sendTestNotification: unknown } | null>(
-      `mutation($d: ID!) { sendTestNotification(deviceId: $d) { deviceId sent reason } }`,
+    const { data, errors } = await t.gql<{ testNotification: unknown } | null>(
+      `mutation($d: ID!) { testNotification(deviceId: $d) { deviceId sent reason } }`,
       { d: PHONE },
     );
     expect(data).toBeNull();
+    expect(errors?.[0]).toMatchObject({
+      message: 'Push notifications aren’t set up on the server (it has no APNs key or push relay).',
+      extensions: { code: 'PROVIDER_UNAVAILABLE' },
+    });
+  });
+
+  // docs/api-versioning.md: iOS 1.0's shape, a Boolean with the reason beside it.
+  it('tells iOS 1.0 the same, beside false', async () => {
+    const { data, errors } = await t.gql<{ sendTestNotification: boolean }>(
+      'mutation($d: ID!) { sendTestNotification(deviceId: $d) }',
+      { d: PHONE },
+    );
+    expect(data).toEqual({ sendTestNotification: false });
     expect(errors?.[0]).toMatchObject({
       message: 'Push notifications aren’t set up on the server (it has no APNs key or push relay).',
       extensions: { code: 'PROVIDER_UNAVAILABLE' },

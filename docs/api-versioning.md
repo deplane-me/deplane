@@ -2,8 +2,8 @@
 
 How an app and a Deplane server tell whether they can work together, so the
 app can say "update the app" or "update the server" in plain words instead of
-breaking. Every server reports its API version from now on; the iPhone app
-doesn't read it yet. The numbers live in one place,
+breaking. Every server reports its API version; the iPhone app reads it, and
+says its own, from 1.1. The numbers live in one place,
 `backend/src/server/api-version.ts`. The rest of the API is docs/api.md.
 
 ## What a server says
@@ -117,7 +117,8 @@ The app's version and build, then `; api=<n>`, the API it was built for (its
 reads it leniently (`parseAppHeader` in `backend/src/server/api-version.ts`):
 any order after the version, any spacing and case in `api`, the first 200
 characters. A request without it, or with one it can't read, is answered as
-ever: no request is refused for lacking it. Today nothing sends it. The
+ever: no request is refused for lacking it. The iPhone app sends it from
+1.1. The
 server logs each app version it sees, once per process.
 
 ## `APP_TOO_OLD`
@@ -148,6 +149,7 @@ refused for it: the app can always find out why.
 | 1   | 0.1.0          | The first versioned API: the same as 0, plus the fields above, `GET /api/info` and `X-Deplane-App`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | 1   | after 0.2.0    | Before the app's first release, what no app asks for any more was taken out with no bump (as no released app breaks): `airportConditions`, `MyFlights.notices` and `.conditions`, `Flight.source`, `Airline`'s always-null fields, GraphQL's `serverInfo { apiVersion oldestApiVersion }` (`/api/info` and `POST /api/pair` say them) and the other unused fields and arguments (the pull request lists them).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | 1   | after 0.2.0    | Still before the app's first release, with the iPhone app changed in step, the shape the app uses made right with no bump (no released app breaks, and none self-hosts yet): `Airport.latitude`/`.longitude` gone (`coordinates`), `flightsByRoute`'s `destination` required, `Usage.caps` for `capUsd`/`dayCapUsd`/`hourCapUsd`, `Usage.provider` gone (`flightData`), `serverInfo.build` for `version` (and `POST /api/pair`'s `server.build`), `Query.server` folded into `serverInfo`, `Viewer.keyId`, `Person.deviceCount`/`flightCount`, `History.divertedCount`, enums for `ProviderCall.status` and `UsageRefusal.reason`, `ClientEventInput.observedAt` a `DateTime`, `sendTestNotification` answering a `TestNotificationResult`, `PushStatus.configured` gone (`pushRegistration.tokens`), `UsageFlight.noFlight` for `legId`, `AuditEvent.legId` gone, `downtimes` with no `limit`, and the web's and the audit script's repeats (the pull request lists them all). |
+| 1   | after 0.2.0    | iOS 1.0.0 was released asking for 0.2.0's API, so all it asks for that the two rows above took out is answered again, deprecated (below), with no bump. What came in its place stays; the `TestNotificationResult` is now `testNotification`'s.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 ## Deprecated, still answered
 
@@ -155,6 +157,23 @@ Fields (and ways of asking) kept so apps that still use them aren't refused,
 and taken out (with an `apiVersion` bump) once those apps are gone.
 Deprecating one doesn't bump anything; making an argument required does.
 
-None today: before the app's first release, the deprecated `Airport.latitude`
-and `.longitude` and `flightsByRoute` with no `destination` were taken out
-outright (History, above).
+For iOS 1.0, which sends no `X-Deplane-App`. `backend/test/schema.spec.ts`
+checks every document it sends (`backend/test/fixtures/ios-1.0.graphql`)
+against the schema:
+
+| Kept                                                          | Use instead               |
+| ------------------------------------------------------------- | ------------------------- |
+| `flightsByRoute` with no `destination` (the first 45 flights) | send it                   |
+| `airportConditions`, `MyFlights.notices` (always empty)       | nothing                   |
+| `Airline.callsign`, `.alliance`, `.phone`, `.website` (null)  | nothing                   |
+| `Airport.latitude`, `.longitude` (0 when not known)           | `coordinates`             |
+| `Usage.capUsd`, `.dayCapUsd`, `.hourCapUsd`                   | `caps`                    |
+| `Usage.provider`                                              | `flightData`              |
+| `UsageFlight.legId`                                           | `noFlight`                |
+| `History.diverted`                                            | `divertedCount`           |
+| `Viewer.id`                                                   | `keyId`                   |
+| `AuditEvent.legId`                                            | `flightId`                |
+| `sendTestNotification`, a Boolean with any error beside it    | `testNotification`        |
+| `PushStatus.configured`                                       | `pushRegistration.tokens` |
+| `serverInfo.version`, and in `POST /api/pair`'s `server`      | `build`                   |
+| `ClientEventInput.observedAt` as a number of seconds          | a `DateTime` string       |

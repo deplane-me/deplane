@@ -38,9 +38,9 @@ afterAll(async () => {
 
 const ALERT_ROWS = "kind = 'alert'";
 
-/** sendTestNotification's answer for the phone. */
+/** testNotification's answer for the phone. */
 const tested = (sent: boolean, reason: string | null) => ({
-  data: { sendTestNotification: { deviceId: PHONE, name: 'Dale’s iPhone', sent, reason } },
+  data: { testNotification: { deviceId: PHONE, name: 'Dale’s iPhone', sent, reason } },
 });
 
 const removeDevice = (gql: TestApp['gql']) =>
@@ -151,7 +151,7 @@ describe('devices and alerts (e2e, fake provider, APNs stub)', () => {
       expect(refused.errors?.[0]).toMatchObject({
         message: 'This device has no notification token yet: allow notifications first.',
         extensions: { code: 'BAD_INPUT' },
-        path: ['sendTestNotification'],
+        path: ['testNotification'],
       });
     });
   });

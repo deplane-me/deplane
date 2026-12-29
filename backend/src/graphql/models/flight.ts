@@ -155,6 +155,11 @@ export class History {
 
   @Field(() => Int, { description: 'How many of those flights were diverted.' })
   divertedCount: number;
+
+  @Field(() => Int, {
+    deprecationReason: 'Use divertedCount. Kept for iOS 1.0.',
+  })
+  diverted: number;
 }
 
 @ObjectType()
