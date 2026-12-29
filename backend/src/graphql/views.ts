@@ -30,6 +30,10 @@ export function airlineOf(row: AirlineRow | null, icao: string): Airline {
     icao,
     iata: row?.iata ?? null,
     name: row?.name ?? icao,
+    callsign: null,
+    alliance: null,
+    phone: null,
+    website: null,
   };
 }
 
@@ -51,5 +55,7 @@ export function airportOf(row: AirportRow | null, icao: string): Airport {
     countryCode: row?.countryCode ?? null,
     timeZone: row?.timeZone ?? 'UTC',
     coordinates: latitude === null || longitude === null ? null : { latitude, longitude },
+    latitude: latitude ?? 0,
+    longitude: longitude ?? 0,
   };
 }

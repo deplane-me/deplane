@@ -23,6 +23,8 @@ export interface ServerDescription {
   platform: Platform;
   /** The build: the image tag CI baked in (IMAGE), as GET /api/info's `build`. */
   build: string;
+  /** The build again, by iOS 1.0's name: it can't read a pairing answer without it (docs/api-versioning.md). */
+  version: string;
   /** The API this server speaks, and the oldest app API it answers (api-version.ts). */
   apiVersion: number;
   oldestApiVersion: number;
@@ -70,6 +72,7 @@ export class ServerInfoService {
       name: nameOf(get('SERVER_NAME'), platform),
       platform,
       build: get('IMAGE'),
+      version: get('IMAGE'),
       ...apiVersionInfo(),
       dataSources,
       routes: routesOf({

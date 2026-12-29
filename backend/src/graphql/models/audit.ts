@@ -33,6 +33,12 @@ export class AuditEvent {
   })
   flightId: string | null;
 
+  @Field(() => ID, {
+    nullable: true,
+    deprecationReason: 'Use flightId. Kept for iOS 1.0.',
+  })
+  legId: string | null;
+
   @Field(() => ID, { nullable: true })
   deviceId: string | null;
 

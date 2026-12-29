@@ -27,6 +27,12 @@ export class Viewer {
   keyId: string | null;
 
   @Field(() => ID, {
+    nullable: true,
+    deprecationReason: 'Use keyId (the key) or userId (the user). Kept for iOS 1.0.',
+  })
+  id: string | null;
+
+  @Field(() => ID, {
     description:
       'Added: the user asking: the key’s user, or the owner for a request with no key. Stable for the user’s life on this server, whichever of their devices asks.',
   })

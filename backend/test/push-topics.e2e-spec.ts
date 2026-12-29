@@ -83,7 +83,7 @@ describe('pushing to more than one app (e2e, APNS_TOPICS, APNs stub)', () => {
     expect(stub.alerts(IPAD_ALERTS).map((push) => push.headers['apns-topic'])).toEqual([
       'me.deplane.app',
     ]);
-    expect((await testNotification(t.gql)).data.sendTestNotification).toMatchObject({
+    expect((await testNotification(t.gql)).data.testNotification).toMatchObject({
       sent: true,
     });
     expect(stub.alerts(ALERTS).at(-1)?.headers['apns-topic']).toBe(DEV);
@@ -124,8 +124,8 @@ describe('pushing to more than one app (e2e, APNS_TOPICS, APNs stub)', () => {
       .db.execute(sql`update devices set topic = 'me.deplane.app.old' where id = ${PHONE}`);
     const { data, errors } = await testNotification(t.gql);
     expect(errors).toBeUndefined();
-    expect(data.sendTestNotification.sent).toBe(false);
-    expect(data.sendTestNotification.reason).toContain(
+    expect(data.testNotification.sent).toBe(false);
+    expect(data.testNotification.reason).toContain(
       "me.deplane.app.old isn't one of this server's apps (APNS_TOPIC, APNS_TOPICS)",
     );
     expect(stub.pushes).toEqual([]);

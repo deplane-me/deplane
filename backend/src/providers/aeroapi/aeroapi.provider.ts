@@ -158,7 +158,7 @@ export class AeroApiProvider implements FlightProvider {
   byRoute(
     route: {
       originIcao: string;
-      destinationIcao: string;
+      destinationIcao: string | null;
       localDate: string;
       timeZone: string;
     },
@@ -176,11 +176,12 @@ export class AeroApiProvider implements FlightProvider {
       window,
       {
         origin: route.originIcao,
-        destination: route.destinationIcao,
+        ...(route.destinationIcao === null ? {} : { destination: route.destinationIcao }),
         include_codeshares: false,
       },
-      // 15 a page: 30 covers nearly every pair of airports in a day.
-      2,
+      // 15 a page: 30 covers nearly every pair of airports in a day. An
+      // airport alone (iOS 1.0's search) stops at its first 45.
+      route.destinationIcao === null ? 3 : 2,
       context,
     );
   }

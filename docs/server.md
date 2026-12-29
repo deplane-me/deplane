@@ -396,7 +396,7 @@ app registers its phone (`registerDevice`, with its tokens and its two
 Settings switches) in a data source; a phone gets the pushes of that data source's saved
 flights only, so the preview pushes its own made-up flights, for free. The GraphQL
 is in `backend/schema.graphql` (`pushStatus`, `registerDevice`, `removeDevice`,
-`registerLiveActivity`, `endLiveActivity`, `sendTestNotification`), behind the
+`registerLiveActivity`, `endLiveActivity`, `testNotification`), behind the
 same API key.
 
 What's sent, and when:
@@ -441,7 +441,7 @@ and phones register again. If the relay is one only the server reaches
 (`http://relay:8080` beside it in a compose file), set
 `PUSH_RELAY_PUBLIC_URL` to where phones reach the same relay.
 
-`sendTestNotification` sends one alert now and says how it went (`sent`, or
+`testNotification` sends one alert now and says how it went (`sent`, or
 APNs' `reason`); one it can't try (pushes off, no such device, no
 notification token) is an error. `sendTestNotifications` sends the same
 alert to every phone `pushSettings.notifiableDevices` counts (notifications

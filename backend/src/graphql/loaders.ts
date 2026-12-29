@@ -1,4 +1,5 @@
 import DataLoader from 'dataloader';
+import type { GraphQLFormattedError } from 'graphql';
 
 import type { DataSource } from '../data-source.js';
 import type { History } from '../flights/history.js';
@@ -80,4 +81,6 @@ export interface GraphqlContext {
   /** The request's data source (X-Flights-Mode: src/data-source.ts). Every resolver works in it. */
   dataSource: DataSource;
   loaders: Loaders;
+  /** Errors to answer beside a field's data (soft-errors.ts). */
+  softErrors: GraphQLFormattedError[];
 }

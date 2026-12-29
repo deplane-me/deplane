@@ -64,7 +64,7 @@ export class SpendResolver {
     description:
       'Added: calls and spend by flight this month, most spent first; the calls tied to no flight are one row (noFlight), and the flights since removed another.',
   })
-  byFlight(
+  async byFlight(
     @Args('limit', {
       type: () => Int,
       defaultValue: DEFAULT_FLIGHTS,
@@ -76,7 +76,12 @@ export class SpendResolver {
     if (limit < 1 || limit > MAX_FLIGHTS) {
       throw badInput(`limit is 1 to ${String(MAX_FLIGHTS)} flights.`);
     }
-    return this.spend.byFlight(this.calls(context), limit);
+    const rows = await this.spend.byFlight(this.calls(context), limit);
+    // iOS 1.0 tells the rows apart by legId, and takes null for the calls tied to no flight.
+    return rows.map((row) => ({
+      ...row,
+      legId: row.noFlight ? null : (row.flightId ?? 'removed'),
+    }));
   }
 
   @ResolveField(() => [UsageDay], {

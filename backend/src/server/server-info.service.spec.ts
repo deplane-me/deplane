@@ -64,6 +64,7 @@ describe('ServerInfoService', () => {
       name: 'Studio',
       platform: 'macos',
       build: '31-689a4f3',
+      version: '31-689a4f3',
       apiVersion: API_VERSION,
       oldestApiVersion: OLDEST_API_VERSION,
       release: apiVersionInfo().release,

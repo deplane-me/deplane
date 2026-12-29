@@ -41,6 +41,7 @@ const PairedSchema = z
         build: z
           .string()
           .describe('The build: the image tag CI baked in (IMAGE), or unknown; for showing'),
+        version: z.string().describe('Deprecated: `build` again, which iOS 1.0 can’t pair without'),
         apiVersion: z
           .int()
           .describe('The API this server speaks (docs/api-versioning.md); absent: API 0'),

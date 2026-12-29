@@ -270,6 +270,6 @@ another server's, and the app's next registration fixes it.
 
 ## Test it
 
-`sendTestNotification(deviceId:)` and `sendTestNotifications` work as before:
+`testNotification(deviceId:)` and `sendTestNotifications` work as before:
 through the relay with the handle. A relay's `GET /health` answers
 `{"ok":true,"topics":[…],"version":"…","rawTokens":false}`.

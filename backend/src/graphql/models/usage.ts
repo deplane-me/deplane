@@ -62,6 +62,14 @@ export class UsageFlight {
   })
   flightId: string | null;
 
+  @Field(() => ID, {
+    nullable: true,
+    description:
+      'Tells a row from the others, no longer a leg’s id; null for the calls tied to no flight.',
+    deprecationReason: 'Use flightId, else noFlight. Kept for iOS 1.0.',
+  })
+  legId: string | null;
+
   @Field({
     description:
       'The row of the calls tied to no flight: searches, reference lookups. False for a flight’s, and for the removed flights’.',

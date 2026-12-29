@@ -153,9 +153,15 @@ describe('auth and search (e2e, fake provider)', () => {
     expect(await t.calls()).toBe(2);
   });
 
-  it('refuses a route search with no destination', async () => {
-    const { errors } = await t.gql(`{ flightsByRoute(origin: "KEWR", on: "2026-11-27") { id } }`);
-    expect(errors?.[0]?.message).toMatch(/destination/u);
+  // Deprecated (docs/api-versioning.md): iOS 1.0 leaves the destination out.
+  it('still lists an airport’s departures with no destination, for iOS 1.0', async () => {
+    const { data } = await t.gql<{ flightsByRoute: Flight[] }>(
+      `{ flightsByRoute(origin: "KEWR", on: "2026-11-27") { id } }`,
+    );
+    expect(data.flightsByRoute.map((each) => each.id)).toEqual([
+      'UAL2012-KEWR-2026-11-27',
+      'TAP202-KEWR-2026-11-27',
+    ]);
   });
 
   it('leaves out a flight whose origin has no time zone, rather than guess its date', async () => {

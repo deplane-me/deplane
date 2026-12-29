@@ -22,6 +22,7 @@ const MEMBER_FIELDS: ReadonlySet<string> = new Set([
   'Query.flight',
   'Query.flightsByNumber',
   'Query.flightsByRoute',
+  'Query.airportConditions',
   'Query.pushStatus',
   'Query.pushRegistration',
   'Query.viewer',
@@ -33,6 +34,7 @@ const MEMBER_FIELDS: ReadonlySet<string> = new Set([
   'Mutation.removeDevice',
   'Mutation.registerLiveActivity',
   'Mutation.endLiveActivity',
+  'Mutation.testNotification',
   'Mutation.sendTestNotification',
   'Mutation.reportClientEvents',
   // Another device of their own (a code for them, not a new member), and whether it's been used.

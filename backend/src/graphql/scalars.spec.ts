@@ -23,6 +23,12 @@ describe('the DateTime scalar', () => {
     ).toEqual(new Date('2026-11-28T03:10:00Z'));
     expect(() => DateTimeScalar.parseLiteral({ kind: Kind.INT, value: '3' })).toThrow('ISO 8601');
   });
+
+  it('reads a variable in seconds since 1970, as iOS 1.0 sends observedAt', () => {
+    expect(DateTimeScalar.parseValue(1_795_835_400)).toEqual(new Date(1_795_835_400_000));
+    expect(() => DateTimeScalar.parseValue(Number.NaN)).toThrow('ISO 8601');
+    expect(() => DateTimeScalar.parseValue(1e300)).toThrow('ISO 8601');
+  });
 });
 
 describe('the LocalDate scalar', () => {

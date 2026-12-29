@@ -26,9 +26,15 @@ export class UsageResolver {
   @Query(() => Usage, { description: 'This month’s provider spend against the cap.' })
   async usage(@Context() context: GraphqlContext): Promise<Usage> {
     const provider = this.providers.for(context.dataSource).name;
+    const usage = await this.report.usage(context.dataSource, provider);
     return {
-      ...(await this.report.usage(context.dataSource, provider)),
+      ...usage,
       flightData: aboutProvider(provider),
+      // iOS 1.0's names for the same (docs/api-versioning.md).
+      capUsd: usage.caps.monthlyCapUsd,
+      dayCapUsd: usage.caps.dailyCapUsd,
+      hourCapUsd: usage.caps.hourlyCapUsd,
+      provider,
     };
   }
 

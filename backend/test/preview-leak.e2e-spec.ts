@@ -35,6 +35,7 @@ const ALLOWED: ReadonlySet<string> = new Set([
   'Query.flight',
   'Query.flightsByNumber',
   'Query.flightsByRoute',
+  'Query.airportConditions',
   'Query.pushStatus',
   'Query.pushRegistration',
   'Query.viewer',
@@ -48,6 +49,7 @@ const ALLOWED: ReadonlySet<string> = new Set([
   'Mutation.removeDevice',
   'Mutation.registerLiveActivity',
   'Mutation.endLiveActivity',
+  'Mutation.testNotification',
   'Mutation.sendTestNotification',
   'Mutation.reportClientEvents',
 ]);

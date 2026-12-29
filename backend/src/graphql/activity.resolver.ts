@@ -19,6 +19,7 @@ const asEvent = (row: LatestRow): AuditEvent => ({
   at: row.at,
   kind: row.kind,
   flightId: row.flightId,
+  legId: row.flightId,
   deviceId: row.deviceId,
   correlationId: row.correlationId,
   causeId: id(row.causeId),

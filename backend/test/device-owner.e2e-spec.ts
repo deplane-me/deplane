@@ -199,7 +199,10 @@ describe('devices and their keys (e2e)', () => {
       // It can be tested, and the owner's other keys are left alone.
       const tested = await testNotification(second.gql);
       expect(tested.errors).toBeUndefined();
-      expect(tested.data.sendTestNotification).toMatchObject({ deviceId: PHONE, sent: true });
+      expect(tested.data.testNotification).toMatchObject({
+        deviceId: PHONE,
+        sent: true,
+      });
       expect(stub.pushes).toHaveLength(1);
       expect(await works(t.key)).toBe(true);
       // In the trail: the takeover, and the old key's revoke as the phones list hears of one.

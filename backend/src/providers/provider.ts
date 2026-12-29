@@ -77,11 +77,14 @@ export interface FlightProvider {
     localDate: string,
     context: CallContext,
   ): Promise<Observed[]>;
-  /** Flights from one airport to another, leaving on a local date (in the origin's zone). */
+  /**
+   * Flights from one airport to another, leaving on a local date (in the
+   * origin's zone); to anywhere with no destination (iOS 1.0's search).
+   */
   byRoute(
     route: {
       originIcao: string;
-      destinationIcao: string;
+      destinationIcao: string | null;
       localDate: string;
       timeZone: string;
     },

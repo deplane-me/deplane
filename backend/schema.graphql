@@ -5,6 +5,10 @@ type Airline {
   """IATA, as printed on tickets; not unique across airlines: UA."""
   iata: String
   name: String!
+  callsign: String @deprecated(reason: "Not kept: always null. Kept for iOS 1.0.")
+  alliance: String @deprecated(reason: "Not kept: always null. Kept for iOS 1.0.")
+  phone: String @deprecated(reason: "Not kept: always null. Kept for iOS 1.0.")
+  website: String @deprecated(reason: "Not kept: always null. Kept for iOS 1.0.")
 }
 
 """Added: a place, in degrees (WGS 84)."""
@@ -32,6 +36,8 @@ type Airport {
   Added: where it is. Null when not known: an airport filled in from FlightAware whose data has since been cleared, which is only its codes.
   """
   coordinates: Coordinates
+  latitude: Float! @deprecated(reason: "Use coordinates: this is 0 where it isn’t known. Kept for iOS 1.0.")
+  longitude: Float! @deprecated(reason: "Use coordinates: this is 0 where it isn’t known. Kept for iOS 1.0.")
 
   """
   Added: the terminals and gates, where the server has them (the large US hubs and Auckland). Null otherwise.
@@ -380,6 +386,7 @@ type History {
 
   """How many of those flights were diverted."""
   divertedCount: Int!
+  diverted: Int! @deprecated(reason: "Use divertedCount. Kept for iOS 1.0.")
 }
 
 type Change {
@@ -455,6 +462,25 @@ type SpendCaps {
   hourlyCapUsd: Float!
 }
 
+"""Deprecated: an airport-wide notice. None is ever answered."""
+type Notice {
+  text: String!
+  airport: Airport!
+}
+
+"""Deprecated: an airport’s delays. None is ever answered."""
+type AirportConditions {
+  airport: Airport!
+  operations: Operations
+}
+
+"""Deprecated: how an airport was running (AirportConditions)."""
+enum Operations {
+  NORMAL
+  MINOR
+  MAJOR
+}
+
 type MyFlights {
   """
   Not finished yet (or finished within the last 24 hours), by scheduled departure.
@@ -473,6 +499,9 @@ type MyFlights {
   Added: the server that answered, as serverInfo.id: a copy kept from another server is not this one’s.
   """
   serverId: ID!
+
+  """Always empty: airport notices were never known."""
+  notices: [Notice!]! @deprecated(reason: "Always empty. Kept for iOS 1.0.")
 }
 
 """One call to the flight data provider (added: the status page’s)."""
@@ -525,6 +554,10 @@ type Usage {
   The month’s, the day’s and the hour’s caps every call is held to, as spendCaps answers them.
   """
   caps: SpendCaps!
+  capUsd: Float! @deprecated(reason: "Use caps.monthlyCapUsd. Kept for iOS 1.0.")
+  dayCapUsd: Float! @deprecated(reason: "Use caps.dailyCapUsd. Kept for iOS 1.0.")
+  hourCapUsd: Float! @deprecated(reason: "Use caps.hourlyCapUsd. Kept for iOS 1.0.")
+  provider: String! @deprecated(reason: "Use flightData.provider. Kept for iOS 1.0.")
 
   """
   Added: where searches stop, so the rest of the month’s cap is kept for tracking.
@@ -643,6 +676,7 @@ type AuditEvent {
   The flight it was about (as Query.flight takes it); null for one about no flight (a device’s own), or about a flight since removed.
   """
   flightId: ID
+  legId: ID @deprecated(reason: "Use flightId. Kept for iOS 1.0.")
   deviceId: ID
 
   """Shared by a poll’s (or request’s) events."""
@@ -828,6 +862,7 @@ type Viewer {
   Added: the id of the API key the request came with (pairedDevices’ keyId); null for a request with no key (OPEN_ACCESS). The user is `userId`.
   """
   keyId: ID
+  id: ID @deprecated(reason: "Use keyId (the key) or userId (the user). Kept for iOS 1.0.")
 
   """
   Added: the user asking: the key’s user, or the owner for a request with no key. Stable for the user’s life on this server, whichever of their devices asks.
@@ -1064,6 +1099,7 @@ type ServerInfo {
   The build: the image tag CI baked in (IMAGE), as GET /api/info’s `build`: “0.1.0” from a release, “92-abc1234” from main, `unknown` from a build by hand. For showing, never for comparing.
   """
   build: String!
+  version: String! @deprecated(reason: "Use build, or release to show people. Kept for iOS 1.0.")
 
   """
   Added: the release people see, where build is the image: “0.1.0” from a release, “0.1.1-dev” from a build of main (docs/releasing.md), backend/package.json’s version from a build by hand; `unknown` if it can’t be read.
@@ -1370,6 +1406,7 @@ A device as registered here. Whether the server can push at all is pushRegistrat
 type PushStatus {
   """Null if this deviceId isn’t registered in this data source."""
   device: Device
+  configured: Boolean! @deprecated(reason: "Use pushRegistration.tokens: NONE when it can’t. Kept for iOS 1.0.")
 }
 
 """Added: what calls for one purpose cost, with what the app calls it."""
@@ -1419,6 +1456,11 @@ type UsageFlight {
   The flight’s id, as Query.flight takes it: DAL939-KLAX-2026-11-28. null for the calls tied to no flight (noFlight), and for the flights since removed.
   """
   flightId: ID
+
+  """
+  Tells a row from the others, no longer a leg’s id; null for the calls tied to no flight.
+  """
+  legId: ID @deprecated(reason: "Use flightId, else noFlight. Kept for iOS 1.0.")
 
   """
   The row of the calls tied to no flight: searches, reference lookups. False for a flight’s, and for the removed flights’.
@@ -1573,7 +1615,18 @@ type Query {
   """
   Flights from one airport to another on the origin’s local date. Codes are IATA or ICAO.
   """
-  flightsByRoute(origin: String!, destination: String!, on: LocalDate!): [Flight!]!
+  flightsByRoute(
+    origin: String!
+
+    """
+    Optional only so older apps that leave it out still work: send it. Left out, the answer is every destination’s, capped at the first 45 flights of the day.
+    """
+    destination: String
+    on: LocalDate!
+  ): [Flight!]!
+
+  """Always empty: airport operations were never known."""
+  airportConditions(codes: [String!]!): [AirportConditions!]! @deprecated(reason: "Always empty. Kept for iOS 1.0.")
 
   """This month’s provider spend against the cap."""
   usage: Usage!
@@ -1750,10 +1803,15 @@ type Mutation {
   """
   Sends one alert to the device now, and says how it went: `sent`, or APNs’ (or the relay’s) `reason`. An error when it can’t be tried: PROVIDER_UNAVAILABLE when pushes are off, NOT_FOUND for a device not registered here, FORBIDDEN for another key’s, BAD_INPUT when it has no notification token yet.
   """
-  sendTestNotification(deviceId: ID!): TestNotificationResult!
+  testNotification(deviceId: ID!): TestNotificationResult!
 
   """
-  Added: sends the test alert (sendTestNotification’s) to every phone pushSettings.notifiableDevices counts, the way every push goes (PUSH), and says how each went. PROVIDER_UNAVAILABLE when pushes are off; an empty list when there are no phones.
+  testNotification, answered as iOS 1.0 reads it: true once APNs took it, else false, with an error beside it saying why.
+  """
+  sendTestNotification(deviceId: ID!): Boolean! @deprecated(reason: "Use testNotification. Kept for iOS 1.0.")
+
+  """
+  Added: sends the test alert (testNotification’s) to every phone pushSettings.notifiableDevices counts, the way every push goes (PUSH), and says how each went. PROVIDER_UNAVAILABLE when pushes are off; an empty list when there are no phones.
   """
   sendTestNotifications: [TestNotificationResult!]!
 

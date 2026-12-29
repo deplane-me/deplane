@@ -66,9 +66,17 @@ describe('relay handles (e2e, PUSH=relay)', () => {
   });
 
   it('stores the handles the app registers, and pushes to them signed as this server', async () => {
-    const { data } = await register(t.gql, { apnsToken: HANDLE, startToken: START_HANDLE });
-    expect(data.registerDevice).toMatchObject({ hasApnsToken: true, hasStartToken: true });
-    expect((await testNotification(t)).data.sendTestNotification).toMatchObject({ sent: true });
+    const { data } = await register(t.gql, {
+      apnsToken: HANDLE,
+      startToken: START_HANDLE,
+    });
+    expect(data.registerDevice).toMatchObject({
+      hasApnsToken: true,
+      hasStartToken: true,
+    });
+    expect((await testNotification(t)).data.testNotification).toMatchObject({
+      sent: true,
+    });
     // The handle as it is, and no environment: the handle holds its own.
     const [push] = stub.to(HANDLE);
     expect(push).toMatchObject({ handle: HANDLE, pushType: 'alert', topic: 'me.deplane.app' });
@@ -84,7 +92,7 @@ describe('relay handles (e2e, PUSH=relay)', () => {
   it('signs pushes to raw tokens too, and drops one the relay no longer takes', async () => {
     await register(t.gql);
     stub.refuse(403, 'RawTokensRefused', true);
-    expect((await testNotification(t)).data.sendTestNotification).toMatchObject({
+    expect((await testNotification(t)).data.testNotification).toMatchObject({
       sent: false,
       reason: 'RawTokensRefused',
     });
@@ -98,7 +106,7 @@ describe('relay handles (e2e, PUSH=relay)', () => {
   it('drops a handle the relay says is expired, or another server’s', async () => {
     await register(t.gql, { apnsToken: HANDLE });
     stub.refuse(410, 'HandleExpired', true);
-    expect((await testNotification(t)).data.sendTestNotification).toMatchObject({
+    expect((await testNotification(t)).data.testNotification).toMatchObject({
       sent: false,
       reason: 'HandleExpired',
     });

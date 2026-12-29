@@ -5,7 +5,6 @@ import { ApnsService } from '../push/apns.service.js';
 import { type DeviceRow, DevicesService } from '../push/devices.service.js';
 import { topicOf } from '../push/input.js';
 import { isOurRelay } from '../push/mode.js';
-import { TestNotificationService } from '../push/test-notification.service.js';
 import type { GraphqlContext } from './loaders.js';
 import {
   ApnsEnvironment,
@@ -16,7 +15,6 @@ import {
   PushStatus,
   PushTokenFormat,
   RegisterDeviceInput,
-  TestNotificationResult,
 } from './models/push.js';
 
 const MODES = { apns: PushMode.APNS, relay: PushMode.RELAY, off: PushMode.OFF } as const;
@@ -50,7 +48,6 @@ export class PushResolver {
   constructor(
     private readonly devices: DevicesService,
     private readonly activities: ActivitiesService,
-    private readonly test: TestNotificationService,
     private readonly apns: ApnsService,
   ) {}
 
@@ -65,7 +62,10 @@ export class PushResolver {
     const row = await this.devices.device(context.dataSource, deviceId);
     // Another key's device isn't shown: it's as if it weren't registered.
     const shown = row !== null && (await this.devices.visibleTo(row, context.apiKeyId));
-    return { device: shown ? asDevice(row) : null };
+    return {
+      device: shown ? asDevice(row) : null,
+      configured: this.apns.configured,
+    };
   }
 
   @Query(() => PushSettings, {
@@ -184,37 +184,5 @@ export class PushResolver {
     @Context() context: GraphqlContext,
   ): Promise<boolean> {
     return this.activities.end(context.dataSource, deviceId, flightId, context.apiKeyId);
-  }
-
-  @Mutation(() => TestNotificationResult, {
-    description:
-      'Sends one alert to the device now, and says how it went: `sent`, or APNs’ (or the relay’s) `reason`. An error when it can’t be tried: PROVIDER_UNAVAILABLE when pushes are off, NOT_FOUND for a device not registered here, FORBIDDEN for another key’s, BAD_INPUT when it has no notification token yet.',
-  })
-  async sendTestNotification(
-    @Args('deviceId', { type: () => ID }) deviceId: string,
-    @Context() context: GraphqlContext,
-  ): Promise<TestNotificationResult> {
-    const { device, sent, reason } = await this.test.send(
-      context.dataSource,
-      deviceId,
-      context.apiKeyId,
-    );
-    return { deviceId: device.id, name: device.name, sent, reason };
-  }
-
-  // The server's own settings at work, and the phones' names: a Preview
-  // Server refuses it (preview/preview.ts), as pairedDevices.
-  @Mutation(() => [TestNotificationResult], {
-    description:
-      'Added: sends the test alert (sendTestNotification’s) to every phone pushSettings.notifiableDevices counts, the way every push goes (PUSH), and says how each went. PROVIDER_UNAVAILABLE when pushes are off; an empty list when there are no phones.',
-  })
-  async sendTestNotifications(): Promise<TestNotificationResult[]> {
-    const outcomes = await this.test.sendAll();
-    return outcomes.map(({ device, sent, reason }) => ({
-      deviceId: device.id,
-      name: device.name,
-      sent,
-      reason,
-    }));
   }
 }

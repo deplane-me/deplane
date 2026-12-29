@@ -594,7 +594,7 @@ planner): none while one is still unsent to the device, and one held, its
 row's `next_attempt_at` and its job both set later, until 10 minutes after
 the last sent. The 10 minutes are the data source's, as the outbox's times are.
 
-`sendTestNotification` answers how the test went (`TestNotificationResult`:
+`testNotification` answers how the test went (`TestNotificationResult`:
 `sent`, or APNs' reason), as `sendTestNotifications` does for each phone; only
 a test that can't be tried (pushes off, no such device, no token) is an error.
 

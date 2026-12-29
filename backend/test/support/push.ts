@@ -28,7 +28,7 @@ interface StatusBody {
   };
 }
 
-/** sendTestNotification's answer: sent, or APNs' (or the relay's) reason. */
+/** testNotification's answer: sent, or APNs' (or the relay's) reason. */
 export interface TestNotification {
   deviceId: string;
   name: string | null;
@@ -36,10 +36,10 @@ export interface TestNotification {
   reason: string | null;
 }
 
-/** sendTestNotification to PHONE (or `id`), with every field of its answer. */
+/** testNotification to PHONE (or `id`), with every field of its answer. */
 export const testNotification = (gql: TestApp['gql'], id = PHONE) =>
-  gql<{ sendTestNotification: TestNotification }>(
-    'mutation($d: ID!) { sendTestNotification(deviceId: $d) { deviceId name sent reason } }',
+  gql<{ testNotification: TestNotification }>(
+    'mutation($d: ID!) { testNotification(deviceId: $d) { deviceId name sent reason } }',
     { d: id },
   );
 

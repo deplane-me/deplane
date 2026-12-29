@@ -85,12 +85,13 @@ again within 6 hours is answered from the cache (docs/server.md).
 - `flightsByNumber(airline, number, on)`: a number's legs on its local
   departure date.
 - `flightsByRoute(origin, destination, on)`: the flights from one airport to
-  another on the origin's local date; both are required. FlightAware lists a
+  another on the origin's local date. FlightAware lists a
   day's departures 15 to a page, and a route is asked for 2 pages (30
-  flights), enough for nearly every pair of airports. There's no search from
-  an airport to anywhere: at a busy airport (Atlanta has about 1,000
-  departures a day) any page limit would cut the day short with nothing to
-  say so. The web UI and the Mac app have no route search.
+  flights), enough for nearly every pair of airports. Always send
+  `destination`: it's optional only for iOS 1.0, whose search to anywhere
+  gets the day's first 45 flights (3 pages). At a busy airport (Atlanta has
+  about 1,000 departures a day) that cuts the day short with nothing to say
+  so. The web UI and the Mac app have no route search.
 
 ## Airport layouts and the gate on them
 
@@ -300,7 +301,7 @@ and requests with no key (`OPEN_ACCESS`), are the owner's.
   `flightsByRoute`, `addFlight`, `removeFlight`,
   `serverInfo`, `viewer`, `pushRegistration`, `pushStatus`,
   `registerDevice`, `setDeviceNotify`, `removeDevice`,
-  `registerLiveActivity`, `endLiveActivity`, `sendTestNotification`,
+  `registerLiveActivity`, `endLiveActivity`, `testNotification`,
   `reportClientEvents`; `createPairing` and `pairing` (another device of
   their own, below); and friends' flights: `friendsFlights`, `shareFlight`,
   `followSharedFlight`, `unfollowFlight`, `revokeInvite` (their own shares),
@@ -515,7 +516,7 @@ phone (`backend/src/push/input.ts`).
   key."), when the device is a working key's of another user ("Users", above:
   a key with no user is the owner's): `registerDevice`,
   `setDeviceNotify`, `removeDevice`, `registerLiveActivity` and
-  `endLiveActivity`. `sendTestNotification` is refused with the same
+  `endLiveActivity`. `testNotification` is refused with the same
   `FORBIDDEN`, and sends nothing.
   The device is left as it was.
 - **Not shown**: `pushStatus(deviceId)` answers `device: null` for another
@@ -562,7 +563,7 @@ For `installId` `7b0c3f5e-1d2a-4e8b-9c6d-2f4a8b1e3c5d` and `serverId`
 (`printf '%s' '7b0c…3c5d:0f1e…2110' | sha256sum | cut -c1-32`, the whole
 ids). The app uses the same id for every call about that device on that
 server: `registerDevice`, `pushStatus`, `setDeviceNotify`, `removeDevice`,
-the Live Activity calls and `sendTestNotification`. A device registered
+the Live Activity calls and `testNotification`. A device registered
 under the old shared id stays registered until the app takes it off
 (`removeDevice` with the old id, before it registers the new one).
 
@@ -604,7 +605,7 @@ flights only (Preview's made-up ones), for anyone to try, at no cost.
   `flightsByRoute`, `addFlight`, `removeFlight`,
   `serverInfo`, `viewer`, `setupStatus` (counts only), `pushRegistration`,
   `pushStatus`, `registerDevice`, `setDeviceNotify`, `removeDevice`,
-  `registerLiveActivity`, `endLiveActivity`, `sendTestNotification` and
+  `registerLiveActivity`, `endLiveActivity`, `testNotification` and
   `reportClientEvents`. A phone with a pairing code from the server's own
   CLI can still redeem it (`POST /api/pair`), into the shared Preview.
 

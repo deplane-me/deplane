@@ -224,4 +224,9 @@ export class PushStatus {
     description: 'Null if this deviceId isn’t registered in this data source.',
   })
   device: Device | null;
+
+  @Field({
+    deprecationReason: 'Use pushRegistration.tokens: NONE when it can’t. Kept for iOS 1.0.',
+  })
+  configured: boolean;
 }

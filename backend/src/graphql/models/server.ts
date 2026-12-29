@@ -62,6 +62,11 @@ export class ServerInfo {
   build: string;
 
   @Field({
+    deprecationReason: 'Use build, or release to show people. Kept for iOS 1.0.',
+  })
+  version: string;
+
+  @Field({
     description:
       'Added: the release people see, where build is the image: “0.1.0” from a release, “0.1.1-dev” from a build of main (docs/releasing.md), backend/package.json’s version from a build by hand; `unknown` if it can’t be read.',
   })

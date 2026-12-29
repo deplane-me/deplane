@@ -50,7 +50,7 @@ const KINDS = [
   'flight.removed',
   /** Taken off by one user while others still have it: still polled; that user's Live Activities end. */
   'flight.unsaved',
-  /** sendTestNotification's one alert. */
+  /** testNotification's one alert. */
   'push.test',
   /** A pairing code made (by the page or app, the CLI, or the first start): never the code. */
   'pairing.created',

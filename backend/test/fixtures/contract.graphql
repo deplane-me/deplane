@@ -2,12 +2,11 @@
 # written, copied here so test/schema.spec.ts can check the served schema
 # still has all of it: every type, field and argument with the same type.
 # The served schema may add to it (backend/schema.graphql), never take away.
-# Except (2026-12-15, before the app's first release): what the app no
-# longer asks for is gone from it, and from here: airportConditions, MyFlights.notices, Flight.source and Airline's
-# callsign, alliance, phone and website. And (2026-12-15 again, the app
-# changing with it): Airport's latitude and longitude (its `coordinates`
-# say it), flightsByRoute's `destination` required, Usage's capUsd (its
-# `caps`) and History's diverted (`divertedCount`).
+# Except what's deprecated since, gone from here but served as long as iOS
+# 1.0 asks for it (ios-1.0.graphql; docs/api-versioning.md): airportConditions,
+# MyFlights.notices, Airline's callsign, alliance, phone and website, Airport's
+# latitude and longitude, Usage's capUsd and History's diverted. Flight.source,
+# which no released app asked for, is gone.
 #
 # Added to CONTRACT.md since (no schema change: a header):
 #
@@ -32,7 +31,7 @@ type Query {
   "A number's legs on a local departure date. `airline` is IATA or ICAO as typed (UA, UAL); a marketing (codeshare) number finds the operated flight."
   flightsByNumber(airline: String!, number: String!, on: LocalDate!): [Flight!]!
   "Flights from one airport to another on the origin's local date. Codes are IATA or ICAO."
-  flightsByRoute(origin: String!, destination: String!, on: LocalDate!): [Flight!]!
+  flightsByRoute(origin: String!, destination: String, on: LocalDate!): [Flight!]!
   "This month's provider spend against the cap."
   usage: Usage!
 }

@@ -8,6 +8,7 @@ import { contextFactory } from './context.js';
 import { formatError } from './errors.js';
 import { queryLimits } from './limits.js';
 import { DateTimeScalar, LocalDate, LocalDateScalar } from './scalars.js';
+import { softErrors } from './soft-errors.js';
 
 /** What apolloOptions is given, in order. */
 export const APOLLO_INJECT = [Access, ReferenceService, FlightStore, PreviewSeedService];
@@ -30,6 +31,7 @@ export function apolloOptions(
     introspection: true,
     playground: false,
     validationRules: [queryLimits()],
+    plugins: [softErrors],
     formatError,
     // Instants as DateTime (to the second, UTC), and LocalDate.
     buildSchemaOptions: {
