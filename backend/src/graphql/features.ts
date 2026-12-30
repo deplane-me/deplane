@@ -2,21 +2,19 @@ import { AeroApiMockModule } from '../aeroapi-mock/aeroapi-mock.module.js';
 import { DatabaseModule } from '../core/database/index.js';
 import { EventsModule } from '../events/events.module.js';
 import { FlightsModule } from '../flights/flights.module.js';
-import { InvitesModule } from '../invites/invites.module.js';
 import { IrohModule } from '../iroh/iroh.module.js';
-import { PairingModule } from '../pairing/pairing.module.js';
 import { SandboxesModule } from '../preview/sandboxes.module.js';
 import { KeyTestModule } from '../providers/aeroapi/key-test.module.js';
 import { PushModule } from '../push/push.module.js';
+import { JOINING } from './joining.js';
 
-/** The feature modules whose services the resolvers use: flights, pushes, Iroh, pairing, the key test, the AeroAPI mock's clock, a sandbox's controls, and the database (the server query's version). */
+/** The feature modules whose services the resolvers use: flights, pushes, Iroh, pairing and the other ways in, the key test, the AeroAPI mock's clock, a sandbox's controls, and the database (the server query's version). */
 export const FEATURES = [
   DatabaseModule,
   FlightsModule,
   PushModule,
   IrohModule,
-  PairingModule,
-  InvitesModule,
+  ...JOINING,
   KeyTestModule,
   AeroApiMockModule,
   SandboxesModule,

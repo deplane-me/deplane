@@ -24,11 +24,11 @@ export interface MadeKey {
 export class UserKeys {
   constructor(private readonly database: Database) {}
 
-  /** A new member user, in the transaction. */
-  async newMember(tx: Tx, name: string): Promise<string> {
+  /** A new member user, in the transaction; with `trial`, one who started a trial, then (trial/trials.service.ts). */
+  async newMember(tx: Tx, name: string, trial?: { trial: true; createdAt: Date }): Promise<string> {
     const [row] = await tx
       .insert(users)
-      .values({ name, role: 'member' })
+      .values({ name, role: 'member', ...trial })
       .returning({ id: users.id });
     if (row === undefined) {
       throw new Error('The user was not stored');

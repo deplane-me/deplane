@@ -290,6 +290,107 @@
         ]
       }
     },
+    "/api/trial": {
+      "get": {
+        "operationId": "TrialController_trial",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Whether a trial may start, and what it has",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Trial"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not a trial server (TRIAL=off, the default), or asked over Iroh"
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Trial"
+        ]
+      },
+      "post": {
+        "operationId": "TrialController_start",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "default": {},
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/StartTrial"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Started: the phone’s own key, as an invite’s (ticket null, no follow)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Paired"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not a trial server (TRIAL=off, the default), or asked over Iroh"
+          },
+          "409": {
+            "description": "TRIAL_FULL: no new trials, or no budget left this month",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrialError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED: too many new trials from this address, or from everyone, in a day",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrialError"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, as RFC 9457 problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Trial"
+        ]
+      }
+    },
     "/api/events": {
       "get": {
         "operationId": "EventsController_events",
@@ -850,6 +951,52 @@
             "type": "string",
             "enum": [
               "INVALID_CODE",
+              "RATE_LIMITED"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "additionalProperties": false
+      },
+      "Trial": {
+        "type": "object",
+        "properties": {
+          "open": {
+            "type": "boolean",
+            "description": "Whether a new trial may start: false while the server takes no new ones, or has no budget left this month to follow another flight"
+          },
+          "flights": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How many different real flights a trial may add, for good"
+          }
+        },
+        "required": [
+          "open",
+          "flights"
+        ],
+        "additionalProperties": false
+      },
+      "StartTrial": {
+        "type": "object",
+        "properties": {
+          "deviceName": {
+            "description": "What the phone calls itself; its key is named after it (60 characters)",
+            "type": "string",
+            "maxLength": 200
+          }
+        }
+      },
+      "TrialError": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "TRIAL_FULL",
               "RATE_LIMITED"
             ]
           }

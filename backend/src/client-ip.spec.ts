@@ -1,7 +1,7 @@
 import { ConfigService } from '@nestjs/config';
 import type { Request } from 'express';
 
-import { clientIp, clientIpHeader } from './client-ip.js';
+import { clientIp, clientIpHeader, clientNetwork } from './client-ip.js';
 import type { Env } from './env.js';
 
 /* oxlint-disable typescript/no-unsafe-type-assertion -- a stand-in with only what clientIp reads */
@@ -24,5 +24,18 @@ describe('the client’s address', () => {
   it('takes the header from CLIENT_IP_HEADER, or its older name', () => {
     expect(header({ PREVIEW_CLIENT_IP_HEADER: 'x-old' })).toBe('x-old');
     expect(header({ PREVIEW_CLIENT_IP_HEADER: 'x-old', CLIENT_IP_HEADER: 'x-new' })).toBe('x-new');
+  });
+});
+
+describe('the client’s network', () => {
+  it('is an IPv6 address’s /64, however it’s written, and an IPv4 address itself', () => {
+    expect(clientNetwork('2001:db8:1:2:3:4:5:6')).toBe('2001:db8:1:2::/64');
+    expect(clientNetwork('2001:0DB8:1:2::9')).toBe('2001:db8:1:2::/64');
+    expect(clientNetwork('2001:db8::1')).toBe('2001:db8:0:0::/64');
+    expect(clientNetwork('fe80::1%eth0')).toBe('fe80:0:0:0::/64');
+    expect(clientNetwork('::1')).toBe('0:0:0:0::/64');
+    expect(clientNetwork('203.0.113.7')).toBe('203.0.113.7');
+    expect(clientNetwork('::ffff:203.0.113.7')).toBe('203.0.113.7');
+    expect(clientNetwork('unknown')).toBe('unknown');
   });
 });

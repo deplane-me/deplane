@@ -60,6 +60,8 @@ const KINDS = [
   'pairing.refused',
   /** A paired phone's key revoked. */
   'pairing.revoked',
+  /** A trial started (POST /api/trial): the new user and their key's id, never the key, nor the address. */
+  'trial.started',
   /** An invite or a flight share made (never the code): who for, by whom, until when. */
   'invite.created',
   /** An invite redeemed: the new member (or, a share, the user who followed it), never the code. */
