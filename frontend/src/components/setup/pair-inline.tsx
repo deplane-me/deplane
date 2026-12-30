@@ -8,6 +8,8 @@ import { CopyLink, OpenInDeplane, QrCode } from '@/components/pairing.tsx';
 import { useOnPhone } from '@/lib/use-on-phone.ts';
 import { useSecondsUntil } from '@/live/hooks.ts';
 
+import { APP_STORE } from './guide.ts';
+
 // Pairing a phone in place (the setup's step 2): components/pairing.tsx's QR code with the steps beside
 // it, and Open in Deplane (first on a phone). The link is made once and kept
 // while it's good (a query, not a mutation, so coming back to the Overview
@@ -88,7 +90,11 @@ export function PairInline() {
       <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-3.5">
         <ol className="m-0 flex list-decimal flex-col gap-2 pl-[18px] text-dim">
           <li>
-            Install <b className="font-semibold text-text">Deplane</b> on your iPhone.
+            Install{' '}
+            <a href={APP_STORE.href} className="font-semibold text-text underline">
+              Deplane
+            </a>{' '}
+            from the App Store on your iPhone.
           </li>
           <li>
             Open <b className="font-semibold text-text">Settings › Servers › Add a Server</b>.

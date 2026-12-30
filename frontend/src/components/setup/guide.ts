@@ -76,13 +76,12 @@ export const flightAwareGuide = () =>
   });
 
 /**
- * A Preview Server's App Store button: where to get the iPhone app.
- * TODO: the App Store URL, once Deplane has a listing (deplane.me/join has
- * the same placeholder). Until then this link goes nowhere.
+ * Where to get the iPhone app: a Preview Server's App Store button, and the
+ * setup's "Install Deplane". No country in it, so it opens the visitor's own store.
  */
 export const APP_STORE: { label: string; href: string } = {
   label: 'Get Deplane on the App Store',
-  href: '#',
+  href: 'https://apps.apple.com/app/deplane/id6843504940',
 };
 
 /** What the app does on a Preview Server: no pairing, it opens there by itself. */

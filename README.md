@@ -11,10 +11,11 @@
 <p align="center">
   <a href="LICENSE.md"><img src="https://img.shields.io/badge/license-FSL--1.1--ALv2-0A0C0F" alt="License: FSL-1.1-ALv2"></a>
   <a href="https://deplane.me"><img src="https://img.shields.io/badge/deplane.me-F4C84A" alt="deplane.me"></a>
-  <!-- App Store badge: add once Deplane has a listing. -->
+  <a href="https://apps.apple.com/app/deplane/id6843504940"><img src="https://img.shields.io/badge/App_Store-iPhone-0A0C0F?logo=apple" alt="Deplane on the App Store"></a>
 </p>
 
-Deplane is an iPhone app and the server it talks to. Save a flight and your
+Deplane is an [iPhone app](https://apps.apple.com/app/deplane/id6843504940)
+and the server it talks to. Save a flight and your
 server follows it for you: delays, gate changes, take-off and landing, the
 plane flying in, with notifications and Live Activities on your phone. This
 repo is the server.
@@ -53,9 +54,10 @@ repo is the server.
 **2. Open the web UI** at http://localhost:3375 and sign in by pasting that
 link. (The Mac app has its own window instead.)
 
-**3. Get the iPhone app** (App Store: coming soon) and **pair it**: Phones ›
-Pair a phone in the web UI, then scan the QR code with the iPhone's Camera.
-The phone reaches your server over Iroh, so there's no port forwarding,
+**3. Get the iPhone app** from the
+[App Store](https://apps.apple.com/app/deplane/id6843504940) (iOS 26) and
+**pair it**: Phones › Pair a phone in the web UI, then scan the QR code with
+the iPhone's Camera. The phone reaches your server over Iroh, so there's no port forwarding,
 domain or VPN to set up.
 
 **4. Add your FlightAware key** in the web UI, Settings › FlightAware (or
@@ -93,8 +95,8 @@ web UI private with Tailscale: [docs/private-server.md](docs/private-server.md).
 
 ## Status
 
-Deplane is new. The iPhone app isn't on the App Store yet. Iroh falls back to n0's public relays when a direct connection can't be
-made. [docs/status.md](docs/status.md) has what isn't verified yet and the
+Deplane is new. Iroh falls back to n0's public relays when a direct
+connection can't be made. [docs/status.md](docs/status.md) has what isn't verified yet and the
 known gaps.
 
 ## More

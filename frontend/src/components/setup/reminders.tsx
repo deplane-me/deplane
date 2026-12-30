@@ -52,7 +52,7 @@ function RunYourOwn() {
   );
 }
 
-/** The App Store button (guide.ts: a placeholder until there's a listing). */
+/** The App Store button (its link is guide.ts's). */
 function AppStoreButton({ prominent = false }: { prominent?: boolean }) {
   return (
     <Button variant={prominent ? 'prominent' : 'bordered'} href={APP_STORE.href}>
