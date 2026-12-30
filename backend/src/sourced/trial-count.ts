@@ -1,8 +1,10 @@
 import { and, count, eq, gte, isNotNull, sql, sum } from 'drizzle-orm';
 
 import type { DataSource } from '../data-source.js';
-import { tracking } from '../flights/flights.table.js';
+import { flightLegs, tracking } from '../flights/flights.table.js';
+import { monthOf, monthStart } from '../providers/usage/budget.js';
 import { providerCalls } from '../providers/usage/provider-calls.table.js';
+import type { Money } from '../trial/rules.js';
 import { trialFlights } from '../trial/trial-flights.table.js';
 import { type Executor, owned, sourced } from './sourced.js';
 
@@ -44,31 +46,46 @@ export async function countTrialFlight(
 }
 
 /**
- * What the data source's calls cost since `since`, and what following each
- * tracked flight that isn't finished (it has a next poll) has cost so far,
- * whoever follows it: a flight without calls yet is a 0.
+ * The money at `now`: what the data source's calls cost this month, and each
+ * tracked flight that isn't finished (it has a next poll), whoever follows
+ * it: when it leaves, and what following it has cost so far.
  */
-export async function followingSpend(
-  db: Executor,
-  dataSource: DataSource,
-  since: Date,
-): Promise<{ spentUsd: number; followedUsd: number[] }> {
+export async function moneyAt(db: Executor, dataSource: DataSource, now: Date): Promise<Money> {
   const mine = sourced(db, dataSource);
   const [month] = await mine
     .select({ spent: sum(providerCalls.costUsd).mapWith(Number) })
     .from(providerCalls)
-    .where(gte(providerCalls.calledAt, since));
-  const legs = await mine
+    .where(gte(providerCalls.calledAt, monthStart(now)));
+  const followed = await mine
     .select({
-      legId: tracking.legId,
-      spent: sql`coalesce(sum(${providerCalls.costUsd}), 0)`.mapWith(Number),
+      departs: flightLegs.localDepartureDate,
+      spentUsd: sql`coalesce(sum(${providerCalls.costUsd}), 0)`.mapWith(Number),
     })
     .from(tracking)
+    .innerJoin(flightLegs, eq(flightLegs.id, tracking.legId))
     .leftJoin(
       providerCalls,
       and(eq(providerCalls.legId, tracking.legId), eq(providerCalls.purpose, 'track')),
     )
     .where(isNotNull(tracking.nextPollAt))
-    .groupBy(tracking.legId);
-  return { spentUsd: month?.spent ?? 0, followedUsd: legs.map((leg) => leg.spent) };
+    .groupBy(flightLegs.id);
+  return { month: monthOf(now), spentUsd: month?.spent ?? 0, followed };
+}
+
+/** Whether anyone has a leg tracked, and what following it has cost, ever. */
+export async function followingOf(
+  db: Executor,
+  dataSource: DataSource,
+  legId: string,
+): Promise<{ tracked: boolean; spentUsd: number }> {
+  const mine = sourced(db, dataSource);
+  const rows = await mine
+    .select({ legId: tracking.legId })
+    .from(tracking)
+    .where(eq(tracking.legId, legId));
+  const [calls] = await mine
+    .select({ spent: sum(providerCalls.costUsd).mapWith(Number) })
+    .from(providerCalls)
+    .where(and(eq(providerCalls.legId, legId), eq(providerCalls.purpose, 'track')));
+  return { tracked: rows.length > 0, spentUsd: calls?.spent ?? 0 };
 }

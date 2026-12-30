@@ -5,18 +5,25 @@ import { addingFlight } from '../audit/scope.js';
 import { Clock } from '../clock.js';
 import { Database } from '../core/database/index.js';
 import { type DataSource, isPreview, LIVE } from '../data-source.js';
-import { BUDGET, type BudgetConfig, monthStart } from '../providers/usage/budget.js';
+import { BUDGET, type BudgetConfig } from '../providers/usage/budget.js';
 import {
   countTrialFlight,
   type Executor,
-  followingSpend,
+  followingOf,
+  moneyAt,
   trialFlightsUsed,
   trialHasFlight,
 } from '../sourced/gate.js';
 import { users } from '../users/users.table.js';
-import { flightLimit, roomToFollow, trialFull } from './rules.js';
+import { departsOn, FOLLOW_COST_USD, flightLimit, roomToFollow, trialFull } from './rules.js';
 
 type Tx = Parameters<Parameters<Database['db']['transaction']>[0]>[0];
+
+/** A flight being added: its id, and its leg once it's stored. */
+interface Adding {
+  flightId: string;
+  legId?: string | undefined;
+}
 
 /**
  * A trial's flights (docs/server.md, TRIAL): TRIAL_FLIGHTS different ones,
@@ -43,10 +50,18 @@ export class TrialAllowance {
     return { flightsAllowed: this.budget.trial.flights, flightsUsed };
   }
 
-  /** Whether the month's budget has room to follow one more flight to its gate. */
-  async hasRoom(dataSource: DataSource, db: Executor = this.database.db): Promise<boolean> {
-    const since = monthStart(this.clock.at(dataSource));
-    return roomToFollow(await followingSpend(db, dataSource, since), this.budget.capUsd);
+  /** Whether the budget has room to follow one more flight to its gate, leaving on `departs` (today). */
+  async hasRoom(
+    dataSource: DataSource,
+    departs?: string,
+    db: Executor = this.database.db,
+  ): Promise<boolean> {
+    const now = this.clock.at(dataSource);
+    return roomToFollow(
+      await moneyAt(db, dataSource, now),
+      departs ?? now.toISOString().slice(0, 10),
+      this.budget.capUsd,
+    );
   }
 
   /**
@@ -54,30 +69,30 @@ export class TrialAllowance {
    * spends anything finding the flight. Let through, the request's lookups
    * are the add's (audit/scope.ts), so the ledger lets them through too.
    */
-  async check(dataSource: DataSource, userId: string, flightId: string): Promise<void> {
+  async check(dataSource: DataSource, userId: string, flight: Adding): Promise<void> {
     const db = this.database.db;
     addingFlight();
     if (await this.limits(db, dataSource, userId)) {
-      await this.admit(db, dataSource, userId, flightId);
+      await this.admit(db, dataSource, userId, flight);
     }
   }
 
   /**
    * Counts a flight as one of a trial's, in the transaction that saves it, or
    * throws: FLIGHT_LIMIT, or TRIAL_FULL (the save goes with it, so neither
-   * uses up a flight). One it has added before is free. The user's row is
-   * locked, so two adds at once can't both take the last flight, and so is
-   * the budget, so two trials' can't both take the month's last room.
+   * uses up a flight). One it has added before isn't counted again. The user's
+   * row is locked, so two adds at once can't both take the last flight, and so
+   * is the budget, so two trials' can't both take the month's last room.
    */
-  async claim(tx: Tx, dataSource: DataSource, userId: string, flightId: string): Promise<void> {
+  async claim(tx: Tx, dataSource: DataSource, userId: string, flight: Adding): Promise<void> {
     if (!(await this.limits(tx, dataSource, userId))) {
       return;
     }
     await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for('update');
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`trial_budget:${dataSource}`}))`);
-    if (await this.admit(tx, dataSource, userId, flightId)) {
+    if (await this.admit(tx, dataSource, userId, flight)) {
       await countTrialFlight(tx, dataSource, userId, {
-        flightId,
+        flightId: flight.flightId,
         addedAt: this.clock.at(dataSource),
       });
     }
@@ -92,23 +107,32 @@ export class TrialAllowance {
     return user?.trial ?? false;
   }
 
-  /** Throws if the flight can't be added; false when it's counted already, true when it's a new one. */
+  /**
+   * Throws if the flight can't be added; false when it's counted already, true
+   * when it's a new one. A flight someone follows costs no more for one more
+   * of them. One no one does needs room, added before or not, since its room
+   * went when it was taken off; and one that has had its money already can't
+   * be put back for more (each time, its polls start over).
+   */
   private async admit(
     db: Executor,
     dataSource: DataSource,
     userId: string,
-    flightId: string,
+    { flightId, legId }: Adding,
   ): Promise<boolean> {
-    if (await trialHasFlight(db, dataSource, userId, flightId)) {
-      return false;
-    }
+    const counted = await trialHasFlight(db, dataSource, userId, flightId);
     const allowed = this.budget.trial.flights;
-    if ((await trialFlightsUsed(db, dataSource, userId)) >= allowed) {
+    if (!counted && (await trialFlightsUsed(db, dataSource, userId)) >= allowed) {
       throw flightLimit(allowed);
     }
-    if (!(await this.hasRoom(dataSource, db))) {
+    const following = legId === undefined ? undefined : await followingOf(db, dataSource, legId);
+    if (following?.tracked === true) {
+      return !counted;
+    }
+    const usedUp = counted && (following?.spentUsd ?? 0) >= FOLLOW_COST_USD;
+    if (usedUp || !(await this.hasRoom(dataSource, departsOn(flightId), db))) {
       throw trialFull();
     }
-    return true;
+    return !counted;
   }
 }

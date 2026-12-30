@@ -10,10 +10,10 @@ import {
   REFUSAL_MESSAGES,
 } from '../../providers/usage/budget.js';
 import { providerCalls } from '../../providers/usage/provider-calls.table.js';
-import { flightLimit } from '../../trial/rules.js';
+import { flightLimit, roomToSearch } from '../../trial/rules.js';
 import { apiKeyUsers, users } from '../../users/users.table.js';
 import type { Executor } from '../sourced.js';
-import { trialFlightsUsed } from '../trial-count.js';
+import { moneyAt, trialFlightsUsed } from '../trial-count.js';
 
 // A member's spend (docs/api.md, "A member's budget"): what the calls made
 // with their keys (provider_calls.api_key_id) cost this month, in one data
@@ -80,8 +80,9 @@ interface MemberCall {
  * The ledger's member check (providers/usage/ledger.ts): throws if a call made
  * with a member's key may not go out. A member's stops at their monthly
  * share. A trial's searches stop once its flights are used (FLIGHT_LIMIT:
- * there's nothing left to look for), and at a fixed amount a month. Never the
- * owner's keys, nor calls with no key (polls).
+ * there's nothing left to look for), at a fixed amount a month, and at what
+ * the month has left beside the flights being followed. Never the owner's
+ * keys, nor calls with no key (polls).
  */
 export async function refuseMember(
   db: Executor,
@@ -116,6 +117,10 @@ export async function refuseMember(
   }
   if (await over(searchCapUsd, true)) {
     throw new FlightsError('BUDGET_EXHAUSTED', REFUSAL_MESSAGES.trial);
+  }
+  // However many trials there are, their searches leave the flights being followed their money.
+  if (!roomToSearch(await moneyAt(db, dataSource, call.now), call.estimate, budget.capUsd)) {
+    throw new FlightsError('BUDGET_EXHAUSTED', REFUSAL_MESSAGES.searchShare);
   }
 }
 

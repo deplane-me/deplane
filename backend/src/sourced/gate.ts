@@ -19,7 +19,8 @@ export { type ForFriend, forFriendLegs, liveSavedCounts, markForFriend } from '.
 export { activeUsers, refuseMember, userSpend } from './across/spend.js';
 export {
   countTrialFlight,
-  followingSpend,
+  followingOf,
+  moneyAt,
   trialFlightsUsed,
   trialHasFlight,
 } from './trial-count.js';

@@ -30,11 +30,9 @@ export class SaveService {
    * airline than `id` does.
    */
   async check(dataSource: DataSource, userId: string, id: string, legId?: string): Promise<void> {
-    await this.trials.check(
-      dataSource,
-      userId,
-      legId === undefined ? id : await flightIdOf(this.database.db, dataSource, legId),
-    );
+    const flightId =
+      legId === undefined ? id : await flightIdOf(this.database.db, dataSource, legId);
+    await this.trials.check(dataSource, userId, { flightId, legId });
   }
 
   /**
@@ -52,7 +50,7 @@ export class SaveService {
     await this.database.db.transaction(async (tx) => {
       const flightId = await flightIdOf(tx, dataSource, legId);
       // First: a trial's limit refuses the save and everything with it.
-      await this.trials.claim(tx, dataSource, userId, flightId);
+      await this.trials.claim(tx, dataSource, userId, { flightId, legId });
       const db = owned(tx, dataSource, userId);
       const saved = await db
         .insert(savedFlights)
