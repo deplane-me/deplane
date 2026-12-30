@@ -8,7 +8,7 @@ import type { Env } from '../env.js';
 import { markProxied } from '../iroh/proxied.js';
 import type { Users } from '../users/users.service.js';
 import { LIMIT_MESSAGES } from './limits.js';
-import { clientIp, deviceFrom, Sandboxes, sandboxOf } from './sandbox.js';
+import { deviceFrom, Sandboxes, sandboxOf } from './sandbox.js';
 import type { SandboxSeen } from './seen.js';
 
 const DEVICE = '14379373bafb116ad14b757a3cd2bdc9';
@@ -43,13 +43,13 @@ function accessOn(preview: 'on' | 'off', more: Partial<Env> = {}): Access {
 }
 
 /** Every key, and no key, the owner's (users.service.ts has its own e2e test). */
-const OWNER = { id: 'owner-1', role: 'owner' as const, disabledAt: null };
+const OWNER = { id: 'owner-1', role: 'owner' as const, trial: false, disabledAt: null };
 const USERS = {
   ownerOf: () => Promise.resolve(OWNER),
   ofKey: () => Promise.resolve(OWNER),
 } as unknown as Users;
 /** What every caller here is, besides its key and sandbox. */
-const OWNED = { userId: 'owner-1', role: 'owner' as const };
+const OWNED = { userId: 'owner-1', role: 'owner' as const, trial: false };
 
 /** A request with these headers, from `address:port`. */
 const req = (headers: Record<string, string | string[]>, port = 50_000, address = '10.0.0.9') =>
@@ -70,13 +70,6 @@ describe('a sandbox’s device id', () => {
       expect(() => deviceFrom(bad)).toThrow('X-Deplane-Device is the app’s device id');
     }
     expect(sandboxOf(DEVICE)).toBe(`preview:${DEVICE}`);
-  });
-
-  it('counts the client by the trusted header’s first address, else the connection’s', () => {
-    const forwarded = req({ 'cf-connecting-ip': '203.0.113.7, 10.0.0.1' });
-    expect(clientIp(forwarded, 'cf-connecting-ip')).toBe('203.0.113.7');
-    expect(clientIp(forwarded, NONE.PREVIEW_CLIENT_IP_HEADER)).toBe('10.0.0.9');
-    expect(clientIp(req({}), 'cf-connecting-ip')).toBe('10.0.0.9');
   });
 });
 

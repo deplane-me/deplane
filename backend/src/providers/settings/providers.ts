@@ -11,6 +11,10 @@ const budgetFrom = (config: ConfigService<Env, true>): BudgetConfig => ({
   perMinute: config.get('AEROAPI_RESULT_SETS_PER_MINUTE', { infer: true }),
   hourCapUsd: config.get('AEROAPI_HOURLY_CAP_USD', { infer: true }),
   dayCapUsd: config.get('AEROAPI_DAILY_CAP_USD', { infer: true }),
+  trial: {
+    flights: config.get('TRIAL_FLIGHTS', { infer: true }),
+    searchCapUsd: config.get('TRIAL_SEARCH_CAP_USD', { infer: true }),
+  },
 });
 
 /**

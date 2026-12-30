@@ -56,13 +56,46 @@ const MEMBER_FIELDS: ReadonlySet<string> = new Set([
   'Query.myUsage',
 ]);
 
-/** Whether a member may use a root field. */
-const memberMayUse = (field: string): boolean => MEMBER_FIELDS.has(field);
+/**
+ * The root fields a trial may use (POST /api/trial, src/trial/): a member
+ * who looks up, adds and follows a few flights of their own, and no more.
+ * Its own list, not the members' less a few, so a field added for members is
+ * refused a trial until it's listed here too. Nothing shares, invites, pairs
+ * or names anyone: no one vouched for a trial, and a friend's flight followed
+ * would be one more than its limit. No flightsByRoute: a search costs up to
+ * $0.06, most of what a trial's searches may cost.
+ * test/trial-leak.e2e-spec.ts runs every field of the schema as a trial.
+ */
+const TRIAL_FIELDS: ReadonlySet<string> = new Set([
+  'Query.myFlights',
+  'Query.flight',
+  'Query.flightsByNumber',
+  'Query.airportConditions',
+  'Query.pushStatus',
+  'Query.pushRegistration',
+  'Query.viewer',
+  'Query.serverInfo',
+  'Query.myUsage',
+  'Mutation.addFlight',
+  'Mutation.removeFlight',
+  'Mutation.registerDevice',
+  'Mutation.setDeviceNotify',
+  'Mutation.removeDevice',
+  'Mutation.registerLiveActivity',
+  'Mutation.endLiveActivity',
+  'Mutation.testNotification',
+  'Mutation.sendTestNotification',
+  'Mutation.reportClientEvents',
+]);
+
+/** What a trial is told of a field a member may use and it may not. */
+const NOT_IN_TRIAL = 'This isn’t part of trying real flights.';
 
 /**
  * Global (access/access.module.ts), on every root field: the owner's
  * requests (and open access's, and a sandbox's: the owner's too) go through;
- * a member's only to MEMBER_FIELDS, else FORBIDDEN.
+ * a member's only to MEMBER_FIELDS, and a trial's only to TRIAL_FIELDS, else
+ * FORBIDDEN.
  */
 @Injectable()
 export class MemberGuard implements CanActivate {
@@ -71,13 +104,17 @@ export class MemberGuard implements CanActivate {
       return true;
     }
     const gql = GqlExecutionContext.create(context);
-    const { role } = gql.getContext<{ role?: Role }>();
+    const { role, trial } = gql.getContext<{ role?: Role; trial?: boolean }>();
     if (role !== 'member') {
       return true;
     }
     const info = gql.getInfo<GraphQLResolveInfo>();
-    if (!memberMayUse(`${info.parentType.name}.${info.fieldName}`)) {
+    const field = `${info.parentType.name}.${info.fieldName}`;
+    if (!MEMBER_FIELDS.has(field)) {
       throw forbidden();
+    }
+    if (trial === true && !TRIAL_FIELDS.has(field)) {
+      throw forbidden(NOT_IN_TRIAL);
     }
     return true;
   }

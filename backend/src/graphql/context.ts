@@ -77,6 +77,7 @@ export function contextFactory(
       previewDevice: caller.previewDevice,
       userId: caller.userId,
       role: caller.role,
+      trial: caller.trial,
       dataSource,
       loaders: createLoaders(dataSource, caller.userId, reference, store),
       softErrors: [],

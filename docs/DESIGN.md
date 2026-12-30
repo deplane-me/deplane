@@ -649,6 +649,8 @@ The kinds (`backend/src/audit/events.ts`):
 - `pairing.created`, `pairing.redeemed` (the key's id), `pairing.refused`
   (why: unknown, expired, used, malformed, rate limited; the phone hears
   only INVALID_CODE) and `pairing.revoked`: never the code or a key;
+- `trial.started` (a trial server's: the new user's id and the key's), never
+  the key or the address it was started from;
 - `user.removed` and `user.renamed` (the People page, or `cli users`), and
   `cli users`' own: `user.owner_changed` (a member made the owner),
   `user.merged` (a member folded into the owner: the keys and counts moved),
@@ -1055,6 +1057,54 @@ saver or fifty; only who saved what is each user's.
   never lets a request in without a key. The link is shared as
   `https://deplane.me/join#…`, the query after the `#`, which no server
   ever receives: the website only hands it back to the app.
+
+## Trials
+
+A trial server (`TRIAL=on`; docs/server.md, "A trial server"; the API:
+docs/api.md, "Trials") hands a key to anyone, and spends the owner's money on
+them. `backend/src/trial/` is what keeps that small.
+
+- **A trial is a member with a mark** (`users.trial`), not a third role: what
+  holds for a member holds for a trial, and code that doesn't know about
+  trials can't take one for the owner. The limits go by the mark, not by
+  `TRIAL`, so turning the setting off doesn't make members of them. A trial
+  has an allowlist of its own (`TRIAL_FIELDS`,
+  `backend/src/users/member-guard.ts`), so a new field is refused until
+  someone lists it; `backend/test/trial-leak.e2e-spec.ts` runs every field of
+  the served schema to hold it so.
+- **Its flights are counted in a table of their own** (`trial_flights`: user,
+  data source, flight id). It names the flight by its id, with no reference to
+  the leg, so taking a flight off, or a leg being tidied away, never gives one
+  back.
+- **Every save goes through one place**
+  (`backend/src/flights/save.service.ts`), and the limit is held in the save's
+  own transaction, with the user's row and then the budget locked: adds at
+  once can't pass it, and a refused add leaves nothing counted. It's asked
+  before the flight is looked up too, so a refusal costs nothing.
+- **A flight is taken on only if it can be followed to the end.** Following
+  one is reckoned at $0.25 (`FOLLOW_COST_USD`, `backend/src/trial/rules.ts`:
+  `npm run schedule`'s total and a margin). What's spent, what every followed
+  flight may still cost (that, less what it has cost) and the new one must fit
+  the cap, in the month it flies: both months around the turn of one, since
+  the polls start two days before. So a flight in March takes none of
+  November's room. A finished, cancelled or removed flight has no next poll,
+  and its money is free again.
+- **One taken off gave its room back**, so it needs room to be added again,
+  though it isn't counted twice. Its polls start over each time, so one that
+  has cost its $0.25 can't come back at all: taking it off and adding it in a
+  loop would spend without end.
+- **Searches come second.** Each trial has a fixed amount a month, not the
+  members' equal share, which would shrink with every trial. And whatever the
+  trials' searches come to together, the ledger's member check
+  (`backend/src/sourced/across/spend.ts`) refuses one that would touch what
+  the followed flights still need. The owner's searches, and members', are held
+  only by the caps, as on any server: another reason to run a trial server
+  apart.
+- **New trials** are limited by client address (in memory; an IPv6 address
+  counts by its /64) and, for everyone together, by the users made in the last
+  24 hours, in the database, so a restart lets no more through. The address is
+  the connection's, or `CLIENT_IP_HEADER`'s when that's set; no other header is
+  believed.
 
 ## Friends' flights
 

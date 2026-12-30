@@ -5,7 +5,7 @@ import { CallAudit } from '../../audit/call-audit.service.js';
 import { Clock } from '../../clock.js';
 import { Database } from '../../core/database/index.js';
 import { FlightsError, isProviderFailure } from '../../errors.js';
-import { type Executor, memberOver, providerCalls, sourced } from '../../sourced/gate.js';
+import { type Executor, providerCalls, refuseMember, sourced } from '../../sourced/gate.js';
 import { type CallContext, isPreview, type ProviderName, type DataSource } from '../provider.js';
 import {
   allows,
@@ -202,10 +202,10 @@ export class Ledger {
     if (estimate > 0 && !allows(month?.spent ?? 0, estimate, context.purpose, this.budget)) {
       throw this.exhausted(context.purpose === 'track');
     }
-    // A member's own share (docs/api.md, "A member's budget").
-    const call = { keyId: this.audits.keyId(), estimate, now };
-    if (estimate > 0 && (await memberOver(tx, spec.dataSource, call, this.budget))) {
-      throw new FlightsError('BUDGET_EXHAUSTED', REFUSAL_MESSAGES.member);
+    // A member's own share (docs/api.md, "A member's budget"), or a trial's searches.
+    const call = { ...this.audits.caller(), estimate, now, purpose: context.purpose };
+    if (estimate > 0) {
+      await refuseMember(tx, spec.dataSource, call, this.budget);
     }
     // The last day's calls: the hourly and daily caps, and the last minute's result sets.
     const lastDay = await mine

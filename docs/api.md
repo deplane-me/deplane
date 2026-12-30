@@ -9,7 +9,8 @@ contract with the app is `backend/test/fixtures/contract.graphql`, and a test
 fails if the schema stops serving any of it. Introspection is on. `GET
 /health` needs no key, nor does `POST /api/pair` (a pairing code's redeem:
 docs/server.md, "Pair your phone"; the web UI signs in with it too, sending
-`client: "browser"`, which names the key `browser: …`). With `OPEN_ACCESS=on`
+`client: "browser"`, which names the key `browser: …`), nor `/api/trial` on a
+trial server ("Trials", below). With `OPEN_ACCESS=on`
 (off by default) a request with no key is let in as well, but not over Iroh.
 The template's REST routes for keys stay
 under `/api/api-keys` (`/api/docs`).
@@ -229,7 +230,8 @@ Errors carry `extensions.code`: `NOT_FOUND`, `BAD_INPUT`, `BUDGET_EXHAUSTED`,
 `RATE_LIMITED`, `PROVIDER_UNAVAILABLE`, `UNAUTHENTICATED` (a 401),
 `FORBIDDEN` (below, "Who's asking"; on a Preview Server with
 `extensions.previewOnly: true`, below), `APP_TOO_OLD` (a 400:
-docs/api-versioning.md). `PREVIEW_ONLY` is no longer sent. Each `message` is a sentence the app can show.
+docs/api-versioning.md), and, for a trial only, `FLIGHT_LIMIT` and
+`TRIAL_FULL` (below, "Trials"). `PREVIEW_ONLY` is no longer sent. Each `message` is a sentence the app can show.
 
 ## Who's asking
 
@@ -243,6 +245,7 @@ type Viewer {
   name: String!
   role: UserRole! # OWNER or MEMBER
   canManageServer: Boolean!
+  trial: ViewerTrial # a trial's flights ("Trials", below); null for everyone else
 }
 type Query {
   viewer: Viewer!
@@ -505,6 +508,51 @@ Polls aren't anyone's: one poll of a leg serves every user who has it, so a
 member's saved and followed flights are polled on the server's budget, as
 the owner's are (the saved flights' share of the monthly cap).
 
+## Trials
+
+On a trial server (`TRIAL=on`: docs/server.md, "A trial server") anyone may
+start a trial: a member with a few real flights, for good. Two routes, with
+no key. Both are a 404 on any other server, an older one and over Iroh.
+
+`GET /api/trial` says whether one may start now. `open` is false with
+`TRIAL_OPEN` off, or with no budget left this month to follow another flight;
+`flights` is how many a trial has. It may be cached for a minute.
+
+```json
+{ "open": true, "flights": 2 }
+```
+
+`POST /api/trial`, with `{ "deviceName": "…" }` or no body, starts one. It
+answers as `POST /api/pair` does an invite (`apiKey`, `keyId`, `server`,
+`user`, with `ticket` and `url` null), without `follow` and `follows`, and
+is never cached. Refused, it's `{ "error": … }`:
+
+| Status | `error`        | Why                                                                                             |
+| ------ | -------------- | ----------------------------------------------------------------------------------------------- |
+| 409    | `TRIAL_FULL`   | No new trials now: `TRIAL_OPEN` is off, or the month's budget is spoken for                     |
+| 429    | `RATE_LIMITED` | Too many today from this address (`TRIAL_NEW_PER_IP_PER_DAY`) or everyone (`TRIAL_NEW_PER_DAY`) |
+
+With the key, the trial is a `MEMBER`, and:
+
+- `viewer { trial { flightsAllowed flightsUsed } }` is how many flights it may
+  add and has; null for everyone else. Every different flight it ever added
+  counts, once, one taken off too.
+- `addFlight` past them is `FLIGHT_LIMIT` ("You’ve used your 2 flights.").
+  With no budget to follow the flight to its gate it's `TRIAL_FULL` ("Real
+  flights are full this month. Try again on the 1st."), which uses none up.
+- A flight it took off can be added again without counting again, but it
+  needs room as a new one does, and one that has already cost what a flight is
+  reckoned at can't be: both `TRIAL_FULL`.
+- Searches are capped a month (`TRIAL_SEARCH_CAP_USD`; `myUsage` says how
+  much is spent), and at the money the followed flights don't need:
+  `BUDGET_EXHAUSTED`. Once its flights are used, a search that would cost
+  something is `FLIGHT_LIMIT`; one that's stored still answers.
+- It may use only the fields in `TRIAL_FIELDS`
+  (`backend/src/users/member-guard.ts`): its flights, its phone, and what the
+  server is. Sharing, friends, invites, pairing another phone, the search by
+  route and everything of the owner's are `FORBIDDEN`.
+- Preview flights are made up and free: they aren't counted or limited.
+
 ## Devices and their keys
 
 A device (`registerDevice`) belongs to the API key that registered it: the
@@ -636,7 +684,7 @@ its device.
   sandboxes (device ids not seen before) a day
   (`PREVIEW_NEW_SANDBOXES_PER_IP_PER_DAY`). Past one, `RATE_LIMITED` (a 429)
   with a sentence saying which. The address is the connection's, or the
-  first one in `PREVIEW_CLIENT_IP_HEADER` (`cf-connecting-ip` behind
+  first one in `CLIENT_IP_HEADER` (`cf-connecting-ip` behind
   Cloudflare) when that's set: set it only behind a proxy that sets it.
 - Seeded: a sandbox's first request (GraphQL) saves Preview's flights in it,
   as they are then, and again on the first request of each preview day

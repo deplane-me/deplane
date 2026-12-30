@@ -99,12 +99,16 @@ export function shareUrl(query: string, display: Record<string, string | null> =
 
 const MAX_DEVICE_NAME = 60;
 
-/** The phone's name as it gave it, trimmed and cut to 60 characters; null for none. */
+/** The phone's name as it gave it, without control characters (Postgres refuses a NUL), trimmed and cut to 60; null for none. */
 export function deviceNameOf(input: unknown): string | null {
   if (typeof input !== 'string') {
     return null;
   }
-  const name = input.trim().slice(0, MAX_DEVICE_NAME).trim();
+  const name = input
+    .replaceAll(/\p{Cc}/gu, ' ')
+    .trim()
+    .slice(0, MAX_DEVICE_NAME)
+    .trim();
   return name === '' ? null : name;
 }
 

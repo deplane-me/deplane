@@ -18,7 +18,7 @@ const KEYS: Record<string, Pick<ApiKey, 'id' | 'scopes'>> = {
 };
 
 /** Every key, and no key, the owner's (users.service.ts has its own e2e test). */
-const OWNER = { id: 'owner-1', role: 'owner' as const, disabledAt: null };
+const OWNER = { id: 'owner-1', role: 'owner' as const, trial: false, disabledAt: null };
 const USERS = {
   ownerOf: () => Promise.resolve(OWNER),
   ofKey: () => Promise.resolve(OWNER),
@@ -53,6 +53,7 @@ const as = (apiKeyId: string | null) => ({
   previewDevice: null,
   userId: 'owner-1',
   role: 'owner' as const,
+  trial: false,
 });
 
 describe('who may use the API', () => {

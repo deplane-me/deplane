@@ -10,6 +10,8 @@ export type Role = 'owner' | 'member';
 export interface UserRef {
   id: string;
   role: Role;
+  /** A trial, not someone the owner invited (trial/): held to TRIAL_FIELDS and TRIAL_FLIGHTS. */
+  trial: boolean;
   /** When the owner removed them: their keys are refused. */
   disabledAt: Date | null;
 }
@@ -31,7 +33,7 @@ export class Users {
    */
   async ownerOf(): Promise<UserRef> {
     const [row] = await this.database.db
-      .select({ id: users.id, role: users.role, disabledAt: users.disabledAt })
+      .select({ id: users.id, role: users.role, trial: users.trial, disabledAt: users.disabledAt })
       .from(users)
       .where(eq(users.role, 'owner'));
     if (row === undefined) {
@@ -52,7 +54,7 @@ export class Users {
   /** Whose an API key is: its user, or the owner for a key with none. */
   async ofKey(apiKeyId: string): Promise<UserRef> {
     const [row] = await this.database.db
-      .select({ id: users.id, role: users.role, disabledAt: users.disabledAt })
+      .select({ id: users.id, role: users.role, trial: users.trial, disabledAt: users.disabledAt })
       .from(apiKeyUsers)
       .innerJoin(users, eq(users.id, apiKeyUsers.userId))
       .where(eq(apiKeyUsers.apiKeyId, apiKeyId));

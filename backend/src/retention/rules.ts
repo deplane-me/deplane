@@ -52,6 +52,7 @@ export const KINDS_WITHOUT_FLIGHT_DATA: readonly Kind[] = [
   'pairing.redeemed',
   'pairing.refused',
   'pairing.revoked',
+  'trial.started',
   'invite.created',
   'invite.redeemed',
   'invite.revoked',

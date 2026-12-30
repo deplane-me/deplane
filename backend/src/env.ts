@@ -4,10 +4,10 @@ import { z } from 'zod';
 import { CoreEnvSchema } from './core/env.js';
 import { scheduleFrom } from './flights/poll-schedule.js';
 import { servedUrl } from './pglite/served.js';
-import { PREVIEW_ENV, providerIssues } from './preview/env.js';
 import { underTest } from './providers/aeroapi/guard.js';
 import { pushIssues } from './push/mode.js';
 import { SERVER_ENV } from './server/env.js';
+import { MODE_ENV, modeIssues } from './server/modes.js';
 import { routeUrlsProblem } from './server/routes.js';
 
 // Every environment variable the app reads, checked once at startup by
@@ -65,8 +65,8 @@ export const EnvSchema = CoreEnvSchema.extend({
     .describe(
       'With DATABASE=pglite: where the daily backups go, the newest 7 kept. Unset: backups/ beside PGLITE_DIR',
     ),
-  // PREVIEW_ONLY (preview/env.ts).
-  ...PREVIEW_ENV,
+  // PREVIEW_ONLY and TRIAL (preview/env.ts, trial/env.ts).
+  ...MODE_ENV,
   FLIGHT_PROVIDER: z
     .enum(['auto', 'fake', 'aeroapi'])
     .default('auto')
@@ -232,7 +232,7 @@ export const EnvSchema = CoreEnvSchema.extend({
       message: 'WEB_ROOT must be unset with WEB_UI=off (no page is served)',
     });
   }
-  [...apnsIssues(env), ...pushIssues(env), ...providerIssues(env)].forEach(([path, message]) => {
+  [...apnsIssues(env), ...pushIssues(env), ...modeIssues(env)].forEach(([path, message]) => {
     context.addIssue({ code: 'custom', path: [path], message });
   });
   const routes = env.ROUTE_URLS === undefined ? undefined : routeUrlsProblem(env.ROUTE_URLS);

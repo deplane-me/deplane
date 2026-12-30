@@ -88,18 +88,21 @@ export class FriendSettingsService implements OnModuleInit {
 
   /**
    * What a user's own calls cost this month, in the data source, and their
-   * cap: a member's share, or null for the owner (only the server's caps).
+   * cap: a member's share, a trial's searches and their fixed allowance, or
+   * null for the owner (only the server's caps).
    */
   async usageOf(
     dataSource: DataSource,
-    userId: string,
-    owner: boolean,
+    { userId, role, trial }: { userId: string; role: 'owner' | 'member'; trial: boolean },
   ): Promise<{ spentUsd: number; capUsd: number | null }> {
     const db = this.database.db;
-    const spentUsd = await userSpend(db, dataSource, userId, monthStart(this.clock.at(dataSource)));
+    const since = monthStart(this.clock.at(dataSource));
+    const spentUsd = await userSpend(db, dataSource, userId, since, trial);
+    const share = async () =>
+      trial ? this.budget.trial.searchCapUsd : memberCapOf(this.budget, await activeUsers(db));
     return {
       spentUsd: Math.round(spentUsd * 10_000) / 10_000,
-      capUsd: owner ? null : memberCapOf(this.budget, await activeUsers(db)),
+      capUsd: role === 'owner' ? null : await share(),
     };
   }
 

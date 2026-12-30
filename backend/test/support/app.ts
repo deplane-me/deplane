@@ -97,7 +97,7 @@ export interface TestApp {
 /** Each test starts with no flights, calls, caches, keys or jobs (the seed stays). */
 async function emptied(database: Database): Promise<void> {
   await database.db.execute(
-    sql`truncate flight_legs, provider_calls, search_cache, flight_positions, aircraft, preview_seeds, preview_sandboxes, api_keys, api_key_users, invites, invite_redemptions, invite_flights, devices, audit_events, pairing_codes, server_settings, airport_layouts, airport_layout_requests, layout_match_stats cascade`,
+    sql`truncate flight_legs, provider_calls, search_cache, flight_positions, aircraft, preview_seeds, preview_sandboxes, api_keys, api_key_users, invites, invite_redemptions, invite_flights, devices, audit_events, pairing_codes, server_settings, airport_layouts, airport_layout_requests, layout_match_stats, trial_flights cascade`,
   );
   // The owner stays (the migration made it), as it named them; members a test made go.
   await database.db.execute(sql`delete from users where role <> 'owner'`);

@@ -13,7 +13,15 @@ import {
 } from './budget.js';
 import { priceOf } from './prices.js';
 
-const config = { capUsd: 5, searchShare: 0.8, perMinute: 10, hourCapUsd: 0, dayCapUsd: 0 };
+const trial = { flights: 2, searchCapUsd: 0.15 };
+const config = {
+  capUsd: 5,
+  searchShare: 0.8,
+  perMinute: 10,
+  hourCapUsd: 0,
+  dayCapUsd: 0,
+  trial,
+};
 
 describe('the budget', () => {
   it('lets tracking spend the whole cap, and everything else 80% of it', () => {
@@ -117,7 +125,7 @@ describe('the per-minute limit', () => {
 });
 
 describe('a member’s cap', () => {
-  const budget = { capUsd: 10, searchShare: 0.8, perMinute: 10, hourCapUsd: 0, dayCapUsd: 0 };
+  const budget = { ...config, capUsd: 10 };
 
   it('is the owner’s, else the search share split evenly among the users', () => {
     expect(memberCapOf(budget, 4)).toBe(2);

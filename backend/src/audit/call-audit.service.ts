@@ -46,6 +46,11 @@ export class CallAudit {
     return currentScope()?.apiKeyId ?? null;
   }
 
+  /** The same, and whether the call finds a flight being added (scope.ts, addingFlight). */
+  caller(): { keyId: string | null; adding: boolean } {
+    return { keyId: this.keyId(), adding: currentScope()?.adding === true };
+  }
+
   async settled(call: Call, id: number, outcome: Settled, durationMs: number, body?: unknown) {
     const legId = call.context.legId ?? null;
     const costUsd = outcome.costUsd ?? 0;

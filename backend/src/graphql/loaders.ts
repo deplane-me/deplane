@@ -78,6 +78,8 @@ export interface GraphqlContext {
   userId: string;
   /** owner or member (users/member-guard.ts). */
   role: Role;
+  /** Whether the user is a trial (trial/), which may ask only for TRIAL_FIELDS (users/member-guard.ts). */
+  trial: boolean;
   /** The request's data source (X-Flights-Mode: src/data-source.ts). Every resolver works in it. */
   dataSource: DataSource;
   loaders: Loaders;

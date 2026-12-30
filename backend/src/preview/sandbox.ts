@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Request } from 'express';
 
-import { Clock } from '../clock.js';
+import { clientIp, clientIpHeader } from '../client-ip.js';
 import { PREVIEW, type DataSource } from '../data-source.js';
 import type { Env } from '../env.js';
 import { badInput, FlightsError } from '../errors.js';
@@ -41,13 +41,6 @@ export function deviceFrom(header: string | string[] | undefined): string | unde
   return value;
 }
 
-/** The client's address: the trusted header's first, if one is configured and sent, else the connection's. */
-export function clientIp(req: Request, header: string | undefined): string {
-  const given = header === undefined ? undefined : req.headers[header];
-  const first = (Array.isArray(given) ? given[0] : given)?.split(',')[0]?.trim();
-  return first === undefined || first === '' ? (req.socket.remoteAddress ?? 'unknown') : first;
-}
-
 @Injectable()
 export class Sandboxes {
   /** PREVIEW_ONLY: off it, the header means nothing. */
@@ -60,7 +53,7 @@ export class Sandboxes {
     private readonly seen: SandboxSeen,
   ) {
     this.enabled = isPreviewOnly(config);
-    this.ipHeader = config.get('PREVIEW_CLIENT_IP_HEADER', { infer: true });
+    this.ipHeader = clientIpHeader(config);
     // Real time, not the flights' clock: a minute here is a minute.
     this.limits = new SandboxLimits({
       perDevicePerMinute: config.get('PREVIEW_PER_DEVICE_PER_MINUTE', { infer: true }),
@@ -106,6 +99,3 @@ export class Sandboxes {
     return dataSourceUnderPreview(this.enabled, asked());
   }
 }
-
-/** What Sandboxes needs, for a module that provides it (access/access.module.ts). */
-export const SANDBOX_PROVIDERS = [Sandboxes, SandboxSeen, Clock];

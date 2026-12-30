@@ -95,6 +95,7 @@ const BUDGET_REASONS = new Map<string, RefusalReason>([
   [REFUSAL_MESSAGES.day, 'DAY_CAP'],
   [REFUSAL_MESSAGES.searchShare, 'SEARCH_SHARE'],
   [REFUSAL_MESSAGES.member, 'MEMBER_CAP'],
+  [REFUSAL_MESSAGES.trial, 'MEMBER_CAP'],
 ]);
 
 /**

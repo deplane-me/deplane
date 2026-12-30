@@ -46,6 +46,8 @@ export interface Caller {
   userId: string;
   /** owner or member: only the owner manages the server (users/member-guard.ts). */
   role: Role;
+  /** Whether the user is a trial (trial/): a member held to a few fields and flights. */
+  trial: boolean;
 }
 
 @Injectable()
@@ -93,7 +95,7 @@ export class Access {
     if (header === undefined || header.trim() === '') {
       if (previewDevice !== null || (this.open && !proxied)) {
         const owner = await this.users.ownerOf();
-        return { apiKeyId: null, previewDevice, userId: owner.id, role: 'owner' };
+        return { apiKeyId: null, previewDevice, userId: owner.id, role: 'owner', trial: false };
       }
       throw new AccessRefused('unauthenticated', NO_KEY);
     }
@@ -103,7 +105,7 @@ export class Access {
       // Removing a user revokes their keys too: this is only a race with that.
       throw new AccessRefused('unauthenticated', NO_KEY);
     }
-    return { apiKeyId, previewDevice, userId: user.id, role: user.role };
+    return { apiKeyId, previewDevice, userId: user.id, role: user.role, trial: user.trial };
   }
 
   /** The id of the key an Authorization header holds, if it has the scope; else AccessRefused. */
