@@ -74,13 +74,14 @@ export class People {
   /**
    * The others on the server a flight can be shared with straight
    * (`people`, which a member may ask too): names only, not removed, the
-   * caller left out, the owner first.
+   * caller left out, the owner first. Nor trials: they aren't people anyone
+   * here knows, and a flight shared with one would be past its limit.
    */
   async others(userId: string): Promise<{ id: string; name: string }[]> {
     const rows = await this.database.db
       .select({ id: users.id, name: users.name, role: users.role })
       .from(users)
-      .where(isNull(users.disabledAt))
+      .where(and(isNull(users.disabledAt), eq(users.trial, false)))
       .orderBy(asc(users.createdAt));
     return rows
       .filter((row) => row.id !== userId)
