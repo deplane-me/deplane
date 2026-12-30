@@ -50,6 +50,10 @@ describe('starting a trial (e2e)', () => {
     expect(response.headers['cache-control']).toBe('public, max-age=60');
   });
 
+  it('starts one whatever the phone calls itself', async () => {
+    expect((await start({ deviceName: 'Ana’s\u0000iPhone' })).status).toBe(200);
+  });
+
   it('gives a key of their own, for a member marked as a trial', async () => {
     const response = await start({ deviceName: 'Ana’s iPhone' });
     expect(response.status).toBe(200);

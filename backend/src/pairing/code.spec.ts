@@ -86,6 +86,12 @@ describe('a paired phone’s key name', () => {
     expect(pairedKeyName(deviceNameOf(7))).toBe('phone');
   });
 
+  it('has no control characters in it, which Postgres may refuse (a NUL) and a log shows badly', () => {
+    expect(deviceNameOf('Ana’s\u0000iPhone\r\n')).toBe('Ana’s iPhone');
+    expect(deviceNameOf('\u0000\u001B')).toBeNull();
+    expect(deviceNameOf('👩‍✈️ phone')).toBe('👩‍✈️ phone');
+  });
+
   it('is a browser’s when the web UI signs in with the code', () => {
     expect(pairedKeyName('Web browser (Firefox)', 'browser')).toBe(
       'browser: Web browser (Firefox)',
