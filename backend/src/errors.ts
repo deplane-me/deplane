@@ -15,6 +15,9 @@ export type ErrorCode =
    * request's other fields, not as an HTTP status.
    */
   | 'FORBIDDEN'
+  /** A trial's (src/trial/): every flight it may add is used; or the month has no budget for another. */
+  | 'FLIGHT_LIMIT'
+  | 'TRIAL_FULL'
   /**
    * A Preview Server's refusal before sandboxes: in the contract still, no
    * longer sent. A Preview Server now answers FORBIDDEN with

@@ -6,9 +6,9 @@ import { keyOf } from './flight-id.js';
 import { FlightFollowUps } from './follow-ups.service.js';
 import { IngestService } from './ingest.service.js';
 import { PlacementService } from './placement.service.js';
+import { SaveService } from './save.service.js';
 import { SearchService } from './search.service.js';
 import { type DataSource, type FlightRecord, FlightStore } from './store.js';
-import { TrackingService } from './tracking.service.js';
 
 /** One flight by its id, in a data source: reading it, saving it, taking it off. */
 @Injectable()
@@ -18,7 +18,7 @@ export class FlightsService {
     private readonly ingestion: IngestService,
     private readonly store: FlightStore,
     private readonly search: SearchService,
-    private readonly tracking: TrackingService,
+    private readonly saves: SaveService,
     private readonly starter: LiveActivityStarter,
     private readonly followUps: FlightFollowUps,
   ) {}
@@ -61,8 +61,11 @@ export class FlightsService {
     seededOn: string | null = null,
   ): Promise<FlightRecord> {
     const key = keyOf(id);
+    const stored = await this.placement.legFor(dataSource, key);
+    // Refused before anything is looked up: finding the flight may cost money.
+    await this.saves.check(dataSource, userId, id, stored);
     const legId =
-      (await this.placement.legFor(dataSource, key)) ??
+      stored ??
       (await this.ingestion.ingest(await this.search.placedFor(dataSource, id, key), {
         source: 'add',
         create: true,
@@ -71,7 +74,7 @@ export class FlightsService {
     if (legId === undefined || record === undefined) {
       throw notFound(`There’s no flight ${id}.`);
     }
-    await this.tracking.track(dataSource, userId, legId, seededOn);
+    await this.saves.save(dataSource, userId, legId, seededOn);
     // Whether to look up the terminals its number usually uses, and its
     // airports' layouts, now rather than at its first poll, which may be days
     // away (follow-ups.service.ts).
@@ -93,7 +96,7 @@ export class FlightsService {
     }
     await this.ingestion.ingest(found.placed, { source: 'search', create: false });
     if (stored.saved) {
-      await this.tracking.plan(stored.dataSource, legId);
+      await this.saves.replan(stored.dataSource, legId);
     }
     return (await this.store.record(stored.dataSource, legId)) ?? stored;
   }
@@ -109,10 +112,7 @@ export class FlightsService {
     mark: { forFriend: boolean; friendName: string | null },
   ): Promise<FlightRecord> {
     const legId = await this.placement.legFor(dataSource, keyOf(id));
-    if (
-      legId === undefined ||
-      !(await this.tracking.markForFriend(dataSource, userId, legId, mark))
-    ) {
+    if (legId === undefined || !(await this.saves.markForFriend(dataSource, userId, legId, mark))) {
       throw badInput('Save the flight first.');
     }
     if (!mark.forFriend) {
@@ -129,6 +129,6 @@ export class FlightsService {
   /** Takes a user's flight off; true if they had it saved. */
   async remove(dataSource: DataSource, userId: string, id: string): Promise<boolean> {
     const legId = await this.placement.legFor(dataSource, keyOf(id));
-    return legId === undefined ? false : this.tracking.untrack(dataSource, userId, legId);
+    return legId === undefined ? false : this.saves.remove(dataSource, userId, legId);
   }
 }

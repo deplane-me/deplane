@@ -4,7 +4,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { ApiKeysModule } from '../api-keys/api-key.js';
 import { DatabaseModule } from '../core/database/index.js';
 import { PreviewServerGuard } from '../preview/preview.js';
-import { SANDBOX_PROVIDERS } from '../preview/sandbox.js';
+import { SANDBOX_PROVIDERS } from '../preview/sandbox-providers.js';
 import { UsersModule } from '../users/users.module.js';
 import { Access } from './access.js';
 import { AccessGuard } from './guard.js';

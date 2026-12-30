@@ -1,7 +1,10 @@
+import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { z } from 'zod';
 
+import { Database } from '../../src/core/database/index.js';
 import { UserKeys } from '../../src/users/user-keys.js';
+import { users } from '../../src/users/users.table.js';
 import type { Gql, GqlBody, TestApp } from './app.js';
 
 // A member of the test's server (src/users/), with a key of their own, and
@@ -63,6 +66,14 @@ export async function joined(t: TestApp, code: string, deviceName?: string) {
     throw new Error(`The redeem answered ${String(status)}`);
   }
   return { ...body, gql: asKey(t, body.apiKey) };
+}
+
+/** A new trial (src/trial/) and its phone's key, as POST /api/trial makes one, whatever TRIAL is. */
+export async function trialMember(t: TestApp): Promise<Member> {
+  const made = await member(t, 'Trial');
+  const { db } = t.app.get(Database);
+  await db.update(users).set({ trial: true }).where(eq(users.id, made.userId));
+  return made;
 }
 
 /** A new member, named `name`, and a key for their phone. */

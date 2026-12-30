@@ -107,7 +107,8 @@ export class UserAdmin {
   ): Promise<string[]> {
     // The one-owner index holds after each statement: the owner steps down first.
     await tx.update(users).set({ role: 'member' }).where(eq(users.id, owner.id));
-    await tx.update(users).set({ role: 'owner' }).where(eq(users.id, target.id));
+    // No longer a trial, if they were one: the owner has no limit of flights.
+    await tx.update(users).set({ role: 'owner', trial: false }).where(eq(users.id, target.id));
     const implicit = owner.keys.filter((k) => k.implicit).length;
     if (!dryRun) {
       await this.trail.record(

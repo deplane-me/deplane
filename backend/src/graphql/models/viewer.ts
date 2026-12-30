@@ -1,4 +1,4 @@
-import { Field, ID, ObjectType, registerEnumType } from '@nestjs/graphql';
+import { Field, ID, Int, ObjectType, registerEnumType } from '@nestjs/graphql';
 
 // Who's asking (added), so a client knows what to offer before it's refused
 // (docs/api.md, "Who's asking"). Answered by pairing.resolver.ts.
@@ -13,6 +13,20 @@ registerEnumType(UserRole, {
   description:
     'Added: OWNER set the server up and manages it; a MEMBER was invited by the owner, and has flights of their own but manages nothing.',
 });
+
+@ObjectType({ description: 'Added: a trial’s real flights: how many it may add, and has.' })
+export class ViewerTrial {
+  @Field(() => Int, {
+    description: 'Added: how many different real flights a trial may ever add on this server.',
+  })
+  flightsAllowed: number;
+
+  @Field(() => Int, {
+    description:
+      'Added: how many it has added. Taking one off doesn’t give it back; adding the same one again is free. At flightsAllowed, adding another is refused with FLIGHT_LIMIT.',
+  })
+  flightsUsed: number;
+}
 
 @ObjectType({
   description:
@@ -55,4 +69,11 @@ export class Viewer {
       'Added: whether they may share a flight (shareFlight): the owner always, a member while the owner lets friends share; never on a Preview Server.',
   })
   canShareFlights: boolean;
+
+  @Field(() => ViewerTrial, {
+    nullable: true,
+    description:
+      'Added: how much of a trial (POST /api/trial) is left; null for everyone else. A trial is a MEMBER who may only look up, add and follow their own flights: expect FORBIDDEN for the rest.',
+  })
+  trial: ViewerTrial | null;
 }

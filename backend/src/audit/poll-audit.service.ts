@@ -158,14 +158,17 @@ export class PollAudit {
     });
   }
 
-  /** Saved: its id, the cause of what the save pushes. */
-  saved(leg: Leg, seededOn: string | null): Promise<number> {
-    return this.trail.record({
-      kind: 'flight.saved',
-      ...leg,
-      summary: seededOn === null ? 'Saved' : `Saved by the preview’s seed for ${seededOn}`,
-      detail: { seededOn },
-    });
+  /** Saved, in the transaction that saved it: its id, the cause of what the save pushes. */
+  saved(tx: Writer, leg: Leg, seededOn: string | null): Promise<number> {
+    return this.trail.record(
+      {
+        kind: 'flight.saved',
+        ...leg,
+        summary: seededOn === null ? 'Saved' : `Saved by the preview’s seed for ${seededOn}`,
+        detail: { seededOn },
+      },
+      tx,
+    );
   }
 
   /** Followed by a user (a friend's flight shared with them), in the transaction that made the follow. */

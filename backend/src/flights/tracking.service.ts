@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, isNotNull, lt } from 'drizzle-orm';
+import { eq, lt } from 'drizzle-orm';
 
 import { type Due, PollAudit } from '../audit/poll-audit.service.js';
 import { Clock } from '../clock.js';
@@ -8,8 +8,6 @@ import { schedulePoll, unschedulePoll } from '../jobs/jobs.js';
 import { PushPlanner } from '../push/planner.service.js';
 import {
   followedFlights,
-  type ForFriend,
-  markForFriend,
   owned,
   savedFlights,
   sourced,
@@ -18,6 +16,9 @@ import {
 } from '../sourced/gate.js';
 import { LANDED_NO_GATE, nextPoll, POLL_SCHEDULE, type PollSchedule } from './polling.js';
 import { FlightStore, flightIdOf, type DataSource } from './store.js';
+
+/** A transaction, as the pool's `transaction` hands it. */
+export type Tx = Parameters<Parameters<Database['db']['transaction']>[0]>[0];
 
 /**
  * The saved flights and their polling, one data source at a time: a leg is
@@ -38,66 +39,20 @@ export class TrackingService {
   ) {}
 
   /**
-   * Saves a leg for a user and starts tracking it, if no one else had. Saving
-   * twice is fine. By the user (`seededOn` null), it's theirs from now on,
-   * even if their preview seed saved it first; by a preview seed, the seed's
-   * day, unless the user already has it.
+   * Starts tracking a leg, if nothing had it tracked, in the transaction that
+   * saves or follows it (save.service.ts, follow.service.ts): due now, until
+   * `plan` works out when.
    */
-  /** Marks a user's saved flight as theirs or a friend's (for-friend.ts); false when they haven't saved it. Connections pair one traveller's flights (push/view.ts), so its pushes catch up. */
-  async markForFriend(dataSource: DataSource, userId: string, legId: string, mark: ForFriend) {
-    const marked = await markForFriend(this.database.db, dataSource, userId, legId, mark);
-    if (marked) {
-      await this.database.db.transaction(async (tx) => {
-        await this.pushes.syncActivity(tx, { dataSource, legId });
-        await this.pushes.connectionsTo(tx, dataSource, legId, null);
-      });
-    }
-    return marked;
-  }
-
-  async track(
-    dataSource: DataSource,
-    userId: string,
-    legId: string,
-    seededOn: string | null = null,
-  ): Promise<void> {
-    const db = owned(this.database.db, dataSource, userId);
-    const saved = await db
-      .insert(savedFlights)
-      .values({ legId, seededOn })
+  async begin(tx: Tx, dataSource: DataSource, legId: string): Promise<void> {
+    const now = this.clock.at(dataSource);
+    const inserted = await sourced(tx, dataSource)
+      .insert(tracking)
+      .values({ legId, reason: 'just saved', nextPollAt: now })
       .onConflictDoNothing()
-      .returning({ legId: savedFlights.legId });
-    const cause =
-      saved.length === 0
-        ? null
-        : await this.audit.saved(
-            {
-              dataSource,
-              legId,
-              flightId: await flightIdOf(this.database.db, dataSource, legId),
-            },
-            seededOn,
-          );
-    await db
-      .update(savedFlights)
-      .set({ seededOn })
-      .where(and(eq(savedFlights.legId, legId), isNotNull(savedFlights.seededOn)));
-    await this.database.db.transaction(async (tx) => {
-      const now = this.clock.at(dataSource);
-      const inserted = await sourced(tx, dataSource)
-        .insert(tracking)
-        .values({ legId, reason: 'just saved', nextPollAt: now })
-        .onConflictDoNothing()
-        .returning({ legId: tracking.legId });
-      if (inserted.length > 0) {
-        await schedulePoll(tx, dataSource, legId, this.clock.realAt(dataSource, now));
-      }
-      // A newly saved flight may be the connection of one landing where it leaves.
-      if (cause !== null) {
-        await this.pushes.connectionsTo(tx, dataSource, legId, cause);
-      }
-    });
-    await this.plan(dataSource, legId);
+      .returning({ legId: tracking.legId });
+    if (inserted.length > 0) {
+      await schedulePoll(tx, dataSource, legId, this.clock.realAt(dataSource, now));
+    }
   }
 
   /** Unsaves a user's leg; true if it was saved. Tracking stops when no one has it saved or followed. */

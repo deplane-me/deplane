@@ -1,5 +1,14 @@
 import { sql } from 'drizzle-orm';
-import { check, index, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  check,
+  index,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
 
 // The people a server has (docs/DESIGN.md, "Users"): its owner, who set it up
 // and manages it, and the members the owner invited, each with flights of
@@ -24,9 +33,20 @@ export const users = pgTable(
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     /** When the owner removed them; their keys stop working then. */
     disabledAt: timestamp({ withTimezone: true }),
+    /**
+     * A member who started a trial themselves (POST /api/trial, src/trial/):
+     * a few real flights for good, and a stricter allowlist. A marker, not a
+     * role: whatever reads the role treats them as the member they are.
+     */
+    trial: boolean().notNull().default(false),
   },
   (table) => [
     check('users_role', sql`${table.role} in ('owner', 'member')`),
+    check('users_trial_is_member', sql`not ${table.trial} or ${table.role} = 'member'`),
+    // The new trials of the last day are counted before each one (trial/).
+    index('users_trials')
+      .on(table.createdAt)
+      .where(sql`${table.trial}`),
     // One owner.
     uniqueIndex('users_one_owner')
       .on(table.role)

@@ -854,6 +854,19 @@ enum KeyTestOutcome {
   UNREACHABLE
 }
 
+"""Added: a trial’s real flights: how many it may add, and has."""
+type ViewerTrial {
+  """
+  Added: how many different real flights a trial may ever add on this server.
+  """
+  flightsAllowed: Int!
+
+  """
+  Added: how many it has added. Taking one off doesn’t give it back; adding the same one again is free. At flightsAllowed, adding another is refused with FLIGHT_LIMIT.
+  """
+  flightsUsed: Int!
+}
+
 """
 Added: who’s asking, and what they may do on this server. Hide or disable what they can’t.
 """
@@ -884,6 +897,11 @@ type Viewer {
   Added: whether they may share a flight (shareFlight): the owner always, a member while the owner lets friends share; never on a Preview Server.
   """
   canShareFlights: Boolean!
+
+  """
+  Added: how much of a trial (POST /api/trial) is left; null for everyone else. A trial is a MEMBER who may only look up, add and follow their own flights: expect FORBIDDEN for the rest.
+  """
+  trial: ViewerTrial
 }
 
 """

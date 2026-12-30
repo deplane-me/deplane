@@ -26,6 +26,8 @@ export interface AuditScope {
    * calls and the trail's events in this scope are recorded as its.
    */
   apiKeyId?: string | null;
+  /** The request is adding a flight (addingFlight): a trial with none left may still look up one it had before. */
+  adding?: boolean;
   legId?: string | null;
   flightId?: string | null;
   /** The event that opened the scope (a poll.started), which later ones name as their cause. */
@@ -37,6 +39,14 @@ export interface AuditScope {
 const storage = new AsyncLocalStorage<AuditScope>();
 
 export const currentScope = (): AuditScope | undefined => storage.getStore();
+
+/** Says the work under way is adding a flight it was let add (flights.service.ts). */
+export function addingFlight(): void {
+  const scope = storage.getStore();
+  if (scope !== undefined) {
+    scope.adding = true;
+  }
+}
 
 /** Runs `fn` in a new scope; inside one already, in that one (a poll's refresh stays the poll's). */
 export function withScope<T>(

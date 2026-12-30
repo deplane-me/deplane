@@ -9,7 +9,7 @@ import { type ProviderChoice, realProviderRefusal, underTest } from '../provider
  * A switch that also takes 1/0 and true/false, any case, read as on/off: for
  * one a deployment is likely to set either way (PREVIEW_ONLY=1).
  */
-const switchOf = (name: string, fallback: 'on' | 'off') =>
+export const switchOf = (name: string, fallback: 'on' | 'off') =>
   z
     .string()
     .default(fallback)
@@ -23,7 +23,10 @@ const switchOf = (name: string, fallback: 'on' | 'off') =>
     .pipe(z.enum(['on', 'off'], { error: `${name} can be on or off (or 1/0, true/false)` }));
 
 /** A limit a minute or a day: a whole number over 0. */
-const limit = (fallback: number) => z.coerce.number().int().positive().default(fallback);
+export const limit = (fallback: number) => z.coerce.number().int().positive().default(fallback);
+
+/** A request header's name, as Node has it: lower case. */
+const headerName = () => z.string().trim().toLowerCase().min(1).optional();
 
 export const PREVIEW_ENV = {
   PREVIEW_ONLY: switchOf('PREVIEW_ONLY', 'off').describe(
@@ -41,15 +44,12 @@ export const PREVIEW_ENV = {
   PREVIEW_SANDBOX_IDLE_DAYS: limit(7).describe(
     'On a Preview Server: days a sandbox (X-Deplane-Device) may go unused before the hourly cleanup deletes it whole (its flights, phone, pushes and trail); the device starts afresh if it comes back',
   ),
-  PREVIEW_CLIENT_IP_HEADER: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .min(1)
-    .optional()
-    .describe(
-      "On a Preview Server: the request header that holds the client's address, set by a proxy you trust (cf-connecting-ip behind Cloudflare); its first address counts for the limits. Unset: the connection's own address",
-    ),
+  CLIENT_IP_HEADER: headerName().describe(
+    "The request header that holds the client's address, set by a proxy you trust (cf-connecting-ip behind Cloudflare); its first address counts for a Preview Server's and a trial server's limits by address. Unset: the connection's own address, and no header is believed",
+  ),
+  PREVIEW_CLIENT_IP_HEADER: headerName().describe(
+    "CLIENT_IP_HEADER's older name, which still works; CLIENT_IP_HEADER is used over it",
+  ),
 };
 
 type Issue = [string, string];

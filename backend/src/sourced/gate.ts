@@ -16,7 +16,13 @@ export {
 } from './across/saved.js';
 export { deviceUser } from './device-user.js';
 export { type ForFriend, forFriendLegs, liveSavedCounts, markForFriend } from './for-friend.js';
-export { activeUsers, memberOver, userSpend } from './across/spend.js';
+export { activeUsers, refuseMember, userSpend } from './across/spend.js';
+export {
+  countTrialFlight,
+  followingSpend,
+  trialFlightsUsed,
+  trialHasFlight,
+} from './trial-count.js';
 export { emptyDataSource } from './empty.js';
 // What may span data sources: each function says why (across/).
 export { pruneAuditBatch } from './across/audit.js';
@@ -68,3 +74,4 @@ export { previewSeeds } from '../flights/preview-seeds.table.js';
 export { previewSandboxes } from '../preview/sandboxes.table.js';
 export { providerCalls } from '../providers/usage/provider-calls.table.js';
 export { devices, liveActivities, pushOutbox } from '../push/push.table.js';
+export { trialFlights } from '../trial/trial-flights.table.js';

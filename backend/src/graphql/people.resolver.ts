@@ -168,7 +168,7 @@ export class PeopleResolver {
       'Added: what the caller’s own searches and saves cost this month, and, for a member, their cap (docs/api.md, “A member’s budget”).',
   })
   myUsage(@Context() context: GraphqlContext): Promise<MyUsage> {
-    return this.settings.usageOf(context.dataSource, context.userId, context.role === 'owner');
+    return this.settings.usageOf(context.dataSource, context);
   }
 
   @Mutation(() => CreatedInvite, {

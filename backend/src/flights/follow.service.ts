@@ -2,15 +2,12 @@ import { Injectable } from '@nestjs/common';
 
 import { PollAudit } from '../audit/poll-audit.service.js';
 import { Clock } from '../clock.js';
-import { Database } from '../core/database/index.js';
-import { schedulePoll } from '../jobs/jobs.js';
 import { LiveActivityStarter } from '../push/starter.service.js';
-import { followedFlights, owned, sourced, tracking } from '../sourced/gate.js';
+import { followedFlights, owned } from '../sourced/gate.js';
 import { flightIdOf, type DataSource } from './store.js';
-import { TrackingService } from './tracking.service.js';
+import { TrackingService, type Tx } from './tracking.service.js';
 
-/** A transaction, as the pool's `transaction` hands it. */
-export type Tx = Parameters<Parameters<Database['db']['transaction']>[0]>[0];
+export type { Tx } from './tracking.service.js';
 
 /** A follow to make: whose, of which leg, shared by whom, from which share. */
 export interface Follow {
@@ -60,14 +57,7 @@ export class FollowService {
         flightId: await flightIdOf(tx, dataSource, legId),
       });
     }
-    const inserted = await sourced(tx, dataSource)
-      .insert(tracking)
-      .values({ legId, reason: 'just saved', nextPollAt: now })
-      .onConflictDoNothing()
-      .returning({ legId: tracking.legId });
-    if (inserted.length > 0) {
-      await schedulePoll(tx, dataSource, legId, this.clock.realAt(dataSource, now));
-    }
+    await this.trackingService.begin(tx, dataSource, legId);
     return added.length > 0;
   }
 

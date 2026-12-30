@@ -21,6 +21,12 @@ export interface BudgetConfig {
    * search share among the server's users.
    */
   memberCapUsd?: number | null;
+  /**
+   * What each trial may have (src/trial/): how many flights, ever
+   * (TRIAL_FLIGHTS), and what its searches may cost a month
+   * (TRIAL_SEARCH_CAP_USD), a fixed amount however many trials there are.
+   */
+  trial: { flights: number; searchCapUsd: number };
 }
 
 /** A member's monthly cap: the owner's, else the search share split evenly among the server's users. */
@@ -128,6 +134,8 @@ export const REFUSAL_MESSAGES = {
   day: 'Today’s flight data budget is used up. Showing what’s stored for now.',
   member:
     'You’ve used your share of this server’s flight data budget for this month. Your saved flights still update; searching starts again on the 1st, or ask the server’s owner for more.',
+  trial:
+    'You’ve used your searches for this month. Your flights still update; searching starts again on the 1st.',
 } as const;
 
 /** The budget, from the environment (providers.module.ts provides it). */
