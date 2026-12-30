@@ -196,6 +196,10 @@ what isn't verified yet and the known gaps.
 - The app migrates when it starts, then seeds airports and airlines
   (`backend/src/reference/seed.ts`). `npm run reference:build` rebuilds the
   seed files (scripts/build-reference.ts says from what).
+- A plane's details are read from `backend/src/reference/data/aircraft.json`
+  into memory, with no table. `npm run aircraft:build` rebuilds it from the
+  FAA's registry, every few months (scripts/build-aircraft.ts says how). The
+  registry names planes' owners: never commit it, or anything of theirs.
 - e2e tests get a real Postgres per file (PGlite, `test/support/database.ts`).
 - `DATABASE=pglite` runs the app with no Postgres server (docs/server.md, "Run
   it without Postgres"; `backend/src/pglite/`): PGlite on a local socket that
@@ -221,7 +225,7 @@ what isn't verified yet and the known gaps.
 | `backend/src/flights/`         | The flight data: tables, the ingest pipeline, search, saving, polling, a leg's poll job, history.    |
 | `backend/src/jobs/`            | The background work as Graphile Worker jobs: polls, pushes, the start window, check-ins, the tidy.   |
 | `backend/src/providers/`       | The provider interface, the AeroAPI and fake adapters, the ledger and prices.                        |
-| `backend/src/reference/`       | Airports and airlines: tables, the seed and its data, lookups, aircraft type names.                  |
+| `backend/src/reference/`       | Airports and airlines: tables, the seed and its data, lookups. Aircraft types and US planes.         |
 | `backend/src/airport-layouts/` | Airports' terminals and gates from OpenStreetMap: the Overpass fetch, the normalizer, gate matching. |
 | `backend/src/push/`            | Pushes: devices, Live Activities, the outbox and its worker, where they go (`PUSH`).                 |
 | `packages/apns/`               | `@deplane/apns`: the APNs client and its test stub, the backend's and the relay's.                   |
@@ -238,6 +242,7 @@ what isn't verified yet and the known gaps.
 | `frontend/src/`                | The web UI: routes, shell, live updates, and the Board's parts (frontend/DESIGN.md).                 |
 | `design/tokens/`               | The design tokens, the web's and the Mac app's: `npm run tokens` writes their CSS and Swift.         |
 | `scripts/build-reference.ts`   | Builds the airports and airlines seed files.                                                         |
+| `scripts/build-aircraft.ts`    | Builds the planes' file from the FAA's registry.                                                     |
 | `backend/src/core/`            | The general plumbing: env, setUp, logging, problem details, the frontend, the database, API keys.    |
 | `scripts/commit-message.ts`    | The commit-message check (lefthook's commit-msg, pr-title.yml); `block-hook-bypass.ts` beside it.    |
 | `platforms/kubernetes/`        | Plain manifests for running it on any cluster, no operator or CRD (platforms/kubernetes/README.md).  |

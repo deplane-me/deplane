@@ -20,6 +20,9 @@ export class Aircraft {
 
   @Field(() => String, { nullable: true, description: 'The tail: N37502.' })
   registration: string | null;
+
+  /** Not served: the airline flying it, whose planes `fleet` counts (aircraft.resolver.ts). */
+  airlineIcao: string;
 }
 
 @ObjectType({

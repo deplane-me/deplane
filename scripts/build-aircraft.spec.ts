@@ -1,0 +1,102 @@
+import { airlineOf, buildAircraft, COLUMNS, engineOf, typeCodeOf } from './build-aircraft.ts';
+
+// What's kept of the FAA's aircraft registry, and how it's tidied. The rows
+// here are made up in the registry's shape.
+
+describe('a model’s type', () => {
+  it.each([
+    ['BOEING', '737-824', 'B738'],
+    ['BOEING', '737-8', 'B38M'],
+    ['BOEING', '737-9', 'B39M'],
+    ['BOEING', '737-924ER', 'B739'],
+    ['BOEING', '767-322', 'B763'],
+    ['BOEING', '777-222', 'B772'],
+    ['BOEING', '777-232LR', 'B77L'],
+    ['BOEING', '777-322ER', 'B77W'],
+    ['BOEING', '777-367', 'B773'],
+    ['BOEING', '787-9', 'B789'],
+    ['AIRBUS', 'A321-231', 'A321'],
+    ['AIRBUS', 'A321-271NX', 'A21N'],
+    ['AIRBUS SAS', 'A330-941', 'A339'],
+    ['AIRBUS', 'A350-941', 'A359'],
+  ])('%s %s is %s', (maker, model, code) => {
+    expect(typeCodeOf(maker, model)).toBe(code);
+  });
+
+  it.each([
+    ['BOEING', '777F'],
+    ['BOEING', '767-300F'],
+    ['BOEING', '747-422'],
+    ['AIRBUS', 'A330-243F'],
+    ['CESSNA', '172S'],
+  ])('%s %s isn’t kept', (maker, model) => {
+    expect(typeCodeOf(maker, model)).toBeUndefined();
+  });
+});
+
+describe('an engine', () => {
+  it('is named as people say it', () => {
+    expect(engineOf('B789', { maker: 'GE', model: 'GENX-1B74/75/', thrust: 76_700 })).toEqual({
+      maker: 'GE',
+      name: 'GEnx-1B',
+      thrust: 76_700,
+    });
+    expect(engineOf('B738', { maker: 'GE', model: 'CFM56-7B26', thrust: 26_300 })?.maker).toBe(
+      'CFM',
+    );
+    expect(engineOf('B763', { maker: 'P&W', model: 'JT9D-7R4D', thrust: 48_000 })?.name).toBe(
+      'JT9D',
+    );
+  });
+
+  it('has no thrust when the registry names only its series', () => {
+    const series = { maker: 'CFM INTL', model: 'CFM56 SERIES', thrust: 22_000 };
+    expect(engineOf('A320', series)).toMatchObject({ name: 'CFM56-5', thrust: null });
+  });
+
+  it('is unknown when it’s not one the type has', () => {
+    expect(engineOf('B789', { maker: 'P & W', model: 'PW4000', thrust: 1 })).toBeNull();
+    expect(engineOf('B789', { maker: 'LYCOMING', model: 'O-320', thrust: 0 })).toBeNull();
+  });
+});
+
+describe('a plane’s airline', () => {
+  it('is who it’s registered to, else told by its tail number when it’s held for another', () => {
+    expect(airlineOf('UNITED AIRLINES INC', 'N27965')).toBe('UAL');
+    expect(airlineOf('SOME BANK NA TRUSTEE', 'N123UA')).toBe('UAL');
+    expect(airlineOf('SOME BANK NA TRUSTEE', 'N27965')).toBeNull();
+    expect(airlineOf('A PERSON', 'N123UA')).toBeNull();
+  });
+});
+
+describe('the planes’ file', () => {
+  const registry = {
+    models: '﻿CODE,MFR,MODEL,\r\n13,BOEING ,787-9 ,\r\n20,CESSNA ,172S ,\r\n',
+    engines: 'CODE,MFR,MODEL,THRUST,\r\n30,GE ,GENX-1B74/75/ ,76700,\r\n',
+    master: [
+      'N-NUMBER,SERIAL NUMBER,MFR MDL CODE,ENG MFR MDL,YEAR MFR,NAME,AIR WORTH DATE,MODE S CODE HEX,',
+      '27965,37815 ,13,30,2016,UNITED AIRLINES INC ,20160220,A2CB33 ,',
+      '1XX,1 ,20,30,2001,A PERSON ,20010101,A00001 ,',
+      '101AB, ,13,99,    ,A PERSON , , ,',
+    ].join('\r\n'),
+  };
+
+  it('has the airliners by tail number, with nulls for what’s missing', () => {
+    const rows = buildAircraft(registry);
+    expect(rows).toEqual([
+      ['N101AB', 'B789', null, null, null, null, null, null, null, null],
+      ['N27965', 'B789', 2016, '2016-02-20', '37815', 'A2CB33', 'GE', 'GEnx-1B', 76_700, 'UAL'],
+    ]);
+    expect(rows[0]).toHaveLength(COLUMNS.length);
+  });
+
+  it('never has who a plane is registered to', () => {
+    expect(JSON.stringify(buildAircraft(registry))).not.toMatch(/PERSON|UNITED/u);
+  });
+
+  it('isn’t built from a file whose layout changed', () => {
+    expect(() => buildAircraft({ ...registry, models: 'CODE,MAKER\n1,BOEING\n' })).toThrow(
+      'no column MFR',
+    );
+  });
+});

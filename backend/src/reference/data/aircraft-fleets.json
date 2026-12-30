@@ -1,0 +1,167 @@
+{
+  "checkedFleets": {
+    "UAL": ["B737", "B739", "B763", "B764", "B772", "B77W", "B788", "B789", "B78X"],
+    "DAL": ["A21N", "A319", "A321", "A332", "A333", "A339", "B738", "B739", "B764"],
+    "AAL": ["A321", "B772", "B77W", "B789"],
+    "JBU": ["A21N", "A320"],
+    "ASA": ["B38M", "B39M", "B739"]
+  },
+  "types": {
+    "A318": {
+      "delivered": 80,
+      "by": "Airbus",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Airbus_A320_family"
+    },
+    "A319": {
+      "delivered": 1484,
+      "by": "Airbus",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Airbus_A320_family"
+    },
+    "A320": {
+      "delivered": 4752,
+      "by": "Airbus",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Airbus_A320_family"
+    },
+    "A321": {
+      "delivered": 1784,
+      "by": "Airbus",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Airbus_A320_family"
+    },
+    "A19N": {
+      "delivered": 46,
+      "by": "Airbus",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Airbus_A320neo_family"
+    },
+    "A20N": {
+      "delivered": 2537,
+      "by": "Airbus",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Airbus_A320neo_family"
+    },
+    "A21N": {
+      "delivered": 2341,
+      "by": "Airbus",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Airbus_A320neo_family"
+    },
+    "A332": {
+      "delivered": 662,
+      "by": "Airbus",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Airbus_A330"
+    },
+    "A333": {
+      "delivered": 776,
+      "by": "Airbus",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Airbus_A330"
+    },
+    "A338": {
+      "delivered": 8,
+      "by": "Airbus",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Airbus_A330"
+    },
+    "A339": {
+      "delivered": 197,
+      "by": "Airbus",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Airbus_A330"
+    },
+    "A359": {
+      "delivered": 625,
+      "by": "Airbus",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Airbus_A350"
+    },
+    "A35K": {
+      "delivered": 124,
+      "by": "Airbus",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Airbus_A350"
+    },
+    "B737": {
+      "delivered": 1130,
+      "by": "Boeing",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Boeing_737_Next_Generation"
+    },
+    "B738": {
+      "delivered": 4989,
+      "by": "Boeing",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Boeing_737_Next_Generation"
+    },
+    "B739": {
+      "delivered": 557,
+      "by": "Boeing",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Boeing_737_Next_Generation"
+    },
+    "B762": {
+      "delivered": 249,
+      "by": "Boeing",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Boeing_767"
+    },
+    "B763": {
+      "delivered": 687,
+      "by": "Boeing",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Boeing_767"
+    },
+    "B764": {
+      "delivered": 38,
+      "by": "Boeing",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Boeing_767"
+    },
+    "B772": {
+      "delivered": 510,
+      "by": "Boeing",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Boeing_777"
+    },
+    "B773": {
+      "delivered": 60,
+      "by": "Boeing",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Boeing_777"
+    },
+    "B77L": {
+      "delivered": 61,
+      "by": "Boeing",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Boeing_777"
+    },
+    "B77W": {
+      "delivered": 833,
+      "by": "Boeing",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Boeing_777"
+    },
+    "B788": {
+      "delivered": 401,
+      "by": "Boeing",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/List_of_Boeing_787_orders_and_deliveries"
+    },
+    "B789": {
+      "delivered": 782,
+      "by": "Boeing",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/List_of_Boeing_787_orders_and_deliveries"
+    },
+    "B78X": {
+      "delivered": 146,
+      "by": "Boeing",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/List_of_Boeing_787_orders_and_deliveries"
+    }
+  }
+}

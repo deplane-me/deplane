@@ -91,7 +91,7 @@ export class FlightResolver {
       return null;
     }
     const type = typeCode === null ? null : (aircraftTypeName(typeCode) ?? null);
-    return { type, typeCode, registration };
+    return { type, typeCode, registration, airlineIcao: flight.airlineIcao };
   }
 
   @ResolveField(() => Departure)

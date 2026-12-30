@@ -171,6 +171,14 @@ more than 30.
   (`backend/src/reference/data/airlines.json`).
 - **Aircraft type names** ("Boeing 787-9" for B789) are written by hand
   (`backend/src/reference/aircraft-types.ts`).
+- **A plane's details** (when it was built, its serial number, engines and
+  the rest of its type) are bundled from the FAA's public aircraft registry
+  (`scripts/build-aircraft.ts`), found by the tail number a flight has.
+
+Whether a user has been on a plane before (`Flight.samePlane`) is looked up
+in the flights they saved when it's asked for, and never stored. A tail
+number is cleared from a flight at 25 days, so that's as far back as it
+looks, and the answer says since when.
 
 When a flight names an airport or airline that isn't bundled, the server
 asks AeroAPI for it once and stores the answer with source `aeroapi`. Those
