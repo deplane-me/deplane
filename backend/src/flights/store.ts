@@ -6,8 +6,11 @@ import type { DataSource } from '../data-source.js';
 import {
   forFriendLegs,
   type Executor,
+  type LeavePlan,
+  leavePlans,
   owned,
   savedLegs,
+  setLeavePlan,
   watchersOf,
   sourced,
   flightChanges,
@@ -121,6 +124,16 @@ export class FlightStore {
   /** Which of these legs the user tracks for a friend, and whose each is (for-friend.ts). */
   forFriendLegs(dataSource: DataSource, userId: string, among: readonly string[]) {
     return forFriendLegs(this.database.db, dataSource, userId, among);
+  }
+
+  /** When the user leaves for each of these legs, for those with a plan (leave-by.ts). */
+  leavePlans(dataSource: DataSource, userId: string, among: readonly string[]) {
+    return leavePlans(this.database.db, dataSource, userId, among);
+  }
+
+  /** Sets the user's plan for a leg, or clears it (null); false when they haven't saved it. */
+  setLeavePlan(dataSource: DataSource, userId: string, legId: string, plan: LeavePlan | null) {
+    return setLeavePlan(this.database.db, dataSource, userId, legId, plan);
   }
 
   /** The data source's stored legs a number is sold under (operating or codeshare) on a local date. */

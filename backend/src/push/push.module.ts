@@ -13,6 +13,13 @@ import { TestNotificationService } from './test-notification.service.js';
 @Module({
   imports: [DatabaseModule, FlightDataModule, PushCoreModule],
   providers: [DevicesService, ActivitiesService, TestNotificationService, PushSend, PushSender],
-  exports: [DevicesService, ActivitiesService, TestNotificationService, PushSender],
+  exports: [
+    DevicesService,
+    ActivitiesService,
+    TestNotificationService,
+    PushSender,
+    // LeaveReach, for leaveBy's alertsDevice (graphql/leave-by-device.resolver.ts).
+    PushCoreModule,
+  ],
 })
 export class PushModule {}

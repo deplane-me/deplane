@@ -4,7 +4,12 @@ import { Clock } from '../clock.js';
 import { Database } from '../core/database/index.js';
 import { PollerService } from '../flights/poller.service.js';
 import { SearchCache } from '../flights/search-cache.js';
-import { CheckinReminder, LiveActivityRedrawer, LiveActivityStarter } from '../push/minute-jobs.js';
+import {
+  CheckinReminder,
+  LeaveAlerts,
+  LiveActivityRedrawer,
+  LiveActivityStarter,
+} from '../push/minute-jobs.js';
 import { PushSender } from '../push/sender.service.js';
 import { RetentionService } from '../retention/retention.service.js';
 import { LAYOUT_JOBS, reconcile, rescheduleDataSource } from './jobs.js';
@@ -34,6 +39,7 @@ async function tasks(configured = true) {
   const starter = { startDue: vi.fn<() => Promise<number>>(() => Promise.resolve(1)) };
   const redrawer = { redrawDue: vi.fn<() => Promise<number>>(() => Promise.resolve(0)) };
   const checkins = { remindDue: vi.fn<() => Promise<number>>(() => Promise.resolve(0)) };
+  const leaves = { alertDue: vi.fn<() => Promise<number>>(() => Promise.resolve(0)) };
   const cache = { sweep: vi.fn<() => Promise<void>>(() => Promise.resolve()) };
   const retention = {
     pruneTrail: vi.fn<() => Promise<number>>(() => Promise.resolve(0)),
@@ -58,6 +64,7 @@ async function tasks(configured = true) {
       { provide: LiveActivityStarter, useValue: starter },
       { provide: LiveActivityRedrawer, useValue: redrawer },
       { provide: CheckinReminder, useValue: checkins },
+      { provide: LeaveAlerts, useValue: leaves },
       { provide: SearchCache, useValue: cache },
       { provide: RetentionService, useValue: retention },
       { provide: LAYOUT_JOBS, useValue: layouts },
@@ -77,6 +84,7 @@ async function tasks(configured = true) {
     starter,
     redrawer,
     checkins,
+    leaves,
     cache,
     retention,
     sandboxes,
@@ -87,7 +95,7 @@ async function tasks(configured = true) {
 
 describe('the jobs’ tasks', () => {
   it('hands each task’s payload to what does the work', async () => {
-    const { handlers, poller, sender, starter, redrawer, checkins, cache, retention } =
+    const { handlers, poller, sender, starter, redrawer, checkins, leaves, cache, retention } =
       await tasks();
     expect(await handlers['poll-leg']?.({ dataSource: 'preview', legId: 'leg-1' })).toBe(true);
     expect(poller.pollLeg).toHaveBeenCalledWith('preview', 'leg-1');
@@ -105,6 +113,10 @@ describe('the jobs’ tasks', () => {
     expect(await handlers['checkin-reminders']?.(null)).toBe(false);
     checkins.remindDue.mockResolvedValueOnce(1);
     expect(await handlers['checkin-reminders']?.(null)).toBe(true);
+    // And the leave alerts.
+    expect(await handlers['leave-alerts']?.(null)).toBe(false);
+    leaves.alertDue.mockResolvedValueOnce(1);
+    expect(await handlers['leave-alerts']?.(null)).toBe(true);
     expect(await handlers.tidy?.(null)).toBe(true);
     expect(cache.sweep).toHaveBeenCalledTimes(1);
     expect(sender.sweep).toHaveBeenCalledTimes(1);
@@ -149,7 +161,9 @@ describe('the jobs’ tasks', () => {
   });
 
   it('never fails the minute’s tasks: they run again in a minute', async () => {
-    const { handlers, starter, redrawer, checkins, cache, quiet } = await tasks();
+    const { handlers, starter, redrawer, checkins, leaves, cache, quiet } = await tasks();
+    leaves.alertDue.mockRejectedValueOnce(new Error('the database went away'));
+    expect(await handlers['leave-alerts']?.(null)).toBe(false);
     starter.startDue.mockRejectedValueOnce(new Error('the database went away'));
     checkins.remindDue.mockRejectedValueOnce(new Error('the database went away'));
     expect(await handlers['checkin-reminders']?.(null)).toBe(false);

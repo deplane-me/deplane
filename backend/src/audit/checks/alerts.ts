@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { newsOf } from '../../push/alerts.js';
 import { CHECKIN_BEFORE_MS, CHECKIN_LATEST_MS } from '../../push/checkin.js';
+import { LEAVE_LATEST_MS } from '../../push/leave.js';
 import { clockOf } from '../../time.js';
 import {
   byId,
@@ -19,7 +20,8 @@ import {
 
 // Whether each alert was right: warranted by its ingest's changes, and worded
 // as alerts.ts and changes.ts word them; and each check-in reminder sent when
-// push/checkin.ts says, and once.
+// push/checkin.ts says, and once; and each leave alert when push/leave.ts
+// says, and once.
 
 type Ingest = z.infer<typeof IngestDetail>;
 type Queued = z.infer<typeof QueuedDetail>;
@@ -165,6 +167,41 @@ export const checkinReminder: Check = {
       } else if (minutes > EARLIEST || minutes <= LATEST) {
         const hours = Math.round(minutes / 6) / 10;
         const message = `A check-in reminder ${String(hours)} hours before departure`;
+        found.push(finding(this.name, 'certain', message, [event]));
+      }
+      return found;
+    });
+  },
+};
+
+const Lateness = z.looseObject({
+  minutesLate: z.number(),
+  minutesEarlier: z.number().default(0),
+});
+
+const LEAVE_LATEST = LEAVE_LATEST_MS / 60_000;
+
+export const leaveAlerts: Check = {
+  name: 'leave-alert',
+  rule: 'A leave alert goes once per flight per device, at the time to leave (the saver’s minutes before the earlier of the scheduled and estimated gate departure) and no more than 15 minutes after it, or after the time to leave by the schedule alone when that’s later.',
+  run(events) {
+    const seen = new Set<string>();
+    return ofKind(events, 'push.queued').flatMap((event): Finding[] => {
+      if (parse(QueuedDetail, event)?.push !== 'leave') {
+        return [];
+      }
+      const found: Finding[] = [];
+      const key = pair(event);
+      if (seen.has(key)) {
+        found.push(finding(this.name, 'certain', 'A second leave alert', [event]));
+      }
+      seen.add(key);
+      const timing = parse(Lateness, event);
+      const late = timing?.minutesLate ?? 0;
+      if (timing === undefined) {
+        found.push(finding(this.name, 'certain', 'A leave alert with no time to leave', [event]));
+      } else if (late < 0 || late > LEAVE_LATEST + timing.minutesEarlier) {
+        const message = `A leave alert ${String(Math.abs(late))} minutes ${late < 0 ? 'early' : 'late'}`;
         found.push(finding(this.name, 'certain', message, [event]));
       }
       return found;

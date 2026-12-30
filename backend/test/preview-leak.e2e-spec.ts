@@ -44,6 +44,7 @@ const ALLOWED: ReadonlySet<string> = new Set([
   'Mutation.addFlight',
   'Mutation.removeFlight',
   'Mutation.setFlightForFriend',
+  'Mutation.setLeaveBy',
   'Mutation.registerDevice',
   'Mutation.setDeviceNotify',
   'Mutation.removeDevice',

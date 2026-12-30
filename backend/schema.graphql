@@ -221,6 +221,11 @@ type Flight {
   arrival: Arrival!
 
   """
+  Added: when the caller leaves for the airport (setLeaveBy). Null when they set none, for a friend’s flight, and while the flight has no departure time.
+  """
+  leaveBy: LeaveBy
+
+  """
   Where it was last seen, while in the air, if a position is stored; asks the provider nothing (estimate it from the times instead).
   """
   position: Position
@@ -633,6 +638,39 @@ type Usage {
   Added: the calls the budget or the rate limit refused before they went out, this month, by reason, most first.
   """
   refusals: [UsageRefusal!]!
+}
+
+"""
+Added: when to leave for the airport, from the travel time the caller’s phone worked out. The server holds only these numbers, never where anyone is.
+"""
+type LeaveBy {
+  """
+  How long before the gate departure to leave: the travel time and time to spare.
+  """
+  minutesBefore: Int!
+
+  """The travel time in it."""
+  travelMinutes: Int!
+  travelMode: LeaveByTravelMode!
+
+  """When the phone worked the travel time out."""
+  checkedAt: DateTime!
+
+  """
+  When to leave: minutesBefore before the scheduled gate departure, or the estimated one if that’s earlier. A delay doesn’t move it.
+  """
+  leaveAt: DateTime!
+
+  """
+  Whether this server will send, or has sent, the alert to that device. False whenever it can’t be sure, so the app alerts by itself: a device of someone else’s or none it knows, with notifications off, silenced (notify off) or with no token this server can send to; a server that sends no pushes; an alert that failed; more than 15 minutes past leaveAt, or past the time to leave by the scheduled departure when that’s later.
+  """
+  alertsDevice(deviceId: ID!): Boolean!
+}
+
+"""Added: how someone gets to the airport."""
+enum LeaveByTravelMode {
+  DRIVING
+  TRANSIT
 }
 
 """
@@ -1816,6 +1854,11 @@ type Mutation {
   sendTestNotifications: [TestNotificationResult!]!
 
   """
+  Added: sets when the caller leaves for the airport for a flight they saved, in place of what they set before; with no input, or null, clears it. At that time the server alerts their devices that take notifications, once per flight per device (LeaveBy.alertsDevice). BAD_INPUT outside the input’s limits, for a flight they haven’t saved, and for one they track for a friend.
+  """
+  setLeaveBy(flightId: ID!, input: LeaveByInput): Flight!
+
+  """
   Added: what the phone saw (pushes received, Live Activities as it shows them, its tokens and permissions), at most 100 at a time, into the audit trail under its device (AUDIT-CONTRACT.md).
   """
   reportClientEvents(deviceId: ID!, events: [ClientEventInput!]!): ClientEventsResult!
@@ -1941,6 +1984,22 @@ input RegisterDeviceInput {
   Added: the bundle id of the app these tokens are for, one of PushRegistration.topics; anything else is BAD_INPUT. Null or left out keeps what it was (PushRegistration.topic for a new device).
   """
   topic: String
+}
+
+input LeaveByInput {
+  """
+  How long before the gate departure to leave: 1 to 1440, and no less than travelMinutes.
+  """
+  minutesBefore: Int!
+
+  """The travel time in it: 0 to 1440."""
+  travelMinutes: Int!
+  travelMode: LeaveByTravelMode!
+
+  """
+  When the phone worked the travel time out: not in the future, give or take 5 minutes for its clock.
+  """
+  checkedAt: DateTime!
 }
 
 """One thing the phone saw (AUDIT-CONTRACT.md)."""

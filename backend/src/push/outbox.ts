@@ -68,7 +68,7 @@ export interface Push {
   dataSource: DataSource;
   device: DeviceRow;
   legId: string;
-  kind: 'alert' | 'checkin' | 'start' | 'update' | 'redraw' | 'end' | 'refresh';
+  kind: 'alert' | 'checkin' | 'leave' | 'start' | 'update' | 'redraw' | 'end' | 'refresh';
   tokenKind: 'device' | 'start' | 'activity';
   token: string;
   pushType: ApnsPushType;

@@ -12,6 +12,8 @@ export const PUSH_TASK = 'send-push';
 export const START_TASK = 'start-window';
 /** Every minute: the check-in reminders due (push/checkin.service.ts). */
 export const CHECKIN_TASK = 'checkin-reminders';
+/** Every minute: the "leave now" alerts due (push/leave.service.ts). */
+export const LEAVE_TASK = 'leave-alerts';
 /** Every minute: Live Activities on flights in the air redrawn when nothing's gone for 10 minutes. */
 export const REDRAW_TASK = 'redraw-activities';
 /** Every minute: jobs gone missing or stuck, and the sweeps (cache, outbox, audit trail). */

@@ -5,7 +5,7 @@ import { flyUa2012, UA2012 } from './support/journey.js';
 
 // The audit checks against UA 2012's real trail (support/journey.ts):
 // clean as it is, and each one firing on a copy doctored to break its rule:
-// a wrong alert, a missed one, a repeat, a flip-flop, a check-in reminder too late, a Live Activity left
+// a wrong alert, a missed one, a repeat, a flip-flop, a check-in reminder too late, a leave alert too late, a Live Activity left
 // stale, started twice or redrawn too soon, a bad stale-date, priority or connection, a late poll, a wrong
 // cost, a read that paid, a usual-terminal look decided twice, a phase going back, an APNs failure, a push past a switch, a stuck
 // outbox row, refreshes too close together, a push the phone never saw.
@@ -80,6 +80,12 @@ const DOCTORS: Record<string, Doctor> = {
     const reminder = later(first(events, gateAlert), 0, 9_000_006);
     Object.assign(reminder.detail, { push: 'checkin', news: undefined, minutesToDeparture: 60 });
     return [...events, reminder];
+  },
+  // Nobody set a time to leave for it: an alert an hour after one.
+  'leave-alert': (events) => {
+    const alert = later(first(events, gateAlert), 0, 9_000_008);
+    Object.assign(alert.detail, { push: 'leave', news: undefined, minutesLate: 60 });
+    return [...events, alert];
   },
   'activity-current': (events) => {
     const ingests = new Set(

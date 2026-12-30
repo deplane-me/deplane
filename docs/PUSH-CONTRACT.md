@@ -210,6 +210,42 @@ saved later gets it when it's saved, saying `Check-in is open.`; one saved withi
 hours of leaving gets none (its Live Activity starts instead). A flight
 tracked for a friend or followed gets none.
 
+## Leave by
+
+When a user has set when to leave for a saved flight (`setLeaveBy`:
+docs/api.md, "Leave by"), each of their devices that takes alerts gets one at
+`leaveAt`:
+
+```json
+{
+  "aps": {
+    "alert": {
+      "title": "Leave now for JFK",
+      "body": "DL 123 departs 8:30 AM · 45 min drive, checked 2 hr ago"
+    },
+    "sound": "default",
+    "thread-id": "DAL123-KJFK-2026-12-01",
+    "interruption-level": "time-sensitive"
+  },
+  "flightId": "DAL123-KJFK-2026-12-01"
+}
+```
+
+- It's an alert like any other (`apns-push-type: alert`, priority 10, the
+  device token), with a collapse id of its own, `leave-<flightId>`.
+- The departure is the best the server has, in the airport's time. The travel
+  time is what the phone sent, with how long ago it was checked; transit is
+  `45 min by transit`.
+- **Once per flight per device, ever.** Changing or clearing the plan after
+  it went, or removing the flight and saving it again, doesn't send another.
+- **Never stale:** none is queued more than 15 minutes after `leaveAt`, or
+  after the time to leave by the scheduled departure alone when that's later
+  (an estimate that jumps much earlier still gets its alert, within the
+  minute), nor once the flight has left, or been cancelled or diverted. One
+  that can't be delivered is tried again for 15 minutes, then given up.
+- **So nobody gets two, or none:** the app sets an alert of its own unless
+  `leaveBy.alertsDevice(deviceId:)` is true for its device.
+
 ## Friends' flights
 
 A user who follows a friend's flight (docs/api.md, "Sharing a flight") gets
@@ -240,7 +276,7 @@ A flight a user saved for a friend (`Flight.forFriend`: docs/api.md,
 travel, so it pushes less:
 
 - **No Live Activity of its own:** the start window never pushes it to
-  start. **No check-in reminder.** One the app starts itself (`registerLiveActivity`) is kept up as
+  start. **No check-in reminder, and no leave alert.** A Live Activity the app starts itself (`registerLiveActivity`) is kept up as
   any is.
 - **Alerts** only for taking off, landing, arriving at the gate, a
   cancellation or diversion (`phase`, `divertedTo`) and a delay: an

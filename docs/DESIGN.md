@@ -263,10 +263,11 @@ job keys fit a poll re-planned at every poll.
   written with `graphile_worker.add_job` through the caller's transaction,
   so a poll's plan and its job, or a push and its job, commit together. The
   tables stay the record: a job wakes a worker, and the row's claim says
-  whether there's work. Four cron jobs, once a minute across all pods:
+  whether there's work. Five cron jobs, once a minute across all pods:
   `start-window` (Live Activities due to start), `redraw-activities` (those
   on flights in the air with nothing sent for 10 minutes: "Pushes"),
-  `checkin-reminders` (the day-before alerts: "Pushes") and `tidy`. Daily,
+  `checkin-reminders` (the day-before alerts: "Pushes"), `leave-alerts`
+  (when to leave for the airport: "Pushes") and `tidy`. Daily,
   `flightaware-retention` and `check-airport-layouts`, which queues an
   airport's `refresh-airport-layout` ("Airport layouts", below).
 - **The worker** (`backend/src/jobs/worker.service.ts`). Every pod migrates
@@ -515,6 +516,29 @@ a week, and the window closes long before. A flight saved inside the window
 gets its reminder within the minute. Only the user's own travel: not a
 flight tracked for a friend, nor a followed one. The `checkin-reminder`
 audit check holds it to once per flight per device, inside the window.
+
+**Leave by.** `Leave now for JFK`, when a user has said how long before a
+saved flight they leave (`setLeaveBy`; docs/api.md, "Leave by"). The phone
+works out the travel time, because it knows where its owner is and the server
+shouldn't: it sends minutes, and the server counts back from the flight
+(`backend/src/push/leave.ts`). The numbers are four nullable columns on the
+user's own `saved_flights` row, so they go with the save, and only its user's
+queries read them. The time to leave goes by the earlier of the scheduled and
+estimated gate departure: a delay can be taken back, and the bag drop doesn't
+wait for it. The `leave-alerts` cron job (`backend/src/push/leave.service.ts`,
+every minute) writes a `leave` outbox row for each device of the user's that
+takes alerts, while the flight is still scheduled, from then until 15 minutes
+after it, or after the time to leave by the schedule alone when that's later:
+an estimate that jumps 40 minutes earlier can put the time to leave well in
+the past, and that's when the alert matters most. As with check-in, the row
+is the record that it went: a plan changed afterwards never sends a second. A
+retry that would come more than 15 minutes after the row was written isn't
+made. The app keeps an alert of its own for when the server can't send one,
+so `alertsDevice` and the job go by the same rules, for the device (`notFor`)
+and the time (`leaveWindowOf`), and the answer is false whenever the server
+is in doubt. The audit trail, which the owner reads, keeps the
+alert's title and not its body, where the travel time is; the `leave-alert`
+check holds it to once per flight per device, inside that window.
 
 **Where pushes go** (`PUSH`, `backend/src/push/mode.ts`). Apple delivers to
 an app only what's signed with a key of the team that signed it, so the App
@@ -798,8 +822,8 @@ is folded into it, so the types, joins, `onConflict…`, `returning`,
 aggregates and subqueries are Drizzle's as ever. What works across data
 sources is a short list of named functions, each saying why it may
 (`backend/src/sourced/across/`): the minute's tidy (the jobs' reconcile, the
-cache, outbox and audit sweeps), the start window and the check-in
-reminders, which run over every data source each minute, a device found by its id wherever it's registered
+cache, outbox and audit sweeps), the start window, the check-in
+reminders and the leave alerts, which run over every data source each minute, a device found by its id wherever it's registered
 (registering, `setNotify`, a token APNs says is gone, the phones a test
 notification goes to), the outbox's worker reading which data source a
 job's row is in, and its gauges.
@@ -1100,7 +1124,7 @@ own flights, and gets its alerts and Live Activities, marked as a friend's.
   `addFlight`. It's still the user's own save, seen by nobody
   else; the app lists it with friends' flights rather than the user's trip.
   Its pushes are a friend's flight's: no Live Activity starts by itself (the
-  start window leaves it out, `startCandidates`), and its alerts are only
+  start window leaves it out, `startCandidates`), no leave alert goes, and its alerts are only
   for taking off, landing, a cancellation or diversion, arriving at the
   gate and a delay of 30 minutes or more (`forFriendNewsOf`), not every
   gate and estimate.

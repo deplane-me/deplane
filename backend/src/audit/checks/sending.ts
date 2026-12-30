@@ -65,6 +65,12 @@ function against(
       what: 'a check-in reminder with notifications off or no token',
     };
   }
+  if (push === 'leave' && (!device.notifications || device.apnsToken === null)) {
+    return {
+      severity: 'certain' as const,
+      what: 'a leave alert with notifications off or no token',
+    };
+  }
   if (push === 'refresh' && device.apnsToken === null) {
     return { severity: 'certain' as const, what: 'a refresh to a device with no token' };
   }

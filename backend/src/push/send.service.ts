@@ -14,6 +14,7 @@ import {
   sourced,
 } from '../sourced/gate.js';
 import { ApnsService } from './apns.service.js';
+import { LEAVE_LATEST_MS } from './leave.js';
 
 type OutboxRow = typeof pushOutbox.$inferSelect;
 
@@ -36,6 +37,10 @@ function resultOf(outcome: ApnsOutcome, attempts: number): 'sent' | 'dropped' | 
   }
   return outcome.retry && attempts < MAX_ATTEMPTS ? 'retry' : 'failed';
 }
+
+/** Whether a retry would come too late to be true: "Leave now" is given up after 15 minutes of trying. */
+const tooLate = (row: OutboxRow, retryAt: Date): boolean =>
+  row.kind === 'leave' && retryAt.getTime() - row.createdAt.getTime() > LEAVE_LATEST_MS;
 
 /**
  * One outbox row to APNs (the worker, sender.service.ts, claims them): sent,
@@ -79,8 +84,9 @@ export class PushSend {
     // The row's times are its data source's (a retry's backoff too); its job's are real.
     const now = this.clock.at(row.dataSource);
     const attempts = row.attempts + 1;
-    const result = resultOf(outcome, attempts);
     const retryAt = new Date(now.getTime() + backoffMs(attempts));
+    const tried = resultOf(outcome, attempts);
+    const result = tried === 'retry' && tooLate(row, retryAt) ? 'failed' : tried;
     const nextAttemptAt = result === 'retry' ? retryAt : null;
     const set =
       result === 'sent'
