@@ -564,7 +564,14 @@ per day) and `latestAuditEvents` sum it up for a status page.
 | `PREVIEW_PER_DEVICE_PER_MINUTE`        | `120`                                     | Preview Server: requests a minute one sandbox (`X-Deplane-Device`) may make                                |
 | `PREVIEW_PER_IP_PER_MINUTE`            | `300`                                     | Preview Server: sandboxed requests a minute from one client address                                        |
 | `PREVIEW_NEW_SANDBOXES_PER_IP_PER_DAY` | `20`                                      | Preview Server: new sandboxes (device ids not seen before) per address a day                               |
-| `PREVIEW_CLIENT_IP_HEADER`             | the connection's address                  | Preview Server: a trusted proxy's client-address header (`cf-connecting-ip`)                               |
+| `CLIENT_IP_HEADER`                     | the connection's address                  | Preview and trial servers: a trusted proxy's client-address header (`cf-connecting-ip`; "A trial server")  |
+| `PREVIEW_CLIENT_IP_HEADER`             |                                           | `CLIENT_IP_HEADER`'s older name, which still works                                                         |
+| `TRIAL`                                | `off`                                     | `on`: a trial server, where anyone may try real flights ("A trial server", below)                          |
+| `TRIAL_OPEN`                           | `off`                                     | Trial server: `on` lets new trials start; off, those who have one keep it                                  |
+| `TRIAL_FLIGHTS`                        | `2`                                       | Trial server: how many different flights a trial may ever add                                              |
+| `TRIAL_SEARCH_CAP_USD`                 | `0.15`                                    | Trial server: what one trial's searches may cost in a month                                                |
+| `TRIAL_NEW_PER_IP_PER_DAY`             | `5`                                       | Trial server: new trials from one client address in 24 hours                                               |
+| `TRIAL_NEW_PER_DAY`                    | `100`                                     | Trial server: new trials from everyone in 24 hours                                                         |
 | `PREVIEW_SANDBOX_IDLE_DAYS`            | `7`                                       | Preview Server: days unused before a sandbox is deleted whole (hourly)                                     |
 | `FLIGHT_PROVIDER`                      | `auto`                                    | FlightAware while there's a key (Settings' or `AEROAPI_KEY`), else made up; `aeroapi` or `fake` to pin one |
 | `AEROAPI_KEY`                          |                                           | Optional: a key saved in Settings is used over it. Never in git                                            |
@@ -629,6 +636,54 @@ So the real provider is kept out of tests and throwaway databases:
   (after `npm run db:reset`, say) starts at nothing spent and
   forgets what has been. Test with the fake provider, or against the deployed
   backend. `platforms/docker/compose.yaml` and `.env.example` stay on the fake.
+
+## A trial server
+
+With `TRIAL=on` a live server gives anyone who asks a key of their own and
+`TRIAL_FLIGHTS` (2) real flights, on the owner's FlightAware key and budget.
+It's off by default, and off it changes nothing. How the app starts one:
+docs/api.md, "Trials"; why it works as it does: docs/DESIGN.md, "Trials".
+
+**You need FlightAware's permission first.** A trial server shows
+FlightAware's data to the public, on your key. Your own use of AeroAPI
+doesn't cover that: agree it with FlightAware, on a tier that allows it,
+before turning `TRIAL` on where anyone else can reach it
+(docs/flightaware-data.md).
+
+- **Its own server.** Run it apart from the one you use: its own database, key
+  and caps. Your own flights, and your members', come out of the same budget.
+  It won't start with `PREVIEW_ONLY=on` or `OPEN_ACCESS=on`.
+- **Behind a proxy, set `CLIENT_IP_HEADER`** to a header the proxy itself
+  overwrites with the client's address (`cf-connecting-ip` behind
+  Cloudflare). Unset, every phone comes from the proxy's address, so
+  `TRIAL_NEW_PER_IP_PER_DAY` is the whole world's limit. Set to a header the
+  proxy passes on or adds to (`X-Forwarded-For`, usually), anyone can write
+  their own address in it, and the limit is no limit. Nothing should reach
+  the server but through the proxy.
+- **`TRIAL_OPEN`** is the switch for new trials. Trials that have started go
+  on when it's off, and stay limited even with `TRIAL` off.
+- **To end one trial**, remove its user on the People page. It shows there by
+  its phone's name.
+
+What it can cost: never more than `AEROAPI_MONTHLY_CAP_USD`, whatever the
+trials do. Within that:
+
+- Following a flight to its gate is reckoned at $0.25, kept for it in the
+  month it flies. No flight is taken on without room for that (`TRIAL_FULL`,
+  and no new trials start), so a $10 cap follows about 40 flights a month, 20
+  trials' worth.
+- A trial's searches stop at `TRIAL_SEARCH_CAP_USD` and, whatever that says,
+  at the money the followed flights still need. They can use up the rest of
+  the month's search share, though, and then there's no room for new flights.
+  At 100 new trials a day, searches could ask for up to $15 a day and two
+  flights each for $50 a day: far more than a small cap has, so the cap is
+  what decides, and the month fills up early. To keep more of it for
+  flights, lower `AEROAPI_SEARCH_SHARE`, `TRIAL_SEARCH_CAP_USD` or
+  `TRIAL_NEW_PER_DAY`.
+- The hourly and daily caps hold polls back too, and the room for a flight is
+  reckoned by the month alone. Set them to what a busy day of followed
+  flights costs, not the defaults ($0.50 and $2), or flights stop updating
+  on one.
 
 ## What it costs
 

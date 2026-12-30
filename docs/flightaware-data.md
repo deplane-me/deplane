@@ -65,11 +65,22 @@ AeroAPI directly with that key and stores what comes back in its own
 database. The owner is the licensee, under whichever AeroAPI tier their key
 is on.
 
-Deplane's authors run no service that flight data passes through. They never
-receive anyone's key or flight data. The iPhone app on the App Store talks
-only to the server it's paired with; it holds no key and calls no
-FlightAware API. It keeps a copy of what its server last showed, on the
-phone, to show offline; that copy is in Deplane's model, not AeroAPI's, and
+Deplane's authors never receive anyone's key, and today the one service they
+run that flight data passes through is the push relay (below), which keeps
+none of it. Another is planned: a trial server (docs/server.md, "A trial
+server"), where anyone may follow two real flights without a server of their
+own. It isn't live yet. When it is, its flight data will pass through a server
+the authors run, on their own AeroAPI key; servers people run themselves won't
+change.
+
+Whoever turns `TRIAL` on, the authors included, shows FlightAware's data to
+the public, and needs FlightAware's permission to do that. The software can't
+check that they have it; it's off by default. Everything below, retention
+included, holds on a trial server as on any other.
+
+The iPhone app on the App Store talks only to the server it's paired with;
+it holds no key and calls no FlightAware API. It keeps a copy of what its
+server last showed, on the phone, to show offline; that copy is in Deplane's model, not AeroAPI's, and
 is replaced by each new answer from the server. The push relay that delivers notifications to the App
 Store app (relay/README.md) forwards each notification to Apple and stores
 nothing: no database, nothing on disk, no payload in its logs.
@@ -132,6 +143,7 @@ job can't run (the server switched off) still keeps nothing past 30.
 | `provider_calls`                                                                          | The ledger: each call's endpoint, purpose, cost and status                                               | Kept (its own accounting); a failed call's message, which can quote FlightAware's answer, cleared at 25 days |
 | `airports`, `airlines` with source `aeroapi`                                              | One filled in from `/airports/{id}` or `/operators/{id}`                                                 | Refreshed or reduced at 25 days from `updated_at` (next section)                                             |
 | `flight_legs`, `flight_state` times and phase, `saved_flights`                            | Which flight it is (airline, number, origin, date), its scheduled, estimated and actual times, its phase | Kept: the user's flight record (below)                                                                       |
+| `trial_flights`                                                                           | On a trial server, the ids of the flights each trial has added (airline, number, date, origin)           | Kept: it's what holds a trial to its flights                                                                 |
 | `layout_match_stats`                                                                      | Counts of how gates and terminals matched airports' layouts; for a miss, the value's shape (`A-99`)      | Not FlightAware's data: counts and shapes only, never a gate or terminal. Kept 180 days                      |
 
 Clearing a field leaves the flight readable. The API's fields for gates,
