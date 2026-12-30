@@ -94,8 +94,7 @@ phone itself, Open in Deplane comes first, prominent, above the QR code; on a
 computer the QR code leads and Open in Deplane is a small button after it.
 A Preview Server makes none (it refuses `createPairing`): its "Try it on
 your iPhone" is the App Store link (`APP_STORE`,
-`src/components/setup/guide.ts`, a placeholder until there's a listing) and
-that the app opens on the demo by itself.
+`src/components/setup/guide.ts`) and that the app opens on the demo by itself.
 
 With `OPEN_ACCESS=on` nothing asks: anyone who can reach the server can use
 everything the API offers. compose.yaml, `npm run dev` and

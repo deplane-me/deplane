@@ -11,7 +11,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'A Preview Server’s invitation, over its Overview: the App Store link (a placeholder until Deplane has a listing) and that the app opens on the demo by itself. No pairing link: a Preview Server refuses createPairing, and there’s no deep link that adds a server without one.',
+          'A Preview Server’s invitation, over its Overview: the App Store link and that the app opens on the demo by itself. No pairing link: a Preview Server refuses createPairing, and there’s no deep link that adds a server without one.',
       },
     },
   },

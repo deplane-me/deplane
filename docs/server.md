@@ -214,8 +214,8 @@ each move between relay and direct.
 
 Known gaps:
 
-- n0's public relays and DNS are "development and hobby" infrastructure: run
-  our own iroh-relay (and discovery) before a release.
+- n0's public relays and DNS are "development and hobby" infrastructure:
+  Deplane still needs its own iroh-relay (and discovery).
 - Every request over Iroh comes from 127.0.0.1 as far as the HTTP server
   knows, so all of them share one rate-limit bucket, and an
   `X-Forwarded-For` the phone sent would be trusted (loopback is a trusted

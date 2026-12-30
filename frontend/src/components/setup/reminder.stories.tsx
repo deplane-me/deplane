@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { Button } from '@/components/board/button.tsx';
 
+import { APP_STORE } from './guide.ts';
 import { Reminder } from './reminder.tsx';
 
 const meta = {
@@ -60,8 +61,8 @@ export const TryItOnYourIPhone: Story = {
     title: 'Try it on your iPhone',
     children: 'Deplane opens on this demo by itself the first time you launch it.',
     actions: (
-      <Button variant="prominent" href="#">
-        Get Deplane on the App Store
+      <Button variant="prominent" href={APP_STORE.href}>
+        {APP_STORE.label}
       </Button>
     ),
   },

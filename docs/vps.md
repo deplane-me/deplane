@@ -12,8 +12,9 @@ You need:
 - A cloud account (below: which one), and an SSH key on your computer.
 - A [Tailscale](https://tailscale.com) account (free for personal use), with
   Tailscale on the computer you'll open the web UI from.
-- The iPhone app, and optionally a FlightAware key
-  ([flightaware-key.md](flightaware-key.md)). Without one the server runs on
+- The iPhone app, from the
+  [App Store](https://apps.apple.com/app/deplane/id6843504940), and
+  optionally a FlightAware key ([flightaware-key.md](flightaware-key.md)). Without one the server runs on
   Preview, made-up flights, so you can try it all first.
 
 ## 1. Pick a machine

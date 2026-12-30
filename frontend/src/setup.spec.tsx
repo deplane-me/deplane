@@ -164,10 +164,10 @@ describe('preview flights, said once', () => {
     expect(invite).toHaveTextContent(
       'Deplane opens on this demo by itself the first time you launch it.',
     );
-    // The App Store's link (a placeholder until there's a listing); no pairing, no Open in Deplane.
+    // The App Store's link; no pairing, no Open in Deplane.
     expect(
       within(invite).getByRole('link', { name: 'Get Deplane on the App Store' }),
-    ).toHaveAttribute('href', '#');
+    ).toHaveAttribute('href', 'https://apps.apple.com/app/deplane/id6843504940');
     expect(within(invite).queryByRole('button', { name: 'Show Pairing Link' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Open in Deplane' })).toBeNull();
 

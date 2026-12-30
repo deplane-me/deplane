@@ -41,7 +41,7 @@ provider token's signature and the headers but isn't Apple:
 ## Known gaps
 
 - Iroh runs on n0's public relays and DNS discovery, "development and
-  hobby" infrastructure: Deplane needs its own iroh-relay before a release.
+  hobby" infrastructure: Deplane still needs its own iroh-relay.
   Requests over Iroh all come from 127.0.0.1 to the HTTP server, so they
   share one rate-limit bucket (docs/server.md, "Iroh").
 - AeroAPI's alerts (webhooks) aren't in its Personal tier, so the server
