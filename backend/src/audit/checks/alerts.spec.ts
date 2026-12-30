@@ -118,6 +118,40 @@ describe('the alert checks', () => {
   });
 });
 
+// The leave alert check.
+const leave = (minute: number, minutesLate: number, deviceId?: string) =>
+  queued(minute, 'leave', { minutesLate }, deviceId === undefined ? {} : { deviceId });
+
+describe('the leave alert check', () => {
+  it('is quiet for one alert per device, up to 15 minutes late', () => {
+    const events = [registered(0), leave(1, 0), leave(2, 15, OTHER), queued(3, 'alert', {})];
+    expect(messages(events, 'leave-alert')).toEqual([]);
+  });
+
+  it('finds a second one, one early or late, and one with no time to leave', () => {
+    const events = [
+      leave(0, 0),
+      leave(5, 5),
+      leave(6, 16, OTHER),
+      leave(7, -3, 'early'),
+      queued(8, 'leave', {}, { deviceId: 'another' }),
+    ];
+    expect(messages(events, 'leave-alert')).toEqual([
+      'A second leave alert',
+      'A leave alert 16 minutes late',
+      'A leave alert 3 minutes early',
+      'A leave alert with no time to leave',
+    ]);
+  });
+
+  it('finds one to a device with notifications off', () => {
+    const events = [registered(0, { notifications: false }), leave(1, 0)];
+    expect(messages(events, 'switches')).toEqual([
+      'Sent a leave alert with notifications off or no token',
+    ]);
+  });
+});
+
 // The check-in reminder check.
 const reminder = (minute: number, minutesToDeparture: number | null, deviceId?: string) =>
   queued(minute, 'checkin', { minutesToDeparture }, deviceId === undefined ? {} : { deviceId });

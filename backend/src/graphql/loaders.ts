@@ -6,7 +6,22 @@ import type { History } from '../flights/history.js';
 import type { FlightRecord } from '../flights/record.js';
 import type { CallRow, ChangeRow, FlightStore } from '../flights/store.js';
 import type { AirlineRow, AirportRow, ReferenceService } from '../reference/reference.service.js';
+import type { LeavePlan } from '../sourced/gate.js';
 import type { Role } from '../users/users.service.js';
+
+/** Whether the caller has each leg saved (a record's `saved` is anyone's). */
+const savedByMe = (dataSource: DataSource, userId: string, store: FlightStore) =>
+  new DataLoader<string, boolean>(async (legIds) => {
+    const mine = new Set(await store.savedLegIds(dataSource, userId, legIds));
+    return legIds.map((id) => mine.has(id));
+  });
+
+/** When the caller leaves for each leg (setLeaveBy), or undefined with no plan of theirs. */
+const leaveByMe = (dataSource: DataSource, userId: string, store: FlightStore) =>
+  new DataLoader<string, LeavePlan | undefined>(async (legIds) => {
+    const plans = await store.leavePlans(dataSource, userId, legIds);
+    return legIds.map((id) => plans.get(id));
+  });
 
 /**
  * One set per request, in its data source: a list of flights asks for its
@@ -20,11 +35,7 @@ export function createLoaders(
   store: FlightStore,
 ) {
   return {
-    /** Whether the caller has each leg saved (a record's `saved` is anyone's). */
-    savedByMe: new DataLoader<string, boolean>(async (legIds) => {
-      const mine = new Set(await store.savedLegIds(dataSource, userId, legIds));
-      return legIds.map((id) => mine.has(id));
-    }),
+    savedByMe: savedByMe(dataSource, userId, store),
     /** Whether the caller tracks each leg for a friend: whose it is (null: they didn't say), or undefined when not. */
     forFriendByMe: new DataLoader<string, { friendName: string | null } | undefined>(
       async (legIds) => {
@@ -34,6 +45,7 @@ export function createLoaders(
         );
       },
     ),
+    leaveByMe: leaveByMe(dataSource, userId, store),
     airline: new DataLoader<string, AirlineRow | null>(async (icaos) => {
       const rows = await reference.airlinesByIcao(icaos);
       return icaos.map((icao) => rows.find((row) => row.icao === icao) ?? null);

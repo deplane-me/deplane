@@ -305,7 +305,8 @@ and requests with no key (`OPEN_ACCESS`), are the owner's.
   `reportClientEvents`; `createPairing` and `pairing` (another device of
   their own, below); and friends' flights: `friendsFlights`, `shareFlight`,
   `followSharedFlight`, `unfollowFlight`, `revokeInvite` (their own shares),
-  `people`, `shareFlightWith`, `unshareFlightWith` and `setFlightForFriend`.
+  `people`, `shareFlightWith`, `unshareFlightWith` and `setFlightForFriend`;
+  and `setLeaveBy`.
   Every other field (settings, spend and caps, usage, the audit trail, keys,
   paired devices, the people and invites, Iroh, the mock's controls, setup
   status) answers a member `FORBIDDEN`, "Only this server’s
@@ -484,6 +485,45 @@ setFlightForFriend(id: ID!, forFriend: Boolean!, friendName: String): Flight!
   only for taking off, landing, a cancellation or diversion and a delay of
   30 minutes or more. Moved back to the user's own, its Live Activity
   starts if it's due.
+- Any user may, members too, and on a Preview Server.
+
+## Leave by
+
+When to leave for the airport. The phone works out the travel time and keeps
+every address and location to itself; the server gets only the minutes,
+moves the time to leave when the flight moves, and sends the alert:
+
+```graphql
+setLeaveBy(flightId: ID!, input: LeaveByInput): Flight!
+# LeaveByInput { minutesBefore: Int! travelMinutes: Int! travelMode: DRIVING | TRANSIT checkedAt: DateTime! }
+# Flight.leaveBy: LeaveBy
+#   { minutesBefore travelMinutes travelMode checkedAt leaveAt alertsDevice(deviceId: ID!): Boolean! }
+```
+
+- **`leaveAt`** is `minutesBefore` before the gate departure, by the
+  schedule or the estimate, whichever is earlier. So a delay doesn't move
+  it, and a flight leaving early does. `leaveBy` is null with no plan, for a
+  flight tracked for a friend, and while the flight has no gate departure
+  time.
+- **Setting it:** a second call replaces the first; `input` null or left out
+  clears it. `minutesBefore` is 1 to 1440 and no less than `travelMinutes`
+  (0 to 1440); `checkedAt`, when the phone worked the travel time out, may
+  be at most 5 minutes in the future. Anything else is `BAD_INPUT`, as is a
+  flight the caller hasn't saved ("Save the flight first.") and a plan for
+  one they track for a friend. It asks no provider.
+- **It's the caller's alone,** whoever else saved or follows the flight, the
+  owner included. Removing the flight, or the user, removes it. Marking the
+  flight as a friend's hides it until it's the user's own again.
+- **The alert** goes once per flight per device, ever
+  (docs/PUSH-CONTRACT.md, "Leave by"): a plan changed after it went moves
+  `leaveAt` and sends nothing more.
+- **`alertsDevice`** is whether this server will send, or has sent, that
+  alert to the device: when it's true the app needs no alert of its own. It's
+  false whenever the server can't: a device it doesn't know or another
+  user's, notifications off, `notify` off, no token or one this server can't
+  send to, an app it doesn't push to, pushes off, an alert that failed, a
+  flight that has left or is cancelled, or a `leaveAt` more than 15 minutes
+  gone. It can change, so ask again when the app opens.
 - Any user may, members too, and on a Preview Server.
 
 ## A member's budget

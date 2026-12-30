@@ -2,6 +2,7 @@ import {
   boolean,
   date,
   index,
+  integer,
   pgTable,
   primaryKey,
   text,
@@ -44,6 +45,19 @@ export const savedFlights = pgTable(
     forFriend: boolean().notNull().default(false),
     /** Whose flight it is, as the user calls them ("Mum"); only for one tracked for a friend. */
     friendName: text(),
+    /**
+     * When to leave for the airport (setLeaveBy, docs/api.md "Leave by"), as
+     * the phone worked it out: all four set together, or all null with no
+     * plan. Only numbers: never where the user is, or starts from. On the
+     * save's own row, so taking the flight off takes the plan with it.
+     */
+    leaveMinutesBefore: integer(),
+    /** The travel part of leaveMinutesBefore. */
+    leaveTravelMinutes: integer(),
+    /** driving or transit (sourced/leave-by.ts). */
+    leaveTravelMode: text(),
+    /** When the phone worked the travel time out. */
+    leaveCheckedAt: timestamp({ withTimezone: true }),
   },
   (table) => [
     primaryKey({ columns: [table.userId, table.legId] }),

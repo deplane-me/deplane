@@ -134,14 +134,14 @@ export const liveActivities = pgTable(
  * newer state for the same activity went instead) or cancelled (the device
  * moved data source). Done rows are kept a week. A checkin row is
  * the record that the reminder went (outbox.ts, reminded): its window closes
- * days before the row goes.
+ * days before the row goes. So is a leave row (leave-outbox.ts, leaveStatus).
  */
 export const pushOutbox = pgTable(
   'push_outbox',
   {
     id: bigint({ mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
     dataSource: text().notNull(),
-    /** alert, checkin (the check-in reminder, checkin.ts), start, update, redraw (an update with nothing new, to draw the activity again), end or refresh. */
+    /** alert, checkin (the check-in reminder, checkin.ts), leave (time to leave for the airport, leave.ts), start, update, redraw (an update with nothing new, to draw the activity again), end or refresh. */
     kind: text().notNull(),
     deviceId: text()
       .notNull()

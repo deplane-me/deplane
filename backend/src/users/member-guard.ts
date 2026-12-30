@@ -52,6 +52,8 @@ const MEMBER_FIELDS: ReadonlySet<string> = new Set([
   'Mutation.unshareFlightWith',
   // Their own saves, as their own or a friend's.
   'Mutation.setFlightForFriend',
+  // When they leave for the airport, for their own saves (flights/leave-by.service.ts).
+  'Mutation.setLeaveBy',
   // What their own calls cost this month, against their cap.
   'Query.myUsage',
 ]);

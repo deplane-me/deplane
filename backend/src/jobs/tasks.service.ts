@@ -5,7 +5,12 @@ import { Database } from '../core/database/index.js';
 import { PollerService } from '../flights/poller.service.js';
 import { SearchCache } from '../flights/search-cache.js';
 import { SandboxCleanup } from '../preview/cleanup.service.js';
-import { CheckinReminder, LiveActivityRedrawer, LiveActivityStarter } from '../push/minute-jobs.js';
+import {
+  CheckinReminder,
+  LeaveAlerts,
+  LiveActivityRedrawer,
+  LiveActivityStarter,
+} from '../push/minute-jobs.js';
 import { PushSender } from '../push/sender.service.js';
 import { RetentionService } from '../retention/retention.service.js';
 import {
@@ -16,6 +21,7 @@ import {
   LAYOUT_TASK,
   type LayoutJobs,
   LayoutPayload,
+  LEAVE_TASK,
   POLL_TASK,
   PollPayload,
   PUSH_TASK,
@@ -39,8 +45,8 @@ export type Handler = (payload: unknown) => Promise<boolean>;
 
 /**
  * What each job does (jobs.ts names them; worker.service.ts runs them): a
- * leg's poll, an outbox row's send, and the minute's four, the Live Activity
- * start window, their redraw in the air, the check-in reminders and the tidy, the day's FlightAware retention sweep
+ * leg's poll, an outbox row's send, and the minute's five, the Live Activity
+ * start window, their redraw in the air, the check-in reminders, the leave alerts and the tidy, the day's FlightAware retention sweep
  * (retention/), and, on a Preview Server, the hour's sweep of idle
  * sandboxes, and the airports' layouts from OpenStreetMap: the day's check
  * and each airport's fetch (airport-layouts/). The timed ones never throw:
@@ -58,6 +64,7 @@ export class JobTasks {
     private readonly starter: LiveActivityStarter,
     private readonly redrawer: LiveActivityRedrawer,
     private readonly checkins: CheckinReminder,
+    private readonly leaves: LeaveAlerts,
     private readonly cache: SearchCache,
     private readonly sandboxes: SandboxCleanup,
     private readonly retention: RetentionService,
@@ -88,6 +95,7 @@ export class JobTasks {
       [START_TASK]: () => this.quietly(async () => (await this.starter.startDue()) > 0),
       [REDRAW_TASK]: () => this.quietly(async () => (await this.redrawer.redrawDue()) > 0),
       [CHECKIN_TASK]: () => this.quietly(async () => (await this.checkins.remindDue()) > 0),
+      [LEAVE_TASK]: () => this.quietly(async () => (await this.leaves.alertDue()) > 0),
       [TIDY_TASK]: async () => {
         await this.tidy();
         return true;

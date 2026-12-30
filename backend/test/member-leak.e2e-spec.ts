@@ -51,6 +51,7 @@ const ALLOWED: ReadonlySet<string> = new Set([
   'Mutation.shareFlightWith',
   'Mutation.unshareFlightWith',
   'Mutation.setFlightForFriend',
+  'Mutation.setLeaveBy',
   'Query.myUsage',
 ]);
 
