@@ -52,9 +52,10 @@ describe('phaseOf', () => {
     // The table's hour, as it's set.
     const after30 = { taxiInStopAfter: 30 };
     expect(isFinished('landed', down, at('2026-12-03T01:50Z'), after30)).toBe(true);
-    // Only landed with no actual in: never for a flight in the air or diverted.
+    // One diverted too, down wherever it went; never one in the air.
+    expect(isDownWithoutGate('diverted', down, at('2026-12-03T02:19Z'))).toBe(false);
+    expect(isFinished('diverted', down, at('2026-12-03T02:20Z'))).toBe(true);
     expect(isDownWithoutGate('en_route', down, at('2026-12-03T05:00Z'))).toBe(false);
-    expect(isDownWithoutGate('diverted', down, at('2026-12-03T05:00Z'))).toBe(false);
     expect(isDownWithoutGate('landed', times({}), at('2026-12-03T05:00Z'))).toBe(false);
   });
 

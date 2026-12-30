@@ -78,7 +78,7 @@ export function nextPoll(input: PollInput, schedule: PollSchedule = SHIPPED_SCHE
     return { ...plan, at: earliest(after(now, minutes(schedule.taxiIn)), stop) };
   }
   if (phase === 'diverted') {
-    return every(now, schedule.diverted, 'diverted', 'diverted');
+    return diverted(times, now, schedule);
   }
   return phase === 'en_route'
     ? enRoute(times, now, schedule)
@@ -156,6 +156,26 @@ function overdue(
 /** Where it lands, as best known now. */
 const landingOf = (times: Times): Date | null =>
   times.estimatedOn ?? times.scheduledOn ?? arrivalOf(times);
+
+/**
+ * On its way to another airport, or down there with no gate time yet: a look
+ * every so often, but never for good. Down, it's given up at the hour any
+ * landing is; not heard to land, it backs off and stops as an overdue one does.
+ */
+function diverted(times: Times, now: Date, schedule: PollSchedule): PollPlan {
+  const plan = every(now, schedule.diverted, 'diverted', 'diverted');
+  if (times.actualOn !== null) {
+    const stop = after(times.actualOn, minutes(schedule.taxiInStopAfter));
+    return { ...plan, at: earliest(after(now, minutes(schedule.diverted)), stop) };
+  }
+  const landing = landingOf(times);
+  if (landing === null) {
+    return every(now, schedule.enRoute.noEstimate, 'diverted, no landing estimate', 'no-estimate');
+  }
+  const late = now.getTime() - landing.getTime();
+  const { overdue: steps, stopAfter } = schedule.enRoute;
+  return late < 0 ? plan : overdue(steps, stopAfter, landing, late, now, 'diverted, due to land');
+}
 
 function enRoute(times: Times, now: Date, schedule: PollSchedule): PollPlan {
   const plan = schedule.enRoute;

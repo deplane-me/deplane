@@ -47,7 +47,8 @@ export const LANDED_NO_GATE = 'landed-no-gate';
  * Whether it's been on the ground `taxiInStopAfter` (the schedule's) with
  * still no gate-arrival time: some flights never get one (FlightAware has no
  * gate feed for them), so it's taken as over then, from the times alone. An
- * actual in is never made up for it: finishedAt is its wheels-on.
+ * actual in is never made up for it: finishedAt is its wheels-on. So is one
+ * down where it was diverted to, an airport it was never given a gate at.
  */
 export function isDownWithoutGate(
   phase: Phase,
@@ -56,7 +57,7 @@ export function isDownWithoutGate(
   schedule: Pick<PollSchedule, 'taxiInStopAfter'> = SHIPPED_SCHEDULE,
 ): boolean {
   return (
-    phase === 'landed' &&
+    (phase === 'landed' || phase === 'diverted') &&
     times.actualIn === null &&
     times.actualOn !== null &&
     now.getTime() >= times.actualOn.getTime() + minutes(schedule.taxiInStopAfter)
