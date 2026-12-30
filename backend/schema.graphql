@@ -662,7 +662,7 @@ type LeaveBy {
   leaveAt: DateTime!
 
   """
-  Whether this server will send, or has sent, the alert to that device. False whenever it can’t be sure, so the app alerts by itself: a device of someone else’s or none it knows, with notifications off, silenced (notify off) or with no token this server can send to; a server that sends no pushes; an alert that failed; a time to leave more than 15 minutes gone.
+  Whether this server will send, or has sent, the alert to that device. False whenever it can’t be sure, so the app alerts by itself: a device of someone else’s or none it knows, with notifications off, silenced (notify off) or with no token this server can send to; a server that sends no pushes; an alert that failed; more than 15 minutes past leaveAt, or past the time to leave by the scheduled departure when that’s later.
   """
   alertsDevice(deviceId: ID!): Boolean!
 }

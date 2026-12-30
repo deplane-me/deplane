@@ -1,6 +1,13 @@
 import { at, view } from '../../test/support/push-view.js';
 import type { LeavePlan } from '../sourced/gate.js';
-import { leaveAlert, leaveAtOf, leaveCollapseId, leaveDue, stillToLeave } from './leave.js';
+import {
+  leaveAlert,
+  leaveAtOf,
+  leaveCollapseId,
+  leaveDue,
+  leaveWindowOf,
+  stillToLeave,
+} from './leave.js';
 
 // YX 5772 is booked out of the gate at 14:35 UTC on the 28th (9:35 AM in Washington).
 const PLAN: LeavePlan = {
@@ -11,6 +18,9 @@ const PLAN: LeavePlan = {
 };
 
 const leaveAt = (times: Parameters<typeof view>[0]) => leaveAtOf(view(times).times, PLAN);
+const windowOf = (times: Parameters<typeof view>[0] = {}) => leaveWindowOf(view(times).times, PLAN);
+const dueAt = (clocks: string[], times = {}) =>
+  clocks.map((clock) => leaveDue('scheduled', windowOf(times), at(clock)));
 const body = (plan: Partial<LeavePlan>, now = at('12:35'), times = {}) =>
   leaveAlert(view(times), { ...PLAN, ...plan }, now).aps.alert.body;
 
@@ -33,17 +43,31 @@ describe('when to leave', () => {
 
 describe('the leave alert', () => {
   it('is due from the time to leave until 15 minutes after', () => {
-    const due = ['12:34', '12:35', '12:50', '12:51'].map((clock) =>
-      leaveDue('scheduled', at('12:35'), at(clock)),
-    );
-    expect(due).toEqual([false, true, true, false]);
-    expect(leaveDue('scheduled', null, at('12:35'))).toBe(false);
+    const clocks = ['12:34', '12:35', '12:50', '12:51'];
+    expect(dueAt(clocks)).toEqual([false, true, true, false]);
+    // A delay changes nothing, and with no schedule it goes by the estimate.
+    expect(dueAt(clocks, { estimatedOut: at('16:00') })).toEqual([false, true, true, false]);
+    const unscheduled = { scheduledOut: null, estimatedOut: at('14:35') };
+    expect(dueAt(clocks, unscheduled)).toEqual([false, true, true, false]);
+    expect(dueAt(clocks, { scheduledOut: null })).toEqual([false, false, false, false]);
+  });
+
+  it('leaving earlier, is due until 15 minutes after the schedule’s time to leave', () => {
+    const early = { estimatedOut: at('13:55') };
+    expect(windowOf(early)).toEqual({ leaveAt: at('11:55'), until: at('12:50') });
+    expect(dueAt(['11:54', '11:55', '12:11', '12:50', '12:51'], early)).toEqual([
+      false,
+      true,
+      true,
+      true,
+      false,
+    ]);
   });
 
   it('can still go before then, but not once the flight has left or is cancelled', () => {
-    expect(stillToLeave('scheduled', at('12:35'), at('08:00'))).toBe(true);
-    expect(stillToLeave('departed', at('12:35'), at('12:35'))).toBe(false);
-    expect(stillToLeave('cancelled', at('12:35'), at('08:00'))).toBe(false);
+    expect(stillToLeave('scheduled', windowOf(), at('08:00'))).toBe(true);
+    expect(stillToLeave('departed', windowOf(), at('12:35'))).toBe(false);
+    expect(stillToLeave('cancelled', windowOf(), at('08:00'))).toBe(false);
   });
 
   it('says where to, when it departs, and how old the travel time is', () => {

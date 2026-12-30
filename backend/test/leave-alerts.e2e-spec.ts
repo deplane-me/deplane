@@ -112,6 +112,39 @@ describe('the leave alert (e2e, fake provider, APNs stub)', () => {
     expect(JSON.stringify(stub.to(ALERTS)[0]?.body)).toContain('departs 4:50 PM');
   });
 
+  it('still goes, once, when the flight jumps so much earlier that the time to leave is gone', async () => {
+    await planned(t);
+    t.clock.set('2026-11-28T19:45:00Z');
+    expect(await alertDue(t)).toBe(0);
+    // 40 minutes earlier: the time to leave was 20 minutes ago.
+    await estimate('2026-11-28T21:25:00Z');
+    expect(await planOf(t.gql)).toMatchObject({
+      leaveAt: '2026-11-28T19:25:00Z',
+      alertsDevice: true,
+    });
+    expect(await alertDue(t)).toBe(1);
+    await send(t);
+    expect(await alertsDevice(t.gql)).toBe(true);
+    t.clock.set(LEAVE);
+    expect(await alertDue(t)).toBe(0);
+    expect(stub.alerts(ALERTS)).toHaveLength(1);
+    const { rows } = await run(
+      sql`select detail->'minutesLate' as late, detail->'minutesEarlier' as earlier from audit_events where kind = 'push.queued'`,
+    );
+    expect(rows).toEqual([{ late: 20, earlier: 40 }]);
+  });
+
+  it('doesn’t go for one leaving earlier past 15 minutes after the schedule’s time to leave', async () => {
+    await planned(t);
+    await estimate('2026-11-28T21:25:00Z');
+    t.clock.set('2026-11-28T20:20:01Z');
+    expect(await alertsDevice(t.gql)).toBe(false);
+    expect(await alertDue(t)).toBe(0);
+    t.clock.set('2026-11-28T20:20:00Z');
+    expect(await alertsDevice(t.gql)).toBe(true);
+    expect(await alertDue(t)).toBe(1);
+  });
+
   it('goes up to 15 minutes late, and then not at all', async () => {
     await planned(t);
     t.clock.set('2026-11-28T20:20:01Z');

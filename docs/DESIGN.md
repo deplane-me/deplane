@@ -527,15 +527,18 @@ queries read them. The time to leave goes by the earlier of the scheduled and
 estimated gate departure: a delay can be taken back, and the bag drop doesn't
 wait for it. The `leave-alerts` cron job (`backend/src/push/leave.service.ts`,
 every minute) writes a `leave` outbox row for each device of the user's that
-takes alerts, from then until 15 minutes after, while the flight is still
-scheduled. As with check-in, the row is the record that it went: a plan
-changed afterwards never sends a second. A retry that would come more than 15
-minutes after the row was written isn't made. The app keeps an alert of its
-own for when the server can't send one, so `alertsDevice` and the job go by
-the same rule for a device (`notFor`), and the answer is false whenever the
-server is in doubt. The audit trail, which the owner reads, keeps the
+takes alerts, while the flight is still scheduled, from then until 15 minutes
+after it, or after the time to leave by the schedule alone when that's later:
+an estimate that jumps 40 minutes earlier can put the time to leave well in
+the past, and that's when the alert matters most. As with check-in, the row
+is the record that it went: a plan changed afterwards never sends a second. A
+retry that would come more than 15 minutes after the row was written isn't
+made. The app keeps an alert of its own for when the server can't send one,
+so `alertsDevice` and the job go by the same rules, for the device (`notFor`)
+and the time (`leaveWindowOf`), and the answer is false whenever the server
+is in doubt. The audit trail, which the owner reads, keeps the
 alert's title and not its body, where the travel time is; the `leave-alert`
-check holds it to once per flight per device, inside its 15 minutes.
+check holds it to once per flight per device, inside that window.
 
 **Where pushes go** (`PUSH`, `backend/src/push/mode.ts`). Apple delivers to
 an app only what's signed with a key of the team that signed it, so the App

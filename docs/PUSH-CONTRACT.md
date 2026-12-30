@@ -238,9 +238,11 @@ docs/api.md, "Leave by"), each of their devices that takes alerts gets one at
   `45 min by transit`.
 - **Once per flight per device, ever.** Changing or clearing the plan after
   it went, or removing the flight and saving it again, doesn't send another.
-- **Never stale:** none is queued more than 15 minutes after `leaveAt`, nor
-  once the flight has left, or been cancelled or diverted. One that can't be
-  delivered is tried again for 15 minutes, then given up.
+- **Never stale:** none is queued more than 15 minutes after `leaveAt`, or
+  after the time to leave by the scheduled departure alone when that's later
+  (an estimate that jumps much earlier still gets its alert, within the
+  minute), nor once the flight has left, or been cancelled or diverted. One
+  that can't be delivered is tried again for 15 minutes, then given up.
 - **So nobody gets two, or none:** the app sets an alert of its own unless
   `leaveBy.alertsDevice(deviceId:)` is true for its device.
 

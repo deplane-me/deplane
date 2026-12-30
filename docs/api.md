@@ -516,14 +516,17 @@ setLeaveBy(flightId: ID!, input: LeaveByInput): Flight!
   flight as a friend's hides it until it's the user's own again.
 - **The alert** goes once per flight per device, ever
   (docs/PUSH-CONTRACT.md, "Leave by"): a plan changed after it went moves
-  `leaveAt` and sends nothing more.
+  `leaveAt` and sends nothing more. It's due at `leaveAt`, and may go until
+  15 minutes after it, or after the time to leave by the scheduled departure
+  alone when that's later. So when an estimate jumps much earlier and
+  `leaveAt` is already gone, it goes within the minute.
 - **`alertsDevice`** is whether this server will send, or has sent, that
   alert to the device: when it's true the app needs no alert of its own. It's
   false whenever the server can't: a device it doesn't know or another
   user's, notifications off, `notify` off, no token or one this server can't
   send to, an app it doesn't push to, pushes off, an alert that failed, a
-  flight that has left or is cancelled, or a `leaveAt` more than 15 minutes
-  gone. It can change, so ask again when the app opens.
+  flight that has left or is cancelled, or one it's too late to alert for
+  (above). It can change, so ask again when the app opens.
 - Any user may, members too, and on a Preview Server.
 
 ## A member's budget

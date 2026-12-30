@@ -6,9 +6,26 @@ import { Database } from '../core/database/index.js';
 import type { DataSource } from '../data-source.js';
 import { type LeavePlan, leavePlanOf, leavePlans } from '../sourced/gate.js';
 import { LeaveReach } from './leave-reach.service.js';
-import { leaveAlert, leaveAtOf, leaveCollapseId, leaveDue } from './leave.js';
+import {
+  LEAVE_LATEST_MS,
+  leaveAlert,
+  leaveCollapseId,
+  leaveDue,
+  type LeaveWindow,
+  leaveWindowOf,
+} from './leave.js';
 import { type DeviceRow, devicesIn, enqueue, type Push, savedNotGone, type Tx } from './outbox.js';
 import { type PushView, viewOf } from './view.js';
+
+/**
+ * For the audit: how late the alert went, and how much earlier than the
+ * schedule's the estimate puts the time to leave (0 normally), which is how
+ * much later than 15 minutes it may go.
+ */
+const timingOf = ({ leaveAt, until }: LeaveWindow, now: Date) => ({
+  minutesLate: Math.floor((now.getTime() - leaveAt.getTime()) / 60_000),
+  minutesEarlier: Math.floor((until.getTime() - LEAVE_LATEST_MS - leaveAt.getTime()) / 60_000),
+});
 
 /**
  * "Leave now for JFK": an alert for each saved flight with a plan
@@ -39,8 +56,8 @@ export class LeaveAlerts {
     let written = 0;
     for (const { flight_state: state, saved_flights: saver } of saved) {
       const plan = leavePlanOf(saver);
-      const leaveAt = plan === undefined ? null : leaveAtOf(state, plan);
-      if (leaveDue(state.phase, leaveAt, this.clock.at(state.dataSource))) {
+      const window = plan === undefined ? null : leaveWindowOf(state, plan);
+      if (leaveDue(state.phase, window, this.clock.at(state.dataSource))) {
         written += await this.alert(state.dataSource, state.legId, saver.userId);
       }
     }
@@ -57,8 +74,8 @@ export class LeaveAlerts {
         if (view === undefined || plan === undefined) {
           return 0;
         }
-        const leaveAt = leaveAtOf(view.times, plan);
-        if (!leaveDue(view.phase, leaveAt, now)) {
+        const window = leaveWindowOf(view.times, plan);
+        if (!leaveDue(view.phase, window, now)) {
           return 0;
         }
         const about = { dataSource, legId, flightId: view.flightId, cause: null };
@@ -70,7 +87,7 @@ export class LeaveAlerts {
         }
         let written = 0;
         for (const device of devices) {
-          written += await this.alertOn(tx, { about, view, plan, leaveAt, device, now });
+          written += await this.alertOn(tx, { about, view, plan, window, device, now });
         }
         return written;
       }),
@@ -84,12 +101,12 @@ export class LeaveAlerts {
       about: About;
       view: PushView;
       plan: LeavePlan;
-      leaveAt: Date;
+      window: LeaveWindow;
       device: DeviceRow;
       now: Date;
     },
   ): Promise<number> {
-    const { about, view, plan, leaveAt, device, now } = to;
+    const { about, view, plan, window, device, now } = to;
     if (await this.reach.had(tx, about.dataSource, device.id, about.legId)) {
       return 0;
     }
@@ -121,7 +138,7 @@ export class LeaveAlerts {
     await this.audit.queued(tx, { ...about, deviceId: device.id }, queued, outboxId ?? null, {
       summary: `Leave alert to ${push.token.slice(0, 8)}: “${title}”`,
       reason: 'it’s time to leave for the airport',
-      minutesLate: Math.floor((now.getTime() - leaveAt.getTime()) / 60_000),
+      ...timingOf(window, now),
     });
     this.logger.log(`Leave alert for ${view.flightId} to ${push.token.slice(0, 8)}…`);
     return 1;

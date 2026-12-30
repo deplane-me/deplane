@@ -7,7 +7,7 @@ import type { DataSource } from '../data-source.js';
 import type { Phase } from '../flights/phase.js';
 import { ApnsService } from './apns.service.js';
 import { leaveStatus, ownDevice } from './leave-outbox.js';
-import { stillToLeave } from './leave.js';
+import { type LeaveWindow, stillToLeave } from './leave.js';
 import { type DeviceRow, SILENCED, type Tx } from './outbox.js';
 
 /**
@@ -61,15 +61,15 @@ export class LeaveReach {
   /**
    * Whether this server will send, or has sent, the flight's leave alert to
    * the user's device. False whenever it's in doubt (a device it doesn't
-   * know, one that takes no alerts, an alert APNs refused, a time to leave
-   * already gone): the phone then alerts by itself.
+   * know, one that takes no alerts, an alert APNs refused, one it's now
+   * too late for): the phone then alerts by itself.
    */
   async alertsDevice(
-    flight: { dataSource: DataSource; legId: string; phase: Phase; leaveAt: Date },
+    flight: { dataSource: DataSource; legId: string; phase: Phase; window: LeaveWindow | null },
     userId: string,
     deviceId: string,
   ): Promise<boolean> {
-    const { dataSource, legId, phase, leaveAt } = flight;
+    const { dataSource, legId, phase, window } = flight;
     const device = await ownDevice(this.database.db, dataSource, userId, deviceId);
     if (device === undefined) {
       return false;
@@ -81,7 +81,7 @@ export class LeaveReach {
     return (
       this.configured &&
       this.notFor(device) === undefined &&
-      stillToLeave(phase, leaveAt, this.clock.at(dataSource))
+      stillToLeave(phase, window, this.clock.at(dataSource))
     );
   }
 }

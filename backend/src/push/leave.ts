@@ -10,7 +10,7 @@ import { codeOf, type PushView } from './view.js';
 // works the travel time out and sends the minutes; the server only counts
 // back from the flight, which it knows best.
 
-/** How late the alert may still go: past this, "Leave now" says nothing true. */
+/** How late the alert may still go (leaveWindowOf): past this, "Leave now" says nothing true. */
 export const LEAVE_LATEST_MS = minutes(15);
 
 /**
@@ -30,13 +30,43 @@ export function leaveAtOf(
   return out.length === 0 ? null : new Date(Math.min(...out) - minutes(plan.minutesBefore));
 }
 
-/** Whether the alert can still go: not left, cancelled or diverted, and no more than 15 minutes late. */
-export const stillToLeave = (phase: Phase, leaveAt: Date, now: Date): boolean =>
-  phase === 'scheduled' && now.getTime() <= leaveAt.getTime() + LEAVE_LATEST_MS;
+/** When the alert may go: from the time to leave, until the last moment it's still worth sending. */
+export interface LeaveWindow {
+  leaveAt: Date;
+  until: Date;
+}
+
+/**
+ * The alert's window: from `leaveAt` until 15 minutes after it, or after the
+ * time to leave by the schedule alone when that's later. So an estimate that
+ * jumps much earlier, putting `leaveAt` well in the past, still gets its
+ * alert, on the next run: late, but it's news. The job, its recheck and
+ * `alertsDevice` all go by this. Null with no departure time.
+ */
+export function leaveWindowOf(
+  times: Pick<Times, 'scheduledOut' | 'estimatedOut'>,
+  plan: Pick<LeavePlan, 'minutesBefore'>,
+): LeaveWindow | null {
+  const leaveAt = leaveAtOf(times, plan);
+  if (leaveAt === null) {
+    return null;
+  }
+  const bySchedule = leaveAtOf({ ...times, estimatedOut: null }, plan) ?? leaveAt;
+  const latest = Math.max(leaveAt.getTime(), bySchedule.getTime()) + LEAVE_LATEST_MS;
+  return { leaveAt, until: new Date(latest) };
+}
+
+/** Whether the alert can still go: not left, cancelled or diverted, and its window not over. */
+export const stillToLeave = (phase: Phase, window: LeaveWindow | null, now: Date): boolean =>
+  phase === 'scheduled' && window !== null && now <= window.until;
 
 /** Whether the alert is due now. */
-export const leaveDue = (phase: Phase, leaveAt: Date | null, now: Date): leaveAt is Date =>
-  leaveAt !== null && leaveAt <= now && stillToLeave(phase, leaveAt, now);
+export const leaveDue = (
+  phase: Phase,
+  window: LeaveWindow | null,
+  now: Date,
+): window is LeaveWindow =>
+  window !== null && window.leaveAt <= now && stillToLeave(phase, window, now);
 
 /** "45 min", "1 hr", "1 hr 35 min". */
 function lasting(count: number): string {

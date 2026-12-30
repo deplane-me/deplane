@@ -121,11 +121,19 @@ describe('the alert checks', () => {
 // The leave alert check.
 const leave = (minute: number, minutesLate: number, deviceId?: string) =>
   queued(minute, 'leave', { minutesLate }, deviceId === undefined ? {} : { deviceId });
+// One whose time to leave the estimate moved 40 minutes earlier.
+const moved = (minutesLate: number, deviceId: string) =>
+  queued(1, 'leave', { minutesLate, minutesEarlier: 40 }, { deviceId });
 
 describe('the leave alert check', () => {
   it('is quiet for one alert per device, up to 15 minutes late', () => {
     const events = [registered(0), leave(1, 0), leave(2, 15, OTHER), queued(3, 'alert', {})];
     expect(messages(events, 'leave-alert')).toEqual([]);
+  });
+
+  it('allows for an estimate that moved the time to leave earlier, and no more', () => {
+    expect(messages([moved(41, 'one'), moved(55, 'two')], 'leave-alert')).toEqual([]);
+    expect(messages([moved(56, 'one')], 'leave-alert')).toEqual(['A leave alert 56 minutes late']);
   });
 
   it('finds a second one, one early or late, and one with no time to leave', () => {
