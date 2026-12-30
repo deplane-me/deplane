@@ -87,6 +87,25 @@ describe('nextPoll', () => {
     );
   });
 
+  it('stops asking about a diversion that never gets a gate time, or is never heard to land', () => {
+    const { times } = onTime(scheduled(hours(3)))(at(hours(1)));
+    const diverted = (now: number, actualOn: Date | null) =>
+      nextPoll({
+        phase: 'diverted',
+        times: { ...times, actualOn },
+        now: at(now),
+        lastPolledAt: null,
+      });
+    // Down at T+2h: every 10 minutes, never past the hour, then over.
+    expect(diverted(hours(2) + minutes(5), at(hours(2))).at).toEqual(at(hours(2) + minutes(15)));
+    expect(diverted(hours(2) + minutes(55), at(hours(2))).at).toEqual(at(hours(3)));
+    expect(diverted(hours(3), at(hours(2)))).toMatchObject({ at: null, band: 'landed-no-gate' });
+    // Never heard to land: backing off, then stopping, as any overdue flight.
+    expect(diverted(hours(2), null).at).toEqual(at(hours(2) + minutes(10)));
+    expect(diverted(hours(8), null).at).toEqual(at(hours(8) + minutes(30)));
+    expect(diverted(hours(28), null)).toMatchObject({ at: null, band: 'given-up' });
+  });
+
   it('copes with a flight that has no times at all, hourly in the air with no landing estimate', () => {
     expect(
       nextPoll({ phase: 'scheduled', times: emptyTimes(), now: at(0), lastPolledAt: null }).at,

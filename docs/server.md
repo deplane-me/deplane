@@ -694,7 +694,7 @@ A poll is never planned past the start of the next band:
 | In the air with no landing estimate | hourly                                                         |
 | Down 1 h and still no gate time     | stop (some never get one); finished, shown by its runway times |
 | At the gate                         | once more 15 min later (the belt), then stop; none past 2 h    |
-| Diverted                            | every 10 min until it's in                                     |
+| Diverted                            | every 10 min until it's in; stops as one down or overdue does  |
 | Cancelled                           | stop                                                           |
 
 The halfway look is for the landing estimate, which moves most in the air:
