@@ -30,6 +30,7 @@ export function topicsOf(kind: Kind): Topic[] {
     kind.startsWith('device.') ||
     kind.startsWith('pairing.') ||
     kind.startsWith('invite.') ||
+    kind === 'trial.started' ||
     kind.startsWith('user.')
   ) {
     return ['phones', 'audit'];
@@ -47,6 +48,7 @@ export const isServerWide = (kind: Kind): boolean =>
   kind.startsWith('settings.') ||
   kind.startsWith('pairing.') ||
   kind.startsWith('invite.') ||
+  kind === 'trial.started' ||
   kind.startsWith('user.');
 
 /** A stream's end of the feed: told what changed (once per burst), and to end when the app stops. */

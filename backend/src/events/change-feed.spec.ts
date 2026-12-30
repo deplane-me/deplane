@@ -75,6 +75,8 @@ describe('the change feed', () => {
     expect(topicsOf('poll.planned')).toEqual(['flights', 'audit']);
     expect(topicsOf('pairing.redeemed')).toEqual(['phones', 'audit']);
     expect(topicsOf('device.registered')).toEqual(['phones', 'audit']);
+    expect(topicsOf('trial.started')).toEqual(['phones', 'audit']);
+    expect(isServerWide('trial.started')).toBe(true);
     expect(topicsOf('push.queued')).toEqual(['audit']);
     expect(topicsOf('client.app_opened')).toEqual(['audit']);
   });
