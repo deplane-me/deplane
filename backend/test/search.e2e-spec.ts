@@ -66,7 +66,12 @@ describe('auth and search (e2e, fake provider)', () => {
         airline: { icao: 'UAL', iata: 'UA', name: 'United' },
         origin: { icao: 'KSFO', iata: 'SFO', timeZone: 'America/Los_Angeles' },
         destination: { icao: 'YMML', iata: 'MEL' },
-        aircraft: { type: 'Boeing 787-9', typeCode: 'B789', registration: 'N27965' },
+        aircraft: {
+          type: 'Boeing 787-9',
+          typeCode: 'B789',
+          registration: 'N27965',
+          seats: { first: 0, business: 48, economy: 209, total: 257 },
+        },
         departure: {
           scheduledOut: '2026-11-28T06:55:00Z',
           estimatedOut: '2026-11-28T06:55:00Z',

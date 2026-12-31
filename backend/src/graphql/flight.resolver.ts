@@ -86,12 +86,19 @@ export class FlightResolver {
 
   @ResolveField(() => Aircraft, { nullable: true })
   aircraft(@Parent() flight: FlightRecord): Aircraft | null {
-    const { aircraftTypeCode: typeCode, registration } = flight;
-    if (typeCode === null && registration === null) {
+    const { aircraftTypeCode: typeCode, registration, seats } = flight;
+    if (typeCode === null && registration === null && seats === null) {
       return null;
     }
     const type = typeCode === null ? null : (aircraftTypeName(typeCode) ?? null);
-    return { type, typeCode, registration, airlineIcao: flight.airlineIcao };
+    return {
+      type,
+      typeCode,
+      registration,
+      airlineIcao: flight.airlineIcao,
+      seats:
+        seats === null ? null : { ...seats, total: seats.first + seats.business + seats.economy },
+    };
   }
 
   @ResolveField(() => Departure)

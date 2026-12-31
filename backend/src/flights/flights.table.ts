@@ -4,7 +4,6 @@ import {
   bigint,
   boolean,
   date,
-  doublePrecision,
   foreignKey,
   index,
   integer,
@@ -203,6 +202,10 @@ export const flightState = pgTable(
     baggage: text(),
     aircraftRegistration: text(),
     aircraftTypeCode: text(),
+    /** The airline's seats per cabin (state.ts' seatsKept); all null when not given. */
+    seatsFirst: smallint(),
+    seatsBusiness: smallint(),
+    seatsEconomy: smallint(),
     /** Found only through this data source's provider refs (placement.service.ts). */
     inboundLegId: uuid().references(() => flightLegs.id, { onDelete: 'set null' }),
     inboundExternalId: text(),
@@ -278,22 +281,4 @@ export const tracking = pgTable(
       .where(sql`${table.nextPollAt} is not null`),
     sameSourceLeg(table),
   ],
-);
-
-/** The last position fetched for a provider's flight, kept ~2 minutes. */
-export const flightPositions = pgTable(
-  'flight_positions',
-  {
-    dataSource: dataSource(),
-    provider: text().notNull(),
-    externalId: text().notNull(),
-    at: instant().notNull(),
-    latitude: doublePrecision().notNull(),
-    longitude: doublePrecision().notNull(),
-    altitudeFeet: integer(),
-    groundSpeedMph: integer(),
-    heading: doublePrecision(),
-    fetchedAt: instant().notNull(),
-  },
-  (table) => [primaryKey({ columns: [table.dataSource, table.provider, table.externalId] })],
 );

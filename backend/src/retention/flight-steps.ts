@@ -55,14 +55,17 @@ const RAW_STATE = [
   flightState.baggage,
   flightState.aircraftRegistration,
   flightState.aircraftTypeCode,
+  flightState.seatsFirst,
+  flightState.seatsBusiness,
+  flightState.seatsEconomy,
   flightState.inboundExternalId,
   flightState.providerStatus,
 ];
 
 /**
  * A leg's state, last written from an answer before `before`: its gates,
- * terminals, belt, tail number, aircraft type, the inbound flight's
- * fa_flight_id and FlightAware's status words go, and so do their last
+ * terminals, belt, tail number, aircraft type, seat counts, the inbound
+ * flight's fa_flight_id and FlightAware's status words go, and so do their last
  * reported values. The times, phase, airports, distance and progress stay.
  */
 export function clearState(db: Writer, before: Date): Promise<number> {
@@ -94,6 +97,9 @@ export function clearState(db: Writer, before: Date): Promise<number> {
           baggage: null,
           aircraftRegistration: null,
           aircraftTypeCode: null,
+          seatsFirst: null,
+          seatsBusiness: null,
+          seatsEconomy: null,
           inboundExternalId: null,
           providerStatus: null,
           reported: sql`${flightState.reported} - ${raw}`,

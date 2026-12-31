@@ -40,6 +40,15 @@ export type AirportRef = z.infer<typeof AirportRefSchema>;
 
 const instant = z.coerce.date().nullable();
 
+const seatCount = z.number().int().min(0);
+
+/**
+ * Seats per cabin. US carriers file domestic first class as business, and
+ * premium economy is usually counted in economy.
+ */
+const SeatsSchema = z.object({ first: seatCount, business: seatCount, economy: seatCount });
+export type Seats = z.infer<typeof SeatsSchema>;
+
 export const ObservationSchema = z.object({
   provider: z.enum(PROVIDERS),
   /** The provider's id for this flight (AeroAPI's fa_flight_id), once it has one. */
@@ -78,6 +87,12 @@ export const ObservationSchema = z.object({
   baggage: code,
   registration: code,
   aircraftType: code,
+  /**
+   * The airline's seats per cabin, when the provider gives them: null when
+   * it doesn't. Defaults to null so observations stored before it existed
+   * still parse.
+   */
+  seats: SeatsSchema.nullable().default(null),
   inboundExternalId: code,
   /** The same flight's other numbers, as ICAO idents: ACA6060. */
   codeshares: z.array(z.string()),

@@ -102,8 +102,8 @@ function codesOnly(ref: unknown): unknown {
  * flight (airline, number, its airports' codes), the 12 times, cancelled and
  * diverted, the distance and progress. Cleared: the fa_flight_id and the
  * inbound flight's, gates, terminals, the belt, the tail number, the
- * aircraft type, the codeshares, FlightAware's status words, and the
- * airports' names, cities and zones. Still an Observation
+ * aircraft type, the seat counts, the codeshares, FlightAware's status
+ * words, and the airports' names, cities and zones. Still an Observation
  * (providers/observation.ts) in shape: what's cleared is null, or none.
  */
 export function reducedObservation(normalized: unknown): unknown {
@@ -125,6 +125,7 @@ export function reducedObservation(normalized: unknown): unknown {
     baggage: null,
     registration: null,
     aircraftType: null,
+    seats: null,
     inboundExternalId: null,
     codeshares: [],
     status: null,

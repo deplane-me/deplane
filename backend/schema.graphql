@@ -275,6 +275,23 @@ enum FlightPhase {
   DIVERTED
 }
 
+"""
+The airline's seats per cabin, as it files them: about right, not this aircraft's own layout. US carriers file domestic first class as business, and premium economy is usually counted in economy.
+"""
+type Seats {
+  """Seats in first. 0 when it has none, or files it as business."""
+  first: Int!
+
+  """Seats in business, US carriers' domestic first among them."""
+  business: Int!
+
+  """Seats in economy, premium economy usually among them."""
+  economy: Int!
+
+  """All three together."""
+  total: Int!
+}
+
 type Aircraft {
   """Boeing 787-9."""
   type: String
@@ -284,6 +301,11 @@ type Aircraft {
 
   """The tail: N37502."""
   registration: String
+
+  """
+  Added: the airline's seats per cabin; null when the provider doesn't say.
+  """
+  seats: Seats
 
   """
   Added: the plane as the FAA registered it. Null for one that isn’t in the US.

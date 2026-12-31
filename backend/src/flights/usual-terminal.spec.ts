@@ -52,6 +52,7 @@ function leg(
     baggage: null,
     registration: null,
     aircraftType: null,
+    seats: null,
     inboundExternalId: null,
     codeshares: [],
     distanceMiles: null,

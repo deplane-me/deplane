@@ -73,6 +73,27 @@ describe('fromFlight', () => {
   });
 });
 
+const liveSeats = (counts: Record<string, unknown>) =>
+  fromFlight(flight(counts))?.observation.seats;
+
+describe('a live record’s seat counts', () => {
+  it('are read when coach is given, a missing cabin as none', () => {
+    expect(liveSeats({ seats_cabin_business: 12, seats_cabin_coach: 64 })).toEqual({
+      first: 0,
+      business: 12,
+      economy: 64,
+    });
+    expect(
+      liveSeats({ seats_cabin_first: 0, seats_cabin_business: 76, seats_cabin_coach: 0 }),
+    ).toEqual({ first: 0, business: 76, economy: 0 });
+  });
+
+  it('are unknown when coach is left out: one cabin isn’t a layout', () => {
+    expect(liveSeats({ seats_cabin_first: 20 })).toBeNull();
+    expect(liveSeats({})).toBeNull();
+  });
+});
+
 describe('withPlannedDestinations', () => {
   it('makes a diverted flight’s two records one, going where it went, planned where it was', () => {
     const original = fromFlight(flight({ diverted: true, scheduled_on: '2026-11-28T22:27:00Z' }));
@@ -136,6 +157,19 @@ describe('fromTimetable', () => {
       airlineIata: 'DL',
       codeshares: ['AFR2390'],
     });
+  });
+
+  it('reads the cabins’ seat counts, US domestic first as business', () => {
+    const read = fromTimetable([
+      entry({ seats_cabin_first: 0, seats_cabin_business: 20, seats_cabin_coach: 171 }),
+    ]);
+    expect(read[0]?.observation.seats).toEqual({ first: 0, business: 20, economy: 171 });
+  });
+
+  it('reads all-zero or missing seat counts as unknown', () => {
+    const zeros = entry({ seats_cabin_first: 0, seats_cabin_business: 0, seats_cabin_coach: 0 });
+    expect(fromTimetable([zeros])[0]?.observation.seats).toBeNull();
+    expect(fromTimetable([entry()])[0]?.observation.seats).toBeNull();
   });
 
   it('skips an entry that isn’t an airline number', () => {

@@ -40,6 +40,10 @@ export const FlightSchema = z.object({
   status: text,
   aircraft_type: text,
   route_distance: whole,
+  /** Seats per cabin; null until a flight is near, and for some airlines always. */
+  seats_cabin_first: whole,
+  seats_cabin_business: whole,
+  seats_cabin_coach: whole,
   baggage_claim: text,
   gate_origin: text,
   gate_destination: text,
@@ -85,6 +89,10 @@ export const ScheduledSchema = z.object({
   destination_iata: text,
   destination_lid: text,
   fa_flight_id: text,
+  /** Seats per cabin as the airline files them; all three 0 when unknown. */
+  seats_cabin_first: whole,
+  seats_cabin_business: whole,
+  seats_cabin_coach: whole,
 });
 export type AeroScheduled = z.infer<typeof ScheduledSchema>;
 export const SchedulesResponse = z.object({ scheduled: z.array(ScheduledSchema), ...pages });

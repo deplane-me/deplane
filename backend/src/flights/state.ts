@@ -1,4 +1,4 @@
-import { type Observation, pickTimes } from '../providers/observation.js';
+import { type Observation, pickTimes, type Seats } from '../providers/observation.js';
 import { type ChangeContext, diff, project, type Projectable, type Projection } from './changes.js';
 import { splitIdent } from './flight-id.js';
 import { phaseOf } from './phase.js';
@@ -65,6 +65,32 @@ export const changesOf = (reported: Projection, state: NextState, context: Chang
 const kept = (now: string | null, was: string | null | undefined): string | null =>
   now ?? was ?? null;
 
+type SeatColumns = Pick<NextState, 'seatsFirst' | 'seatsBusiness' | 'seatsEconomy'>;
+
+const seatColumns = (seats: Seats | null): SeatColumns => ({
+  seatsFirst: seats?.first ?? null,
+  seatsBusiness: seats?.business ?? null,
+  seatsEconomy: seats?.economy ?? null,
+});
+
+/**
+ * The seat counts. The timetable's are the layout the airline files; a live
+ * record's can be some seats short of it, so they only fill a gap. The last
+ * known are kept when an answer has none, but not onto another type of
+ * aircraft: they were the other one's.
+ */
+function seatsKept(observation: Observation, state: StateRow | undefined): SeatColumns {
+  const given = observation.seats;
+  const sameType =
+    observation.aircraftType === null || observation.aircraftType === state?.aircraftTypeCode;
+  const known = state !== undefined && state.seatsEconomy !== null && sameType ? state : undefined;
+  if (known === undefined || (given !== null && observation.kind === 'schedule')) {
+    return seatColumns(given);
+  }
+  const { seatsFirst, seatsBusiness, seatsEconomy } = known;
+  return { seatsFirst, seatsBusiness, seatsEconomy };
+}
+
 /**
  * The state after an observation. A live one replaces what the provider
  * tracks; a timetable one (far out, or a search's /schedules) only moves the
@@ -77,8 +103,9 @@ const kept = (now: string | null, was: string | null | undefined): string | null
  * flight leaves, back later), and a gate that stops being given hasn't
  * moved. A new value still replaces the old. Arrival's are kept only while
  * it's still going where it was: after a diversion they were the other
- * airport's. Times, flags and the aircraft aren't kept: null means something
- * there (an estimate withdrawn, a cancellation lifted).
+ * airport's. The seat counts are kept too, by their own rule (seatsKept).
+ * Times, flags and the aircraft aren't kept: null means something there (an
+ * estimate withdrawn, a cancellation lifted).
  */
 export function nextState(
   state: StateRow | undefined,
@@ -94,6 +121,7 @@ export function nextState(
       scheduledOut: observation.times.scheduledOut ?? state.scheduledOut,
       scheduledIn: observation.times.scheduledIn ?? state.scheduledIn,
       aircraftTypeCode: observation.aircraftType ?? state.aircraftTypeCode,
+      ...seatsKept(observation, state),
       observedAt: now,
     };
   }
@@ -114,6 +142,7 @@ export function nextState(
     baggage: kept(observation.baggage, arriving?.baggage),
     aircraftRegistration: observation.registration,
     aircraftTypeCode: observation.aircraftType,
+    ...seatsKept(observation, state),
     inboundLegId,
     inboundExternalId: observation.inboundExternalId,
     distanceMiles: observation.distanceMiles,
