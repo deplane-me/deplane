@@ -1118,6 +1118,70 @@ type Telemetry {
   metrics: String
 }
 
+"""Added: a plane a tail number was on before."""
+type EarlierPlane {
+  """Douglas DC-2."""
+  name: String!
+
+  """As short as it’s still known by: DC-2."""
+  shortName: String!
+
+  """Null when none is like it."""
+  shape: EarlierShape
+
+  """Nose to tail; a balloon’s width."""
+  lengthMeters: Float!
+
+  """Whether it’s one to tell of first, as a DC-3 is."""
+  notable: Boolean!
+
+  """The year the number came off it."""
+  until: Int!
+}
+
+"""Added: roughly what a plane looked like, for a small drawing of it."""
+enum EarlierShape {
+  BALLOON
+  BIPLANE
+  FOUR_ENGINE_JET
+  FOUR_ENGINE_PROPLINER
+  HELICOPTER
+  HIGH_WING
+  HIGH_WING_TAILDRAGGER
+  JET
+  LIGHT_TWIN
+  LOW_WING
+  LOW_WING_TAILDRAGGER
+  PROPLINER
+  TAIL_ENGINE_JET
+}
+
+"""Added: the airline Boeing built a plane for."""
+type AircraftBuiltFor {
+  """As it reads in a sentence: Continental, the Lion Air group."""
+  customer: String!
+
+  """Boeing’s code for the customer: 24."""
+  code: String!
+
+  """The model with the code in it, from its sixth character: 737-724."""
+  model: String!
+
+  """
+  The year the customer became part of the flight’s airline; null if it didn’t.
+  """
+  joinedYear: Int
+}
+
+"""Added: where a plane comes among the A320-family jets built."""
+type AircraftLinePlace {
+  """Roughly which it was, to the nearest hundred: 6100."""
+  about: Int!
+
+  """Roughly which the newest in the registry is."""
+  newest: Int!
+}
+
 """Added: an engine as fitted to a plane."""
 type AircraftEngine {
   """GE, CFM, Pratt & Whitney ..."""
@@ -1146,6 +1210,17 @@ type AircraftRegistry {
   transponderCode: String
   engine: AircraftEngine
 
+  """
+  The planes its tail number was on before, the first of them first. There may have been others.
+  """
+  earlier: [EarlierPlane!]!
+
+  """Null when it was built for the flight’s airline, or it isn’t known."""
+  builtFor: AircraftBuiltFor
+
+  """Null for a type outside the A320 family."""
+  line: AircraftLinePlace
+
   """The day of the registry this is from."""
   asOf: LocalDate!
 }
@@ -1168,6 +1243,34 @@ type FleetEngine {
   registered: Int!
 }
 
+"""Added: an airline’s planes of a type."""
+type FleetAirline {
+  name: String!
+  count: Int!
+
+  """One of the airline’s own colours: #0033A0."""
+  color: String!
+}
+
+"""Added: the airlines with the most of a type."""
+type FleetAirlines {
+  basis: FleetBasis!
+  asOf: LocalDate!
+
+  """
+  The most first: five, or six when two tie for fifth, or as many as are known.
+  """
+  most: [FleetAirline!]!
+}
+
+"""
+Added: what an airline’s planes are counted by. DELIVERED: the maker delivered them to it, so a plane it leases counts for the owner. FLYING: they fly for it now.
+"""
+enum FleetBasis {
+  DELIVERED
+  FLYING
+}
+
 """Added: how many of a type were delivered worldwide."""
 type FleetDelivered {
   """Delivered, whether or not they still fly."""
@@ -1176,6 +1279,7 @@ type FleetDelivered {
   """Whose figure it is: Boeing."""
   by: String!
   asOf: LocalDate!
+  airlines: FleetAirlines
 }
 
 """Added: the planes of this one’s type, and where it comes among them."""

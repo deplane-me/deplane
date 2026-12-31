@@ -1,9 +1,5 @@
-import {
-  rankByAge,
-  type RegisteredPlane,
-  registeredPlane,
-  typeFleet,
-} from './aircraft-registry.js';
+import type { RegisteredPlane } from './aircraft-files.js';
+import { rankByAge, registeredPlane, typeFleet } from './aircraft-registry.js';
 
 const plane = (registration: string, over: Partial<RegisteredPlane> = {}): RegisteredPlane => ({
   registration,
@@ -14,6 +10,8 @@ const plane = (registration: string, over: Partial<RegisteredPlane> = {}): Regis
   transponderCode: null,
   engine: null,
   airline: null,
+  customerModel: null,
+  earlier: [],
   ...over,
 });
 
@@ -28,6 +26,8 @@ describe('a plane in the registry', () => {
       transponderCode: 'A2CB33',
       engine: { maker: 'GE', name: 'GEnx-1B', thrustPounds: 76_700 },
       airline: 'UAL',
+      customerModel: null,
+      earlier: [],
     });
     expect(registeredPlane('N27965', null)?.typeCode).toBe('B789');
   });
@@ -64,7 +64,11 @@ describe('a plane’s rank by age', () => {
 describe('a type’s planes', () => {
   it('are counted by year, for the airline and in all', () => {
     const fleet = typeFleet('B789', 'UAL', registeredPlane('N27965', 'B789'));
-    expect(fleet).toMatchObject({ registered: 121, airlineRegistered: 66, airlineRank: 16 });
+    expect(fleet).toMatchObject({
+      registered: 121,
+      airlineRegistered: 66,
+      airlineRank: 16,
+    });
     expect(fleet?.years.find(({ year }) => year === 2016)).toEqual({
       year: 2016,
       registered: 10,
@@ -76,7 +80,28 @@ describe('a type’s planes', () => {
       { maker: 'GE', name: 'GEnx-1B', registered: 110 },
       { maker: 'Rolls-Royce', name: 'Trent 1000', registered: 2 },
     ]);
-    expect(fleet?.delivered).toEqual({ count: 782, by: 'Boeing', asOf: '2026-11-30' });
+    expect(fleet?.delivered).toMatchObject({
+      count: 782,
+      by: 'Boeing',
+      asOf: '2026-11-30',
+    });
+  });
+
+  it('have the airlines with the most worldwide, in their colours', () => {
+    const airlines = typeFleet('B789', 'UAL')?.delivered?.airlines;
+    expect(airlines).toMatchObject({ basis: 'DELIVERED', asOf: '2026-09-30' });
+    expect(airlines?.most[0]).toEqual({
+      name: 'United',
+      count: 62,
+      color: '#0033A0',
+    });
+    expect(airlines?.most).toHaveLength(5);
+  });
+
+  it.each(['A320', 'A332', 'B738', 'B764', 'B789'])('has %s’s airlines the most first', (type) => {
+    const counts = typeFleet(type, 'UAL')?.delivered?.airlines?.most.map(({ count }) => count);
+    expect(counts).toEqual(counts?.toSorted((a, b) => b - a));
+    expect(counts?.length).toBeGreaterThan(1);
   });
 
   it('leave the airline out when its count isn’t one to trust', () => {
@@ -89,7 +114,10 @@ describe('a type’s planes', () => {
 
   it('rank only the airline’s own plane', () => {
     const americans = typeFleet('B789', 'UAL', plane('N1', { airline: 'AAL' }));
-    expect(americans).toMatchObject({ airlineRegistered: 66, airlineRank: null });
+    expect(americans).toMatchObject({
+      airlineRegistered: 66,
+      airlineRank: null,
+    });
   });
 
   it('are unknown for a type that’s not counted', () => {

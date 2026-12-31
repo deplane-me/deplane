@@ -23,9 +23,9 @@ describe('a flight’s plane (e2e, fake provider)', () => {
     expect(errors).toBeUndefined();
   };
   const samePlane = async (id: string) => {
-    const { data, errors } = await t.gql<{ flight: { samePlane: SamePlane | null } }>(
-      `{ flight(id: "${id}") { samePlane { flights { id } since } } }`,
-    );
+    const { data, errors } = await t.gql<{
+      flight: { samePlane: SamePlane | null };
+    }>(`{ flight(id: "${id}") { samePlane { flights { id } since } } }`);
     expect(errors).toBeUndefined();
     return data.flight.samePlane;
   };
@@ -42,8 +42,9 @@ describe('a flight’s plane (e2e, fake provider)', () => {
   it('is told as the registry has it, among the others of its type', async () => {
     const before = await t.calls();
     const { data, errors } = await t.gql(`{ flight(id: "${TO_MELBOURNE}") { aircraft {
-      registry { builtYear certifiedOn serialNumber transponderCode engine { maker name thrustPounds } asOf }
-      fleet { registered airlineRegistered airlineRank delivered { count by asOf } }
+      registry { builtYear certifiedOn serialNumber transponderCode engine { maker name thrustPounds }
+        earlier { name shape until } builtFor { customer } line { about } asOf }
+      fleet { registered airlineRegistered airlineRank delivered { count by asOf airlines { basis asOf most { name count color } } } }
     } } }`);
     expect(errors).toBeUndefined();
     expect(data).toEqual({
@@ -55,13 +56,31 @@ describe('a flight’s plane (e2e, fake provider)', () => {
             serialNumber: '37815',
             transponderCode: 'A2CB33',
             engine: { maker: 'GE', name: 'GEnx-1B', thrustPounds: 76_700 },
+            earlier: [],
+            builtFor: null,
+            line: null,
             asOf: '2026-12-29',
           },
           fleet: {
             registered: 121,
             airlineRegistered: 66,
             airlineRank: 16,
-            delivered: { count: 782, by: 'Boeing', asOf: '2026-11-30' },
+            delivered: {
+              count: 782,
+              by: 'Boeing',
+              asOf: '2026-11-30',
+              airlines: {
+                basis: 'DELIVERED',
+                asOf: '2026-09-30',
+                most: [
+                  { name: 'United', count: 62, color: '#0033A0' },
+                  { name: 'ANA', count: 45, color: '#00AAE9' },
+                  { name: 'Etihad', count: 37, color: '#BD8B13' },
+                  { name: 'American', count: 33, color: '#0078D2' },
+                  { name: 'Air Canada', count: 32, color: '#F01428' },
+                ],
+              },
+            },
           },
         },
       },
@@ -71,7 +90,10 @@ describe('a flight’s plane (e2e, fake provider)', () => {
 
   it('is the caller’s first time on it, or not, by the flights they saved that left', async () => {
     // As far back as tail numbers are kept: 25 days.
-    expect(await samePlane(TO_MELBOURNE)).toEqual({ flights: [], since: '2026-11-02T20:00:00Z' });
+    expect(await samePlane(TO_MELBOURNE)).toEqual({
+      flights: [],
+      since: '2026-11-02T20:00:00Z',
+    });
 
     // Saved, but not flown yet.
     await add(LA_TO_SF);

@@ -171,8 +171,8 @@ more than 30.
   (`backend/src/reference/data/airlines.json`).
 - **Aircraft type names** ("Boeing 787-9" for B789) are written by hand
   (`backend/src/reference/aircraft-types.ts`).
-- **A plane's details** (when it was built, its serial number, engines and
-  the rest of its type) are bundled from the FAA's public aircraft registry
+- **A plane's details** (when it was built, its serial number, engines, the
+  planes its tail number was on before and the rest of its type) are bundled from the FAA's public aircraft registry
   (`scripts/build-aircraft.ts`), found by the tail number a flight has.
 
 Whether a user has been on a plane before (`Flight.samePlane`) is looked up

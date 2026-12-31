@@ -1,0 +1,23 @@
+{
+  "source": "https://en.wikipedia.org/wiki/List_of_Boeing_customer_codes",
+  "codes": {
+    "22": { "name": "United", "airline": "UAL" },
+    "23": { "name": "American", "airline": "AAL" },
+    "24": {
+      "name": "Continental",
+      "joined": { "airline": "UAL", "year": 2010 }
+    },
+    "32": { "name": "Delta", "airline": "DAL" },
+    "52": { "name": "Aeroméxico", "airline": "AMX" },
+    "90": { "name": "Alaska", "airline": "ASA" },
+    "H4": { "name": "Southwest", "airline": "SWA" },
+    "BD": { "name": "AirTran", "joined": { "airline": "SWA", "year": 2011 } },
+    "GP": { "name": "the Lion Air group", "airline": "LNI" },
+    "EH": { "name": "Gol", "airline": "GLO" },
+    "V3": { "name": "Copa", "airline": "CMP" },
+    "9P": { "name": "China Eastern", "airline": "CES" },
+    "1B": { "name": "China Southern", "airline": "CSN" },
+    "CT": { "name": "WestJet", "airline": "WJA" },
+    "3V": { "name": "easyJet", "airline": "EZY" }
+  }
+}

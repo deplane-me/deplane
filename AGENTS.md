@@ -200,6 +200,8 @@ what isn't verified yet and the known gaps.
   into memory, with no table. `npm run aircraft:build` rebuilds it from the
   FAA's registry, every few months (scripts/build-aircraft.ts says how). The
   registry names planes' owners: never commit it, or anything of theirs.
+  How many of a type were delivered and to whom (`aircraft-fleets.json`), and
+  Boeing's customer codes (`aircraft-customers.json`), are beside it, by hand.
 - e2e tests get a real Postgres per file (PGlite, `test/support/database.ts`).
 - `DATABASE=pglite` runs the app with no Postgres server (docs/server.md, "Run
   it without Postgres"; `backend/src/pglite/`): PGlite on a local socket that

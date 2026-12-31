@@ -1,6 +1,8 @@
 import { Parent, ResolveField, Resolver } from '@nestjs/graphql';
 
-import { REGISTRY_AS_OF, registeredPlane, typeFleet } from '../reference/aircraft-registry.js';
+import { REGISTRY_AS_OF } from '../reference/aircraft-files.js';
+import { builtFor, placeOnLine } from '../reference/aircraft-past.js';
+import { registeredPlane, typeFleet } from '../reference/aircraft-registry.js';
 import { AircraftFleet, AircraftRegistry } from './models/aircraft.js';
 import { Aircraft } from './models/flight.js';
 
@@ -24,6 +26,9 @@ export class AircraftResolver {
           serialNumber: plane.serialNumber,
           transponderCode: plane.transponderCode,
           engine: plane.engine,
+          earlier: plane.earlier,
+          builtFor: builtFor(plane, aircraft.airlineIcao),
+          line: placeOnLine(plane),
           asOf: REGISTRY_AS_OF,
         };
   }

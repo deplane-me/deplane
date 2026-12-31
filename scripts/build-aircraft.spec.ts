@@ -1,5 +1,7 @@
 import { airlineOf } from './aircraft-airlines.ts';
-import { buildAircraft, builtIn, COLUMNS, engineOf, typeCodeOf } from './build-aircraft.ts';
+import { earlierTypeOf } from './aircraft-earlier.ts';
+import { customerModel, engineOf, typeCodeOf } from './aircraft-models.ts';
+import { buildAircraft, builtIn, COLUMNS } from './build-aircraft.ts';
 
 // What's kept of the FAA's aircraft registry, and how it's tidied. The rows
 // here are made up in the registry's shape.
@@ -52,7 +54,10 @@ describe('an engine', () => {
 
   it('has no thrust when the registry names only its series', () => {
     const series = { maker: 'CFM INTL', model: 'CFM56 SERIES', thrust: 22_000 };
-    expect(engineOf('A320', series)).toMatchObject({ name: 'CFM56-5', thrust: null });
+    expect(engineOf('A320', series)).toMatchObject({
+      name: 'CFM56-5',
+      thrust: null,
+    });
   });
 
   it('is unknown when it’s not one the type has', () => {
@@ -80,9 +85,31 @@ describe('a plane’s airline', () => {
   });
 });
 
+describe('a Boeing’s customer', () => {
+  it('is in its model’s name, where it has one', () => {
+    expect(customerModel('BOEING', '737-724')).toBe('737-724');
+    expect(customerModel('BOEING', '737-9GPER')).toBe('737-9GPER');
+    expect(customerModel('BOEING', '737-800')).toBeNull();
+    expect(customerModel('BOEING', '787-9')).toBeNull();
+    expect(customerModel('AIRBUS', 'A321-231')).toBeNull();
+  });
+});
+
+describe('an earlier plane', () => {
+  it('is named only when it’s a type that’s known, never as the registry has it', () => {
+    expect(earlierTypeOf('CESSNA', '172S')).toMatchObject({
+      name: 'Cessna 172',
+    });
+    // Homebuilts are filed under whoever built them.
+    expect(earlierTypeOf('A PERSON', 'RV-6')).toBeUndefined();
+    expect(earlierTypeOf('A PERSON', 'SPECIAL')).toBeUndefined();
+  });
+});
+
 describe('the planes’ file', () => {
   const registry = {
-    models: '﻿CODE,MFR,MODEL,\r\n13,BOEING ,787-9 ,\r\n20,CESSNA ,172S ,\r\n',
+    models:
+      '﻿CODE,MFR,MODEL,\r\n13,BOEING ,787-9 ,\r\n20,CESSNA ,172S ,\r\n21,A PERSON ,SPECIAL ,\r\n',
     engines: 'CODE,MFR,MODEL,THRUST,\r\n30,GE ,GENX-1B74/75/ ,76700,\r\n',
     master: [
       'N-NUMBER,SERIAL NUMBER,MFR MDL CODE,ENG MFR MDL,YEAR MFR,NAME,AIR WORTH DATE,MODE S CODE HEX,',
@@ -90,15 +117,46 @@ describe('the planes’ file', () => {
       '1XX,1 ,20,30,2001,A PERSON ,20010101,A00001 ,',
       '101AB, ,13,99,    ,A PERSON , , ,',
     ].join('\r\n'),
+    removed: [
+      'N-NUMBER,SERIAL-NUMBER,MFR-MDL-CODE,NAME,CANCEL-DATE,',
+      '27965,2 ,20,A PERSON ,19990301,',
+      '27965,3 ,20,A PERSON ,19780301,',
+      // Not kept: itself, one after it, a type that isn't known, an airliner.
+      '27965,37815 ,20,A PERSON ,20100301,',
+      '27965,4 ,20,A PERSON ,20200301,',
+      '27965,5 ,21,A PERSON ,19900301,',
+      '27965,6 ,13,A PERSON ,20140301,',
+    ].join('\r\n'),
   };
 
   it('has the airliners by tail number, with nulls for what’s missing', () => {
     const rows = buildAircraft(registry);
-    expect(rows).toEqual([
-      ['N101AB', 'B789', null, null, null, null, null, null, null, null],
-      ['N27965', 'B789', 2016, '2016-02-20', '37815', 'A2CB33', 'GE', 'GEnx-1B', 76_700, 'UAL'],
+    expect(rows.map((row) => row.slice(0, 11))).toEqual([
+      ['N101AB', 'B789', null, null, null, null, null, null, null, null, null],
+      [
+        'N27965',
+        'B789',
+        2016,
+        '2016-02-20',
+        '37815',
+        'A2CB33',
+        'GE',
+        'GEnx-1B',
+        76_700,
+        'UAL',
+        null,
+      ],
     ]);
     expect(rows[0]).toHaveLength(COLUMNS.length);
+  });
+
+  it('has the planes a tail number was on before, the first of them first', () => {
+    const [none, some] = buildAircraft(registry).map((row) => row.at(-1));
+    expect(none).toEqual([]);
+    expect(some).toEqual([
+      ['Cessna 172', 'Cessna 172', 'HIGH_WING', 8.2, false, 1978],
+      ['Cessna 172', 'Cessna 172', 'HIGH_WING', 8.2, false, 1999],
+    ]);
   });
 
   it('never has who a plane is registered to', () => {

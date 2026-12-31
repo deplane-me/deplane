@@ -9,9 +9,11 @@
 //
 // Kept: US-registered passenger airliners of the types the apps draw, and of
 // each its tail number, type, build year, airworthiness date, serial number,
-// transponder code, engine, and the US airline it flies for where that's
-// known. The registry's owners, their names and addresses, are read to find
-// the airline and never written: this repo is public. Don't commit the zip.
+// transponder code, engine, the US airline it flies for where that's known,
+// Boeing's model where that has a customer's code in it, and the planes its
+// tail number was on before (aircraft-earlier.ts). The registry's owners,
+// their names and addresses, are read to find the airline and never written:
+// this repo is public. Don't commit the zip.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -19,164 +21,28 @@ import { parseArgs } from 'node:util';
 import { z } from 'zod';
 
 import { airlineOf } from './aircraft-airlines.ts';
+import { type EarlierType, earlierTypeOf } from './aircraft-earlier.ts';
+import { customerModel, engineOf, typeCodeOf } from './aircraft-models.ts';
+import { isoDate, rowsOf } from './aircraft-rows.ts';
 
 const OUT = new URL('../backend/src/reference/data/aircraft.json', import.meta.url);
 
-/** The registry's three files, as text. */
+/** The registry's files, as text. */
 export interface Registry {
   master: string;
   models: string;
   engines: string;
+  /** The planes taken off the register. */
+  removed: string;
 }
-
-/** A file's rows by column name, trimmed. The FAA's files quote nothing. */
-function* rowsOf(text: string): Generator<(column: string) => string> {
-  const lines = text.replace(/^﻿/u, '').split(/\r?\n/u);
-  const columns = new Map((lines[0] ?? '').split(',').map((name, index) => [name.trim(), index]));
-  for (const line of lines.slice(1)) {
-    if (line !== '') {
-      const values = line.split(',');
-      yield (column) => {
-        const index = columns.get(column);
-        if (index === undefined) {
-          throw new Error(`The FAA's file has no column ${column}: has its layout changed?`);
-        }
-        return (values[index] ?? '').trim();
-      };
-    }
-  }
-}
-
-const BOEING_BY_NAME: Record<string, string> = {
-  '737-7': 'B37M',
-  '737-8': 'B38M',
-  '737-8200': 'B38M',
-  '737-9': 'B39M',
-  '737-10': 'B3XM',
-  '787-8': 'B788',
-  '787-9': 'B789',
-  '787-10': 'B78X',
-};
-const BOEING_BY_SERIES: Record<string, string> = {
-  '737-7': 'B737',
-  '737-8': 'B738',
-  '737-9': 'B739',
-  '767-2': 'B762',
-  '767-3': 'B763',
-  '767-4': 'B764',
-};
-const AIRBUS_WIDE: Record<string, string> = {
-  'A330-2': 'A332',
-  'A330-3': 'A333',
-  'A330-8': 'A338',
-  'A330-9': 'A339',
-  'A350-9': 'A359',
-  'A350-1': 'A35K',
-};
-
-/**
- * The ICAO type code of a model as the FAA names it: B738 for "737-823" (a
- * 737-800 with American's customer code). Undefined for a type the apps don't
- * draw, and for one built as a freighter.
- */
-export function typeCodeOf(maker: string, model: string): string | undefined {
-  if (maker.startsWith('AIRBUS')) {
-    const narrow = /^A3(18|19|20|21)-\d{3}(N?)/u.exec(model);
-    if (narrow !== null) {
-      const [, size = '', neo] = narrow;
-      return neo === 'N' ? `A${size}N` : `A3${size}`;
-    }
-    const wide = /^(A3[35]0-\d)\d{2,3}(F?)/u.exec(model);
-    return wide === null || wide[2] === 'F' ? undefined : AIRBUS_WIDE[wide[1] ?? ''];
-  }
-  if (!maker.startsWith('BOEING') || /F$|-FS\d/u.test(model)) {
-    return undefined;
-  }
-  const byName = BOEING_BY_NAME[model];
-  if (byName !== undefined) {
-    return byName;
-  }
-  const series = /^(7[367]7-\d)[\dA-Z]{2}(.*)$/u.exec(model);
-  if (series === null) {
-    return undefined;
-  }
-  const [, name = '', rest = ''] = series;
-  if (name === '777-2') {
-    return rest.includes('LR') ? 'B77L' : 'B772';
-  }
-  if (name === '777-3') {
-    return rest.includes('ER') ? 'B77W' : 'B773';
-  }
-  return BOEING_BY_SERIES[name];
-}
-
-const CFM = 'CFM';
-const GE = 'GE';
-const PRATT = 'Pratt & Whitney';
-const ROLLS = 'Rolls-Royce';
-const IAE = 'IAE';
-
-/** Each family of types' engines, by who makes them: a type has one from each at most. */
-const ENGINES: { types: RegExp; by: Record<string, string> }[] = [
-  { types: /^B73[789]$/u, by: { [CFM]: 'CFM56-7B' } },
-  { types: /^B3[789X]M$/u, by: { [CFM]: 'LEAP-1B' } },
-  { types: /^A(318|319|320|321)$/u, by: { [CFM]: 'CFM56-5', [IAE]: 'V2500', [PRATT]: 'PW6000' } },
-  { types: /^A(19|20|21)N$/u, by: { [CFM]: 'LEAP-1A', [PRATT]: 'PW1100G' } },
-  { types: /^B76[234]$/u, by: { [GE]: 'CF6-80', [PRATT]: 'PW4000', [ROLLS]: 'RB211' } },
-  { types: /^B77[23LW]$/u, by: { [GE]: 'GE90', [PRATT]: 'PW4000', [ROLLS]: 'Trent 800' } },
-  { types: /^B7(88|89|8X)$/u, by: { [GE]: 'GEnx-1B', [ROLLS]: 'Trent 1000' } },
-  { types: /^A33[23]$/u, by: { [GE]: 'CF6-80E1', [PRATT]: 'PW4000', [ROLLS]: 'Trent 700' } },
-  { types: /^A33[89]$/u, by: { [ROLLS]: 'Trent 7000' } },
-  { types: /^A35[9K]$/u, by: { [ROLLS]: 'Trent XWB' } },
-];
-
-/** Who makes an engine, as people say it. The FAA files a CFM56 under GE at times, and a geared turbofan under IAE. */
-function engineMakerOf(maker: string, model: string): string | undefined {
-  if (model.startsWith('CFM') || maker.startsWith('CFM')) {
-    return CFM;
-  }
-  if (model.startsWith('PW') || /^P ?& ?W/u.test(maker)) {
-    return PRATT;
-  }
-  if (maker.startsWith('IAE')) {
-    return IAE;
-  }
-  if (maker.startsWith('ROLLS')) {
-    return ROLLS;
-  }
-  return maker === 'GE' ? GE : undefined;
-}
-
-interface Engine {
-  maker: string;
-  name: string;
-  /** Pounds, of one engine; null when the registry only names the series. */
-  thrust: number | null;
-}
-
-/** A plane's engine, tidied: GE, GEnx-1B, 76,700 for "GENX-1B74/75/". Null when the registry's makes no sense on the type. */
-export function engineOf(
-  typeCode: string,
-  engine: { maker: string; model: string; thrust: number },
-): Engine | null {
-  const maker = engineMakerOf(engine.maker, engine.model);
-  const name =
-    maker === undefined ? undefined : ENGINES.find(({ types }) => types.test(typeCode))?.by[maker];
-  // The 767s with Pratt & Whitney's older engine.
-  const older = name === 'PW4000' && engine.model.startsWith('JT9D') ? 'JT9D' : name;
-  if (maker === undefined || older === undefined) {
-    return null;
-  }
-  // "CFM56 SERIES" covers engines of many strengths.
-  const exact = engine.thrust > 0 && !engine.model.includes('SER');
-  return { maker, name: older, thrust: exact ? engine.thrust : null };
-}
-
-const isoDate = (faa: string): string | null =>
-  /^\d{8}$/u.test(faa) ? `${faa.slice(0, 4)}-${faa.slice(4, 6)}-${faa.slice(6)}` : null;
 
 /** The year a type's first plane was built, for those the registry has a plane from before. */
-const FIRST_BUILT: Record<string, number> = { B763: 1986, B37M: 2016, B38M: 2015, B39M: 2017 };
+const FIRST_BUILT: Record<string, number> = {
+  B763: 1986,
+  B37M: 2016,
+  B38M: 2015,
+  B39M: 2017,
+};
 
 /** The year a plane was built; null when it's not given, or can't be: before its type was, or after it was certified. */
 export function builtIn(typeCode: string, year: string, certifiedOn: string | null): number | null {
@@ -184,6 +50,58 @@ export function builtIn(typeCode: string, year: string, certifiedOn: string | nu
   const early = built !== null && built < (FIRST_BUILT[typeCode] ?? 0);
   const late = built !== null && certifiedOn !== null && built > Number(certifiedOn.slice(0, 4));
   return early || late ? null : built;
+}
+
+/** A plane a tail number was on: what it was, and the year it came off. */
+type Earlier = [
+  name: string,
+  shortName: string,
+  shape: string | null,
+  length: number,
+  notable: boolean,
+  until: number,
+];
+
+interface Model {
+  typeCode: string | undefined;
+  customer: string | null;
+  earlier: EarlierType | undefined;
+}
+
+/**
+ * The planes that had one of `numbers` (tail numbers without the N) before
+ * those that do now, the first of them first. Of the types the apps draw, a
+ * plane taken off is often one an airline only swapped numbers with, so
+ * those are left out.
+ */
+function earlierPlanes(
+  removed: string,
+  models: ReadonlyMap<string, Model>,
+  numbers: ReadonlyMap<string, { serialNumber: string; since: number }>,
+): Map<string, Earlier[]> {
+  const found = new Map<string, Earlier[]>();
+  for (const row of rowsOf(removed)) {
+    const number = row('N-NUMBER');
+    const now = numbers.get(number);
+    if (now === undefined || row('SERIAL-NUMBER') === now.serialNumber) {
+      continue;
+    }
+    const model = models.get(row('MFR-MDL-CODE'));
+    const until = Number(isoDate(row('CANCEL-DATE'))?.slice(0, 4) ?? Infinity);
+    if (model?.earlier === undefined || model.typeCode !== undefined || until > now.since) {
+      continue;
+    }
+    const { name, shortName, shape, length, notable } = model.earlier;
+    const planes = found.get(number) ?? [];
+    if (!planes.some((plane) => plane[0] === name && plane[5] === until)) {
+      planes.push([name, shortName, shape, length, notable, until]);
+    }
+    found.set(
+      number,
+      planes.toSorted((a, b) => a[5] - b[5]),
+    );
+  }
+  return found;
 }
 
 export const COLUMNS = [
@@ -197,22 +115,41 @@ export const COLUMNS = [
   'engine',
   'thrustPounds',
   'airline',
+  'customerModel',
+  'earlier',
 ];
 
-/** aircraft.json's rows (COLUMNS), by tail number. */
-export function buildAircraft(registry: Registry): (string | number | null)[][] {
-  const models = new Map(
-    [...rowsOf(registry.models)].map((row) => [row('CODE'), typeCodeOf(row('MFR'), row('MODEL'))]),
+const modelsOf = (text: string) =>
+  new Map<string, Model>(
+    [...rowsOf(text)].map((row) => {
+      const [maker, model] = [row('MFR'), row('MODEL')];
+      return [
+        row('CODE'),
+        {
+          typeCode: typeCodeOf(maker, model),
+          customer: customerModel(maker, model),
+          earlier: earlierTypeOf(maker, model),
+        },
+      ];
+    }),
   );
+
+type Cell = string | number | null | Earlier[];
+
+/** aircraft.json's rows (COLUMNS), by tail number. */
+export function buildAircraft(registry: Registry): Cell[][] {
+  const models = modelsOf(registry.models);
   const engines = new Map(
     [...rowsOf(registry.engines)].map((row) => [
       row('CODE'),
       { maker: row('MFR'), model: row('MODEL'), thrust: Number(row('THRUST')) },
     ]),
   );
-  const rows: (string | number | null)[][] = [];
+  const rows: Cell[][] = [];
+  const numbers = new Map<string, { serialNumber: string; since: number }>();
   for (const row of rowsOf(registry.master)) {
-    const typeCode = models.get(row('MFR MDL CODE'));
+    const model = models.get(row('MFR MDL CODE'));
+    const typeCode = model?.typeCode;
     if (typeCode === undefined) {
       continue;
     }
@@ -220,10 +157,13 @@ export function buildAircraft(registry: Registry): (string | number | null)[][] 
     const fitted = engines.get(row('ENG MFR MDL'));
     const certifiedOn = isoDate(row('AIR WORTH DATE'));
     const engine = fitted === undefined ? null : engineOf(typeCode, fitted);
+    const built = builtIn(typeCode, row('YEAR MFR'), certifiedOn);
+    const since = built ?? Number(certifiedOn?.slice(0, 4) ?? 0);
+    numbers.set(row('N-NUMBER'), { serialNumber: row('SERIAL NUMBER'), since });
     rows.push([
       registration,
       typeCode,
-      builtIn(typeCode, row('YEAR MFR'), certifiedOn),
+      built,
       certifiedOn,
       row('SERIAL NUMBER') || null,
       row('MODE S CODE HEX') || null,
@@ -231,7 +171,12 @@ export function buildAircraft(registry: Registry): (string | number | null)[][] 
       engine?.name ?? null,
       engine?.thrust ?? null,
       airlineOf(row('NAME'), registration),
+      model?.customer ?? null,
     ]);
+  }
+  const earlier = earlierPlanes(registry.removed, models, numbers);
+  for (const row of rows) {
+    row.push(earlier.get(String(row[0]).slice(1)) ?? []);
   }
   return rows.toSorted((a, b) => String(a[0]).localeCompare(String(b[0]), 'en'));
 }
@@ -248,6 +193,7 @@ if (import.meta.main) {
     master: read('MASTER.txt'),
     models: read('ACFTREF.txt'),
     engines: read('ENGINE.txt'),
+    removed: read('DEREG.txt'),
   });
   // One plane per line, so a rebuild's diff reads plane by plane.
   const lines = rows.map((row) => `  ${JSON.stringify(row)}`).join(',\n');

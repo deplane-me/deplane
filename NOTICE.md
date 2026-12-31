@@ -30,9 +30,12 @@ packages from others, under their own licenses:
   from the US Federal Aviation Administration's
   [aircraft registry](https://www.faa.gov/licenses_certificates/aircraft_certification/aircraft_registry/releasable_aircraft_download),
   a public file, by `scripts/build-aircraft.ts`: US-registered airliners
-  only, and nothing of who owns them. How many of each type were delivered
-  (`backend/src/reference/data/aircraft-fleets.json`) are the makers' figures
-  as Wikipedia gives them, each linked beside it.
+  only, the planes their tail numbers were on before, and nothing of who owns
+  them. How many of each type were delivered, and the airlines with the most
+  (`backend/src/reference/data/aircraft-fleets.json`), and whose Boeing's
+  customer codes are (`backend/src/reference/data/aircraft-customers.json`)
+  are from Wikipedia, each page linked beside its figures. The airlines'
+  names and colours are theirs, and are there to tell them apart.
 - **Connection times** (`backend/src/reference/data/connection-minimums.json`):
   put together by hand for Deplane. Airlines' own figures are from their
   public pages, each linked beside them: docs/connections.md.
