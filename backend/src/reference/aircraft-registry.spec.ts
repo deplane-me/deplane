@@ -32,6 +32,14 @@ describe('a plane in the registry', () => {
     expect(registeredPlane('N27965', null)?.typeCode).toBe('B789');
   });
 
+  it('is an E175 by either of its codes', () => {
+    const embraer = registeredPlane('N103HQ', 'E75S');
+    expect(embraer?.typeCode).toBe('E175');
+    expect(registeredPlane('N103HQ', 'E75L')).toBe(embraer);
+    expect(registeredPlane('N103HQ', 'E170')).toBeUndefined();
+    expect(typeFleet('E75L', 'UAL')).toEqual(typeFleet('E175', 'UAL'));
+  });
+
   it('isn’t one of another type with its tail number, nor one from elsewhere', () => {
     expect(registeredPlane('N27965', 'B738')).toBeUndefined();
     expect(registeredPlane('CS-TUA', 'A339')).toBeUndefined();

@@ -42,6 +42,7 @@ const FIRST_BUILT: Record<string, number> = {
   B37M: 2016,
   B38M: 2015,
   B39M: 2017,
+  BCS3: 2015,
 };
 
 /** The year a plane was built; null when it's not given, or can't be: before its type was, or after it was certified. */
@@ -70,14 +71,13 @@ interface Model {
 
 /**
  * The planes that had one of `numbers` (tail numbers without the N) before
- * those that do now, the first of them first. Of the types the apps draw, a
- * plane taken off is often one an airline only swapped numbers with, so
- * those are left out.
+ * those that do now, the first of them first. One of the same type is left
+ * out: an airline often only swaps the numbers of two it has.
  */
 function earlierPlanes(
   removed: string,
   models: ReadonlyMap<string, Model>,
-  numbers: ReadonlyMap<string, { serialNumber: string; since: number }>,
+  numbers: ReadonlyMap<string, { typeCode: string; serialNumber: string; since: number }>,
 ): Map<string, Earlier[]> {
   const found = new Map<string, Earlier[]>();
   for (const row of rowsOf(removed)) {
@@ -88,7 +88,7 @@ function earlierPlanes(
     }
     const model = models.get(row('MFR-MDL-CODE'));
     const until = Number(isoDate(row('CANCEL-DATE'))?.slice(0, 4) ?? Infinity);
-    if (model?.earlier === undefined || model.typeCode !== undefined || until > now.since) {
+    if (model?.earlier === undefined || model.typeCode === now.typeCode || until > now.since) {
       continue;
     }
     const { name, shortName, shape, length, notable } = model.earlier;
@@ -134,6 +134,10 @@ const modelsOf = (text: string) =>
     }),
   );
 
+/** FedEx's 757s once carried passengers, and are still registered as the models that do. */
+const carriesFreight = (typeCode: string, registrant: string) =>
+  typeCode === 'B752' && registrant.startsWith('FEDERAL EXPRESS');
+
 type Cell = string | number | null | Earlier[];
 
 /** aircraft.json's rows (COLUMNS), by tail number. */
@@ -146,11 +150,11 @@ export function buildAircraft(registry: Registry): Cell[][] {
     ]),
   );
   const rows: Cell[][] = [];
-  const numbers = new Map<string, { serialNumber: string; since: number }>();
+  const numbers = new Map<string, { typeCode: string; serialNumber: string; since: number }>();
   for (const row of rowsOf(registry.master)) {
     const model = models.get(row('MFR MDL CODE'));
     const typeCode = model?.typeCode;
-    if (typeCode === undefined) {
+    if (typeCode === undefined || carriesFreight(typeCode, row('NAME'))) {
       continue;
     }
     const registration = `N${row('N-NUMBER')}`;
@@ -159,7 +163,7 @@ export function buildAircraft(registry: Registry): Cell[][] {
     const engine = fitted === undefined ? null : engineOf(typeCode, fitted);
     const built = builtIn(typeCode, row('YEAR MFR'), certifiedOn);
     const since = built ?? Number(certifiedOn?.slice(0, 4) ?? 0);
-    numbers.set(row('N-NUMBER'), { serialNumber: row('SERIAL NUMBER'), since });
+    numbers.set(row('N-NUMBER'), { typeCode, serialNumber: row('SERIAL NUMBER'), since });
     rows.push([
       registration,
       typeCode,

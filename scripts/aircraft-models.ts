@@ -15,6 +15,8 @@ const BOEING_BY_SERIES: Record<string, string> = {
   '737-7': 'B737',
   '737-8': 'B738',
   '737-9': 'B739',
+  '757-2': 'B752',
+  '757-3': 'B753',
   '767-2': 'B762',
   '767-3': 'B763',
   '767-4': 'B764',
@@ -27,6 +29,39 @@ const AIRBUS_WIDE: Record<string, string> = {
   'A350-9': 'A359',
   'A350-1': 'A35K',
 };
+/** The regional jets, and the A220, which was Bombardier's. Their business jets aren't here. */
+const SMALLER: { maker: RegExp; models: [RegExp, string][] }[] = [
+  {
+    maker: /^(AIRBUS CANADA|C SERIES AIRCRAFT)/u,
+    models: [
+      [/^BD-500-1A10/u, 'BCS1'],
+      [/^BD-500-1A11/u, 'BCS3'],
+    ],
+  },
+  {
+    maker: /^(BOMBARDIER|CANADAIR)/u,
+    models: [
+      [/^CL-600-2B19/u, 'CRJ2'],
+      // The 2C11 is a CRJ550: a CRJ700 with fewer seats.
+      [/^CL-600-2C1[01]/u, 'CRJ7'],
+      [/^CL-600-2D24/u, 'CRJ9'],
+      [/^CL-600-2E25/u, 'CRJX'],
+    ],
+  },
+  {
+    maker: /^(EMBRAER|YABORA)/u,
+    models: [
+      [/^EMB-135(ER|KL|LR)/u, 'E135'],
+      [/^EMB-145XR/u, 'E45X'],
+      [/^EMB-145(EP|LR|$)/u, 'E145'],
+      [/^ERJ 170-100/u, 'E170'],
+      // With either wing: the registry doesn't say which.
+      [/^ERJ 170-200/u, 'E175'],
+      [/^ERJ 190-100(?! ECJ)/u, 'E190'],
+      [/^ERJ 190-200/u, 'E195'],
+    ],
+  },
+];
 
 /**
  * The ICAO type code of a model as the FAA names it: B738 for "737-823" (a
@@ -34,6 +69,10 @@ const AIRBUS_WIDE: Record<string, string> = {
  * draw, and for one built as a freighter.
  */
 export function typeCodeOf(maker: string, model: string): string | undefined {
+  const smaller = SMALLER.find((each) => each.maker.test(maker));
+  if (smaller !== undefined) {
+    return smaller.models.find(([pattern]) => pattern.test(model))?.[1];
+  }
   if (maker.startsWith('AIRBUS')) {
     const narrow = /^A3(18|19|20|21)-\d{3}(N?)/u.exec(model);
     if (narrow !== null) {
@@ -50,7 +89,7 @@ export function typeCodeOf(maker: string, model: string): string | undefined {
   if (byName !== undefined) {
     return byName;
   }
-  const series = /^(7[367]7-\d)[\dA-Z]{2}(.*)$/u.exec(model);
+  const series = /^(7[3567]7-\d)[\dA-Z]{2}(.*)$/u.exec(model);
   if (series === null) {
     return undefined;
   }
@@ -94,6 +133,13 @@ const ENGINES: { types: RegExp; by: Record<string, string> }[] = [
   },
   { types: /^A33[89]$/u, by: { [ROLLS]: 'Trent 7000' } },
   { types: /^A35[9K]$/u, by: { [ROLLS]: 'Trent XWB' } },
+  { types: /^B75[23]$/u, by: { [PRATT]: 'PW2000', [ROLLS]: 'RB211' } },
+  { types: /^BCS[13]$/u, by: { [PRATT]: 'PW1500G' } },
+  { types: /^CRJ2$/u, by: { [GE]: 'CF34-3' } },
+  { types: /^CRJ[79X]$/u, by: { [GE]: 'CF34-8C' } },
+  { types: /^E(135|145|45X)$/u, by: { [ROLLS]: 'AE 3007' } },
+  { types: /^E17[05]$/u, by: { [GE]: 'CF34-8E' } },
+  { types: /^E19[05]$/u, by: { [GE]: 'CF34-10E' } },
 ];
 
 /** Who makes an engine, as people say it. The FAA files a CFM56 under GE at times, and a geared turbofan under IAE. */
@@ -107,7 +153,8 @@ function engineMakerOf(maker: string, model: string): string | undefined {
   if (maker.startsWith('IAE')) {
     return IAE;
   }
-  if (maker.startsWith('ROLLS')) {
+  // Allison, whose engines the ERJs have, is Rolls-Royce now.
+  if (/^(ROLLS|ALLISON)/u.test(maker)) {
     return ROLLS;
   }
   return maker === 'GE' ? GE : undefined;

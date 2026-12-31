@@ -52,12 +52,17 @@ const TYPES: Record<string, string> = {
   CRJ9: 'Bombardier CRJ900',
   CRJX: 'Bombardier CRJ1000',
   DH8D: 'De Havilland Dash 8-400',
-  E170: 'Embraer 170',
-  E175: 'Embraer 175',
-  E190: 'Embraer 190',
-  E195: 'Embraer 195',
+  E135: 'Embraer ERJ-135',
+  E145: 'Embraer ERJ-145',
+  E170: 'Embraer E170',
+  E175: 'Embraer E175',
+  E190: 'Embraer E190',
+  E195: 'Embraer E195',
   E290: 'Embraer E190-E2',
   E295: 'Embraer E195-E2',
+  E45X: 'Embraer ERJ-145XR',
+  E75L: 'Embraer E175',
+  E75S: 'Embraer E175',
 };
 
 /** "Boeing 787-9" for B789; undefined for a type not listed. */

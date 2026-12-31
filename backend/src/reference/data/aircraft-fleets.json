@@ -1,9 +1,9 @@
 {
   "checkedFleets": {
-    "UAL": ["B737", "B739", "B763", "B764", "B772", "B77W", "B788", "B789", "B78X"],
-    "DAL": ["A21N", "A319", "A321", "A332", "A333", "A339", "B738", "B739", "B764"],
+    "UAL": ["B737", "B739", "B753", "B763", "B764", "B772", "B77W", "B788", "B789", "B78X"],
+    "DAL": ["A21N", "A319", "A321", "A332", "A333", "A339", "B738", "B739", "B753", "B764", "BCS3"],
     "AAL": ["A321", "B772", "B77W", "B789"],
-    "JBU": ["A21N", "A320"],
+    "JBU": ["A21N", "A320", "BCS3"],
     "ASA": ["B38M", "B39M", "B739"]
   },
   "types": {
@@ -937,6 +937,182 @@
           }
         ]
       }
+    },
+    "A388": {
+      "delivered": 251,
+      "by": "Airbus",
+      "asOf": "2021-12-31",
+      "source": "https://en.wikipedia.org/wiki/List_of_Airbus_A380_orders_and_deliveries",
+      "airlines": {
+        "basis": "DELIVERED",
+        "asOf": "2021-12-31",
+        "source": "https://en.wikipedia.org/wiki/List_of_Airbus_A380_orders_and_deliveries",
+        "most": [
+          {
+            "name": "Emirates",
+            "count": 123,
+            "color": "#B8975A"
+          },
+          {
+            "name": "Singapore Airlines",
+            "count": 24,
+            "color": "#FEA200"
+          },
+          {
+            "name": "Lufthansa",
+            "count": 14,
+            "color": "#05164D"
+          },
+          {
+            "name": "British Airways",
+            "count": 12,
+            "color": "#075AAA"
+          },
+          {
+            "name": "Qantas",
+            "count": 12,
+            "color": "#E40000"
+          }
+        ]
+      }
+    },
+    "BCS1": {
+      "delivered": 75,
+      "by": "Airbus",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/List_of_Airbus_A220_orders_and_deliveries",
+      "airlines": {
+        "basis": "FLYING",
+        "asOf": "2026-11-30",
+        "source": "https://en.wikipedia.org/wiki/List_of_Airbus_A220_operators",
+        "most": [
+          {
+            "name": "Delta",
+            "count": 45,
+            "color": "#003A70"
+          },
+          {
+            "name": "ITA Airways",
+            "count": 12,
+            "color": "#0073D2"
+          },
+          {
+            "name": "Swiss",
+            "count": 9,
+            "color": "#E30613"
+          }
+        ]
+      }
+    },
+    "BCS3": {
+      "delivered": 494,
+      "by": "Airbus",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/List_of_Airbus_A220_orders_and_deliveries",
+      "airlines": {
+        "basis": "FLYING",
+        "asOf": "2026-11-30",
+        "source": "https://en.wikipedia.org/wiki/List_of_Airbus_A220_operators",
+        "most": [
+          {
+            "name": "JetBlue",
+            "count": 70,
+            "color": "#003879"
+          },
+          {
+            "name": "Breeze",
+            "count": 69,
+            "color": "#5BB7E5"
+          },
+          {
+            "name": "Air France",
+            "count": 60,
+            "color": "#D60019"
+          },
+          {
+            "name": "airBaltic",
+            "count": 54,
+            "color": "#C4D600"
+          },
+          {
+            "name": "Delta",
+            "count": 53,
+            "color": "#991932"
+          }
+        ]
+      }
+    },
+    "B752": {
+      "delivered": 913,
+      "by": "Boeing",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Boeing_757"
+    },
+    "B753": {
+      "delivered": 55,
+      "by": "Boeing",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Boeing_757"
+    },
+    "CRJ2": {
+      "delivered": 709,
+      "by": "Bombardier",
+      "asOf": "2015-06-30",
+      "source": "https://en.wikipedia.org/wiki/Bombardier_CRJ100/200"
+    },
+    "CRJ7": {
+      "delivered": 330,
+      "by": "Bombardier",
+      "asOf": "2021-01-01",
+      "source": "https://en.wikipedia.org/wiki/Bombardier_CRJ700_series"
+    },
+    "CRJ9": {
+      "delivered": 487,
+      "by": "Bombardier",
+      "asOf": "2021-01-01",
+      "source": "https://en.wikipedia.org/wiki/Bombardier_CRJ700_series"
+    },
+    "CRJX": {
+      "delivered": 63,
+      "by": "Bombardier",
+      "asOf": "2021-01-01",
+      "source": "https://en.wikipedia.org/wiki/Bombardier_CRJ700_series"
+    },
+    "E170": {
+      "delivered": 191,
+      "by": "Embraer",
+      "asOf": "2026-09-30",
+      "source": "https://en.wikipedia.org/wiki/Embraer_E-Jet_family"
+    },
+    "E175": {
+      "delivered": 840,
+      "by": "Embraer",
+      "asOf": "2026-09-30",
+      "source": "https://en.wikipedia.org/wiki/Embraer_E-Jet_family"
+    },
+    "E190": {
+      "delivered": 568,
+      "by": "Embraer",
+      "asOf": "2026-09-30",
+      "source": "https://en.wikipedia.org/wiki/Embraer_E-Jet_family"
+    },
+    "E195": {
+      "delivered": 172,
+      "by": "Embraer",
+      "asOf": "2026-09-30",
+      "source": "https://en.wikipedia.org/wiki/Embraer_E-Jet_family"
+    },
+    "E290": {
+      "delivered": 42,
+      "by": "Embraer",
+      "asOf": "2026-09-30",
+      "source": "https://en.wikipedia.org/wiki/Embraer_E-Jet_E2_family"
+    },
+    "E295": {
+      "delivered": 182,
+      "by": "Embraer",
+      "asOf": "2026-09-30",
+      "source": "https://en.wikipedia.org/wiki/Embraer_E-Jet_E2_family"
     }
   }
 }

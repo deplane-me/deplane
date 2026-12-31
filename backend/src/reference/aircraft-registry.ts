@@ -3,6 +3,9 @@ import { type FleetBasis, FLEETS, PLANES, type RegisteredPlane } from './aircraf
 // A flight's plane in the FAA's registry, and the others of its type
 // (aircraft-files.ts says where they're from).
 
+/** The code a type is filed under here: an E175's own say which wing it has, which the registry doesn't. */
+const filedAs = (typeCode: string): string => (/^E75[LS]$/u.test(typeCode) ? 'E175' : typeCode);
+
 const BY_TYPE = new Map<string, RegisteredPlane[]>();
 for (const plane of PLANES.values()) {
   const same = BY_TYPE.get(plane.typeCode);
@@ -40,7 +43,7 @@ export function registeredPlane(
   typeCode: string | null,
 ): RegisteredPlane | undefined {
   const plane = PLANES.get(registration);
-  return typeCode === null || plane?.typeCode === typeCode ? plane : undefined;
+  return typeCode === null || plane?.typeCode === filedAs(typeCode) ? plane : undefined;
 }
 
 /**
@@ -114,12 +117,13 @@ export function typeFleet(
   airlineIcao: string,
   plane?: RegisteredPlane,
 ): TypeFleet | undefined {
-  const planes = BY_TYPE.get(typeCode) ?? [];
-  const delivered = FLEETS.types[typeCode];
+  const type = filedAs(typeCode);
+  const planes = BY_TYPE.get(type) ?? [];
+  const delivered = FLEETS.types[type];
   if (planes.length === 0 && delivered === undefined) {
     return undefined;
   }
-  const checked = FLEETS.checkedFleets[airlineIcao]?.includes(typeCode) ?? false;
+  const checked = FLEETS.checkedFleets[airlineIcao]?.includes(type) ?? false;
   const airlines = checked ? planes.filter((each) => each.airline === airlineIcao) : null;
   const built = planes.flatMap((each) => each.built ?? []);
   const first = Math.min(...built);

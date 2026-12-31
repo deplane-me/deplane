@@ -22,6 +22,20 @@ describe('a model’s type', () => {
     ['AIRBUS', 'A321-271NX', 'A21N'],
     ['AIRBUS SAS', 'A330-941', 'A339'],
     ['AIRBUS', 'A350-941', 'A359'],
+    ['BOEING', '757-232', 'B752'],
+    ['BOEING', '757-351', 'B753'],
+    ['AIRBUS CANADA LP', 'BD-500-1A11', 'BCS3'],
+    ['C SERIES AIRCRAFT LTD PTNRSP', 'BD-500-1A10', 'BCS1'],
+    ['CANADAIR', 'CL-600-2B19', 'CRJ2'],
+    ['BOMBARDIER INC', 'CL-600-2C11', 'CRJ7'],
+    ['BOMBARDIER INC', 'CL-600-2D24', 'CRJ9'],
+    ['EMBRAER', 'EMB-135KL', 'E135'],
+    ['EMBRAER', 'EMB-145', 'E145'],
+    ['EMBRAER', 'EMB-145LR', 'E145'],
+    ['EMBRAER', 'EMB-145XR', 'E45X'],
+    ['EMBRAER', 'ERJ 170-100SU', 'E170'],
+    ['YABORA INDUSTRIA AERONAUTICA S', 'ERJ 170-200 LL', 'E175'],
+    ['EMBRAER S A', 'ERJ 190-100 IGW', 'E190'],
   ])('%s %s is %s', (maker, model, code) => {
     expect(typeCodeOf(maker, model)).toBe(code);
   });
@@ -31,6 +45,11 @@ describe('a model’s type', () => {
     ['BOEING', '767-300F'],
     ['BOEING', '747-422'],
     ['AIRBUS', 'A330-243F'],
+    ['BOEING', '757-24APF'],
+    ['BOMBARDIER INC', 'CL-600-2B16'],
+    ['EMBRAER', 'EMB-135BJ'],
+    ['EMBRAER', 'ERJ 190-100 ECJ'],
+    ['EMBRAER S A', 'EMB-545'],
     ['CESSNA', '172S'],
   ])('%s %s isn’t kept', (maker, model) => {
     expect(typeCodeOf(maker, model)).toBeUndefined();
@@ -50,6 +69,11 @@ describe('an engine', () => {
     expect(engineOf('B763', { maker: 'P&W', model: 'JT9D-7R4D', thrust: 48_000 })?.name).toBe(
       'JT9D',
     );
+    expect(engineOf('E145', { maker: 'ALLISON', model: 'AE 3007A', thrust: 7580 })).toEqual({
+      maker: 'Rolls-Royce',
+      name: 'AE 3007',
+      thrust: 7580,
+    });
   });
 
   it('has no thrust when the registry names only its series', () => {
@@ -109,13 +133,14 @@ describe('an earlier plane', () => {
 describe('the planes’ file', () => {
   const registry = {
     models:
-      '﻿CODE,MFR,MODEL,\r\n13,BOEING ,787-9 ,\r\n20,CESSNA ,172S ,\r\n21,A PERSON ,SPECIAL ,\r\n',
+      '﻿CODE,MFR,MODEL,\r\n13,BOEING ,787-9 ,\r\n14,BOEING ,757-222 ,\r\n20,CESSNA ,172S ,\r\n21,A PERSON ,SPECIAL ,\r\n',
     engines: 'CODE,MFR,MODEL,THRUST,\r\n30,GE ,GENX-1B74/75/ ,76700,\r\n',
     master: [
       'N-NUMBER,SERIAL NUMBER,MFR MDL CODE,ENG MFR MDL,YEAR MFR,NAME,AIR WORTH DATE,MODE S CODE HEX,',
       '27965,37815 ,13,30,2016,UNITED AIRLINES INC ,20160220,A2CB33 ,',
       '1XX,1 ,20,30,2001,A PERSON ,20010101,A00001 ,',
       '101AB, ,13,99,    ,A PERSON , , ,',
+      '901FD,2 ,14,99,1990,FEDERAL EXPRESS CORP ,20080101,A00002 ,',
     ].join('\r\n'),
     removed: [
       'N-NUMBER,SERIAL-NUMBER,MFR-MDL-CODE,NAME,CANCEL-DATE,',
@@ -129,7 +154,7 @@ describe('the planes’ file', () => {
     ].join('\r\n'),
   };
 
-  it('has the airliners by tail number, with nulls for what’s missing', () => {
+  it('has the passenger airliners by tail number, with nulls for what’s missing', () => {
     const rows = buildAircraft(registry);
     expect(rows.map((row) => row.slice(0, 11))).toEqual([
       ['N101AB', 'B789', null, null, null, null, null, null, null, null, null],
@@ -160,7 +185,7 @@ describe('the planes’ file', () => {
   });
 
   it('never has who a plane is registered to', () => {
-    expect(JSON.stringify(buildAircraft(registry))).not.toMatch(/PERSON|UNITED/u);
+    expect(JSON.stringify(buildAircraft(registry))).not.toMatch(/PERSON|UNITED|FEDERAL/u);
   });
 
   it('isn’t built from a file whose layout changed', () => {
