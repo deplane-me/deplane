@@ -1,4 +1,5 @@
-import { airlineOf, buildAircraft, COLUMNS, engineOf, typeCodeOf } from './build-aircraft.ts';
+import { airlineOf } from './aircraft-airlines.ts';
+import { buildAircraft, builtIn, COLUMNS, engineOf, typeCodeOf } from './build-aircraft.ts';
 
 // What's kept of the FAA's aircraft registry, and how it's tidied. The rows
 // here are made up in the registry's shape.
@@ -57,6 +58,16 @@ describe('an engine', () => {
   it('is unknown when it’s not one the type has', () => {
     expect(engineOf('B789', { maker: 'P & W', model: 'PW4000', thrust: 1 })).toBeNull();
     expect(engineOf('B789', { maker: 'LYCOMING', model: 'O-320', thrust: 0 })).toBeNull();
+  });
+});
+
+describe('the year a plane was built', () => {
+  it('is left out when it can’t be right', () => {
+    expect(builtIn('B39M', '2021', '2021-01-21')).toBe(2021);
+    expect(builtIn('B39M', '2000', '2020-11-30')).toBeNull();
+    expect(builtIn('A339', '2022', '2020-04-28')).toBeNull();
+    expect(builtIn('B763', '1999', null)).toBe(1999);
+    expect(builtIn('B763', '', null)).toBeNull();
   });
 });
 

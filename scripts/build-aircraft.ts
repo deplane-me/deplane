@@ -18,6 +18,8 @@ import { parseArgs } from 'node:util';
 
 import { z } from 'zod';
 
+import { airlineOf } from './aircraft-airlines.ts';
+
 const OUT = new URL('../backend/src/reference/data/aircraft.json', import.meta.url);
 
 /** The registry's three files, as text. */
@@ -170,62 +172,19 @@ export function engineOf(
   return { maker, name: older, thrust: exact ? engine.thrust : null };
 }
 
-/** The airlines whose planes are told apart, by how the registry writes them. */
-const REGISTERED_AS: [string, string][] = [
-  ['UNITED AIRLINES', 'UAL'],
-  ['DELTA AIR LINES', 'DAL'],
-  ['DELTA AIRLINES', 'DAL'],
-  ['AMERICAN AIRLINES', 'AAL'],
-  ['SOUTHWEST AIRLINES', 'SWA'],
-  ['JETBLUE AIRWAYS', 'JBU'],
-  ['JET BLUE AIRWAYS', 'JBU'],
-  ['ALASKA AIRLINES', 'ASA'],
-  ['HAWAIIAN AIRLINES', 'HAL'],
-  ['FRONTIER AIRLINES', 'FFT'],
-];
-
-/**
- * Many planes are registered to a trustee or a lessor, not to the airline.
- * Then the airline is known by the letters it ends its tail numbers with.
- */
-const TAIL_LETTERS: Record<string, string> = {
-  UA: 'UAL',
-  DL: 'DAL',
-  DN: 'DAL',
-  DU: 'DAL',
-  DX: 'DAL',
-  DZ: 'DAL',
-  NW: 'DAL',
-  AA: 'AAL',
-  AN: 'AAL',
-  MC: 'AAL',
-  MD: 'AAL',
-  NN: 'AAL',
-  US: 'AAL',
-  UW: 'AAL',
-  XF: 'AAL',
-  WN: 'SWA',
-  JB: 'JBU',
-  JT: 'JBU',
-  AK: 'ASA',
-  AS: 'ASA',
-  HA: 'HAL',
-  FR: 'FFT',
-};
-const HELD_FOR_OTHERS = /TRUST|BANK|LEAS|LESSOR/u;
-
-/** The airline a plane flies for (ICAO), from who it's registered to; null when it can't be told. */
-export function airlineOf(registrant: string, registration: string): string | null {
-  const own = REGISTERED_AS.find(([name]) => registrant.startsWith(name));
-  if (own !== undefined) {
-    return own[1];
-  }
-  const letters = /[A-Z]*$/u.exec(registration.slice(1))?.[0] ?? '';
-  return HELD_FOR_OTHERS.test(registrant) ? (TAIL_LETTERS[letters] ?? null) : null;
-}
-
 const isoDate = (faa: string): string | null =>
   /^\d{8}$/u.test(faa) ? `${faa.slice(0, 4)}-${faa.slice(4, 6)}-${faa.slice(6)}` : null;
+
+/** The year a type's first plane was built, for those the registry has a plane from before. */
+const FIRST_BUILT: Record<string, number> = { B763: 1986, B37M: 2016, B38M: 2015, B39M: 2017 };
+
+/** The year a plane was built; null when it's not given, or can't be: before its type was, or after it was certified. */
+export function builtIn(typeCode: string, year: string, certifiedOn: string | null): number | null {
+  const built = Number(year) || null;
+  const early = built !== null && built < (FIRST_BUILT[typeCode] ?? 0);
+  const late = built !== null && certifiedOn !== null && built > Number(certifiedOn.slice(0, 4));
+  return early || late ? null : built;
+}
 
 export const COLUMNS = [
   'registration',
@@ -259,12 +218,13 @@ export function buildAircraft(registry: Registry): (string | number | null)[][] 
     }
     const registration = `N${row('N-NUMBER')}`;
     const fitted = engines.get(row('ENG MFR MDL'));
+    const certifiedOn = isoDate(row('AIR WORTH DATE'));
     const engine = fitted === undefined ? null : engineOf(typeCode, fitted);
     rows.push([
       registration,
       typeCode,
-      Number(row('YEAR MFR')) || null,
-      isoDate(row('AIR WORTH DATE')),
+      builtIn(typeCode, row('YEAR MFR'), certifiedOn),
+      certifiedOn,
       row('SERIAL NUMBER') || null,
       row('MODE S CODE HEX') || null,
       engine?.maker ?? null,
