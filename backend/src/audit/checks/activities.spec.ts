@@ -146,7 +146,7 @@ describe('the Live Activity checks', () => {
       'A redraw 4 min after the last push to the activity',
     ]);
     expect(messages([redraw(10, state({ phase: 'SCHEDULED' }))], 'activity-redraw')).toEqual([
-      'A redraw for a flight not on its way (SCHEDULED)',
+      'A redraw before it leaves, with nothing on its card due to change',
     ]);
     const wheelsOn = state({ phase: 'EN_ROUTE', landed: true });
     expect(messages([redraw(10, wheelsOn)], 'activity-redraw')).toEqual([
@@ -159,6 +159,26 @@ describe('the Live Activity checks', () => {
     expect(messages([redraw(10, cruising, 10)], 'activity-priority')).toEqual([
       'Priority 10, should be 5',
     ]);
+  });
+
+  it('allow a redraw before it leaves, and a sooner stale-date, as its card changes by itself', () => {
+    // Leaves an hour after T0: boards 25 minutes in, doors 40 (or by airline).
+    const waiting = state({ departs: STAMP + 3600 });
+    const push = (minute: number, kind: string, stale?: number) =>
+      queued(minute, kind, {
+        priority: 5,
+        previous: waiting,
+        payload: { aps: { 'content-state': waiting, 'stale-date': stale } },
+      });
+    const redraws = [push(0, 'update'), push(25, 'redraw'), push(40, 'redraw')];
+    expect(found(redraws, 'activity-redraw')).toEqual([]);
+    expect(messages([push(26, 'update'), push(28, 'redraw')], 'activity-redraw')).toEqual([
+      'A redraw before it leaves, with nothing on its card due to change',
+    ]);
+    const stales = (stale: number) =>
+      found([plan('2026-11-27T21:00:00Z'), push(0, 'update', stale)], 'stale-date');
+    expect(stales(STAMP + 25 * 60)).toEqual([]);
+    expect(stales(STAMP + 28 * 60)).toHaveLength(1);
   });
 
   it('look at a stale-date after polling stopped, or one outside a poll, and miss none', () => {

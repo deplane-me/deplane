@@ -15,6 +15,7 @@ import type { PushLeg } from './view.js';
 /** A saved flight out of LaGuardia, leaving at `out` (gate, scheduled). */
 function leg(out: string, more: Partial<PushLeg> = {}, times: Partial<Times> = {}): PushLeg {
   return {
+    flightId: 'UAL60-KLGA-2026-11-28',
     airlineIcao: 'UAL',
     airlineIata: 'UA',
     number: '60',
@@ -29,6 +30,7 @@ function leg(out: string, more: Partial<PushLeg> = {}, times: Partial<Times> = {
     },
     depGate: 'G94',
     depTerminal: 'B',
+    arrTerminal: '1',
     ...more,
   };
 }
@@ -57,7 +59,8 @@ describe('a Live Activity’s connection', () => {
   });
 
   it('says what the widget shows of it', () => {
-    const next = leg('18:00', {}, { estimatedOut: at('18:10') });
+    const arrives = { scheduledIn: at('20:40'), estimatedIn: at('20:50') };
+    const next = leg('18:00', {}, { estimatedOut: at('18:10'), ...arrives });
     expect(connectionOf(view({}, { onward: [next] }))).toEqual({
       name: 'UA 60',
       destination: 'ORD',
@@ -66,6 +69,12 @@ describe('a Live Activity’s connection', () => {
       departs: s('18:10'),
       departsScheduled: s('18:00'),
       verdict: 'SAFE',
+      flightId: 'UAL60-KLGA-2026-11-28',
+      airlineIcao: 'UAL',
+      arrives: s('20:50'),
+      arrivesScheduled: s('20:40'),
+      arrivalTerminal: '1',
+      arrivalTimeZone: 'America/Chicago',
     });
   });
 
@@ -184,6 +193,9 @@ describe('a Live Activity’s connection', () => {
     expect(sameConnection(null, null)).toBe(true);
     expect(sameConnection(UA60, null)).toBe(false);
     expect(sameConnection(UA60, { ...UA60, gate: 'G95' })).toBe(false);
+    // One stored before they were sent, and one that doesn't know them.
+    expect(sameConnection(UA60, { ...UA60, arrives: null })).toBe(true);
+    expect(sameConnection(UA60, { ...UA60, arrives: s('20:50') })).toBe(false);
   });
 
   it('is urgent coming or going, for a new flight, gate, verdict or a 5-minute move', () => {

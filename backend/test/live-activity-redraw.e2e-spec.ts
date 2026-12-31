@@ -19,7 +19,8 @@ import { addFlight } from './support/queries.js';
 // the fake provider, to the local APNs stub: in cruise, with the next poll
 // hours off, the same state goes again every 10 minutes nothing else does,
 // at priority 5, asking FlightAware nothing, so iOS draws it again and its
-// progress bar moves on. The test runs the minute's job itself.
+// progress bar moves on; and before it leaves, as its card changes by itself
+// (push/card-moments.ts). The test runs the minute's job itself.
 const stub = await vi.hoisted(async () => {
   process.env.RATE_LIMIT_PER_MINUTE = '1000';
   const { startApnsStub } = await import('./support/apns-stub.js');
@@ -66,8 +67,9 @@ describe('Live Activities redrawn in the air (e2e, fake provider, APNs stub)', (
     await t.close();
   });
 
-  it('redraws nothing on the ground before it leaves, however long it’s quiet', async () => {
-    expect(whenWritten(await everyMinute(t, 30))).toEqual([]);
+  it('redraws it on the ground only as its card changes: boarding, then the doors', async () => {
+    // Leaves at 8 AM, a long flight: boards at 7:10, doors at 7:40.
+    expect(whenWritten(await everyMinute(t, 55))).toEqual([10, 40]);
   });
 
   it('redraws it every 10 minutes nothing else goes, quietly, asking FlightAware nothing', async () => {

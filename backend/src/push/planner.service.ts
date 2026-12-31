@@ -190,13 +190,15 @@ export class PushPlanner {
     }
     await recordActivity(tx, activity, { lastState: state }, at);
     const redraw = polled === 'redraw' && sameState(last, state);
+    const redrawReason =
+      view.phase === 'scheduled' ? 'its card changed by itself' : 'redraw in the air';
     const reason = polled === true ? 'after a poll' : 'changed since the last sent';
     await this.toActivity(tx, activity, about, {
       kind: redraw ? 'redraw' : 'update',
       priority: priorityOf(last, state),
       payload: updatePayload(view, state, this.clock.now(), now.nextPollAt, toReal),
       why: {
-        reason: redraw ? 'redraw in the air' : reason,
+        reason: redraw ? redrawReason : reason,
         changed: changedKeys(last, state),
         previous: last,
       },

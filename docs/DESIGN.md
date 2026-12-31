@@ -265,7 +265,8 @@ job keys fit a poll re-planned at every poll.
   tables stay the record: a job wakes a worker, and the row's claim says
   whether there's work. Four cron jobs, once a minute across all pods:
   `start-window` (Live Activities due to start), `redraw-activities` (those
-  on flights in the air with nothing sent for 10 minutes: "Pushes"),
+  on flights in the air with nothing sent for 10 minutes, or whose card has
+  changed by itself before they leave: "Pushes"),
   `checkin-reminders` (the day-before alerts: "Pushes") and `tidy`. Daily,
   `flightaware-retention` and `check-airport-layouts`, which queues an
   airport's `refresh-airport-layout` ("Airport layouts", below).
@@ -443,7 +444,8 @@ every ingest of the flight: priority 10 when it differs from the last sent
 (`observedAt` aside) in a phase, gate, terminal, belt or diversion or a move
 of 5 minutes, else 5. Its `stale-date` is the flight's next poll and 15
 minutes (while the flight is on its way, off the gate or in the air and not
-down, no later than 15 minutes after the push: below): as stored (`tracking.next_poll_at`) for a start or a token reported
+down, no later than 15 minutes after the push; and never later than the next
+moment its card changes by itself: both below): as stored (`tracking.next_poll_at`) for a start or a token reported
 between polls, and, after a poll's ingest, the plan that poll stores next
 (`polling.ts`, the poller's own rule, from the state just written), so an update has to go
 even when nothing changed (in cruise most polls change nothing), or the
@@ -458,7 +460,11 @@ not cancelled and scheduled to leave after its best arrival and within 24
 hours, with a verdict from the minutes between (AT_RISK under the usual
 minimum for the airport, TIGHT up to 30 over it, SAFE from there:
 docs/connections.md; the app's walk time is unknown here), or STOP when it has the
-same airline and number, the same flight going on. The next flight is
+same airline and number, the same flight going on. It has the next flight's id,
+airline and arrival too, for the card to become that flight's once this one
+is down. The state also has the gate before this one and when it changed
+(`gateWas`, `gateChangedAt`) and the city it was diverted to
+(`divertedCity`), each left out when there's none. The next flight is
 another leg, so its changes reach this activity from that leg's side: its
 ingest, its save and its removal each look at the open activities of the
 flights landing where it leaves (`activitiesConnectingTo`) and send any whose
@@ -494,9 +500,21 @@ doesn't count against the activity's push budget, so redraws never hold back
 an urgent update. One whose state differs from the last sent is synced as a
 reported token is instead. Stored state only, no provider call: a redraw costs
 nothing. While a flight's on its way every update's `stale-date` is at most
-15 minutes after it's sent (activity.ts, `staleDateFor`), so a lost or
+15 minutes after it's sent (stale.ts, `staleDateFor`), so a lost or
 delayed redraw still gets it drawn once. A poll's update puts the next redraw
-off 10 minutes; nothing goes before it leaves the gate or once it's down.
+off 10 minutes; nothing goes once it's down.
+
+**Redrawn as its card changes by itself.** Before a flight leaves, the card
+says something else as boarding starts, as the doors shut and once a new gate
+has been shown for 10 minutes, with nothing new to send; the widget works each
+out from the clock when it's drawn. `backend/src/push/card-moments.ts` has the
+same rule as the app (deplane-ios, `ActivityCard.nextChange`): boarding 35
+minutes before it leaves (50 for a flight of six hours or more), the doors as
+the airline says, 20 minutes before when it isn't one we know. Every push goes
+stale at the next of them (takeoff and landing too), and the same cron job
+sends a redraw in the minute after one passes, since iOS draws an activity
+going stale only once per push. Both are estimates: AeroAPI has no boarding
+time.
 
 **Check-in reminders.** Five minutes before check-in opens, a day before a
 saved flight is booked to leave, its saver's devices get one alert: `UA 60 ·

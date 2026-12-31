@@ -6,7 +6,10 @@ import { type PushView, viewOf } from './view.js';
 
 // The planner's (planner.service.ts) view of a leg's Live Activities, each as
 // its device's user sees the flight; and the view itself, for the planner's
-// one import of both.
+// one import of both. What the redrawer (redraw.service.ts) works out from a
+// view, too.
+export { contentStateOf } from './activity.js';
+export { realMoments } from './stale.js';
 export { type PushView, viewOf } from './view.js';
 
 /** The view with its times as they're to be shown at `now` (phase.ts, timesToShow), for the content state. */

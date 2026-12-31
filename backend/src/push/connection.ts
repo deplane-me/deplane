@@ -14,6 +14,7 @@ import { codeOf, type PushLeg, type PushView } from './view.js';
 // catch.
 
 const seconds = (at: Date): number => Math.floor(at.getTime() / 1000);
+const secondsOf = (at: Date | null): number | null => (at === null ? null : seconds(at));
 
 const VerdictSchema = z.enum(['SAFE', 'TIGHT', 'AT_RISK', 'STOP']);
 export type Verdict = z.infer<typeof VerdictSchema>;
@@ -30,6 +31,16 @@ export const ConnectionSchema = z.object({
   departs: z.number().int(),
   departsScheduled: z.number().int(),
   verdict: VerdictSchema,
+  // For once this flight is down and the card is the next one's. Absent in a
+  // state stored before they were sent.
+  /** Its id, as the API gives it. */
+  flightId: z.string().optional(),
+  airlineIcao: z.string().optional(),
+  /** Its best gate arrival (runway's without gate times), whole seconds, and the scheduled one. */
+  arrives: z.number().int().nullable().optional(),
+  arrivesScheduled: z.number().int().nullable().optional(),
+  arrivalTerminal: z.string().nullable().optional(),
+  arrivalTimeZone: z.string().optional(),
 });
 export type Connection = z.infer<typeof ConnectionSchema>;
 
@@ -124,6 +135,12 @@ export function connectionOf(
     departs: seconds(departureOf(next.times) ?? scheduled),
     departsScheduled: seconds(scheduled),
     verdict: stopsFor(view, next) ? 'STOP' : verdictOf(spare, least),
+    flightId: next.flightId,
+    airlineIcao: next.airlineIcao,
+    arrives: secondsOf(arrivalOf(next.times)),
+    arrivesScheduled: secondsOf(next.times.scheduledIn ?? next.times.scheduledOn),
+    arrivalTerminal: next.arrTerminal,
+    arrivalTimeZone: next.destination.timeZone,
   };
 }
 
@@ -143,8 +160,14 @@ export function sameConnection(
     'departs',
     'departsScheduled',
     'verdict',
+    'flightId',
+    'airlineIcao',
+    'arrives',
+    'arrivesScheduled',
+    'arrivalTerminal',
+    'arrivalTimeZone',
   ] as const;
-  return fields.every((key) => a[key] === b[key]);
+  return fields.every((key) => (a[key] ?? null) === (b[key] ?? null));
 }
 
 const BIG_MOVE_S = minutes(5) / 1000;

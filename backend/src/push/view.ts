@@ -1,11 +1,18 @@
-import { and, eq, inArray, ne } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, ne } from 'drizzle-orm';
 
 import type { DataSource } from '../data-source.js';
 import { flightId } from '../flights/flight-id.js';
 import type { Phase } from '../flights/phase.js';
 import { pickTimes, type Times } from '../providers/observation.js';
 import { airlines, airports } from '../reference/reference.table.js';
-import { flightLegs, flightState, saversOf, sourced, tracking } from '../sourced/gate.js';
+import {
+  flightChanges,
+  flightLegs,
+  flightState,
+  saversOf,
+  sourced,
+  tracking,
+} from '../sourced/gate.js';
 import type { Tx } from './outbox.js';
 
 // A stored flight as the pushes see it: its codes, cities and zones, its
@@ -25,6 +32,8 @@ export interface PushView {
   flightId: string;
   airlineIcao: string;
   airlineIata: string | null;
+  /** "United Airlines". */
+  airlineName: string | null;
   number: string;
   origin: PushAirport;
   /** As booked: a diversion is `divertedTo`. */
@@ -33,6 +42,8 @@ export interface PushView {
   phase: Phase;
   times: Times;
   depGate: string | null;
+  /** The departure gate before this one, and when it changed; null when it hasn't. */
+  gateMoved: { was: string; at: Date } | null;
   depTerminal: string | null;
   arrGate: string | null;
   arrTerminal: string | null;
@@ -46,6 +57,7 @@ export interface PushView {
 
 /** A saved flight out of where another lands, as its connection needs it. */
 export interface PushLeg {
+  flightId: string;
   airlineIcao: string;
   airlineIata: string | null;
   number: string;
@@ -56,6 +68,7 @@ export interface PushLeg {
   times: Times;
   depGate: string | null;
   depTerminal: string | null;
+  arrTerminal: string | null;
 }
 
 /** An airport as the pushes write it: IATA, else ICAO. */
@@ -80,6 +93,40 @@ async function airportsOf(tx: Tx, icaos: string[]): Promise<(icao: string) => Pu
       timeZone: row?.timeZone ?? 'UTC',
     };
   };
+}
+
+/** A leg's id as the API gives it. */
+const idOf = (leg: typeof flightLegs.$inferSelect): string =>
+  flightId({
+    airlineIcao: leg.operatingAirlineIcao,
+    flightNumber: leg.flightNumber,
+    originIcao: leg.originIcao,
+    localDepartureDate: leg.localDepartureDate,
+  });
+
+/** Its latest change of departure gate, as the API's `gateWas` and `gateChangedAt`; null when there's none, or it's back at that gate. */
+async function gateMovedOf(
+  tx: Tx,
+  dataSource: DataSource,
+  legId: string,
+  gate: string | null,
+): Promise<PushView['gateMoved']> {
+  const [moved] = await sourced(tx, dataSource)
+    .select({ was: flightChanges.old, at: flightChanges.createdAt })
+    .from(flightChanges)
+    .where(
+      and(
+        eq(flightChanges.legId, legId),
+        eq(flightChanges.field, 'departure.gate'),
+        isNotNull(flightChanges.old),
+      ),
+    )
+    .orderBy(desc(flightChanges.createdAt), desc(flightChanges.id))
+    .limit(1);
+  const was = moved?.was ?? null;
+  return moved === undefined || was === null || gate === null || was === gate
+    ? null
+    : { was, at: moved.at };
 }
 
 type Saver = Awaited<ReturnType<typeof saversOf>>[number];
@@ -145,6 +192,7 @@ async function onwardFrom(
     state.actualDestIcao ?? state.plannedDestIcao;
   const airport = await airportsOf(tx, [icao, ...rows.map((row) => goingTo(row))]);
   return rows.map((row) => ({
+    flightId: idOf(row.leg),
     airlineIcao: row.leg.operatingAirlineIcao,
     airlineIata: row.airlineIata,
     number: row.leg.flightNumber,
@@ -154,6 +202,7 @@ async function onwardFrom(
     times: pickTimes(row.state),
     depGate: row.state.depGate,
     depTerminal: row.state.depTerminal,
+    arrTerminal: row.state.arrTerminal,
   }));
 }
 
@@ -183,18 +232,14 @@ export async function viewOf(
   // One after the other: a transaction is one session.
   const airport = await airportsOf(tx, icaos);
   const [airline] = await tx
-    .select({ iata: airlines.iata })
+    .select({ iata: airlines.iata, name: airlines.name })
     .from(airlines)
     .where(eq(airlines.icao, leg.operatingAirlineIcao));
   return {
-    flightId: flightId({
-      airlineIcao: leg.operatingAirlineIcao,
-      flightNumber: leg.flightNumber,
-      originIcao: leg.originIcao,
-      localDepartureDate: leg.localDepartureDate,
-    }),
+    flightId: idOf(leg),
     airlineIcao: leg.operatingAirlineIcao,
     airlineIata: airline?.iata ?? null,
+    airlineName: airline?.name ?? null,
     number: leg.flightNumber,
     origin: airport(leg.originIcao),
     destination: airport(state.plannedDestIcao),
@@ -202,6 +247,7 @@ export async function viewOf(
     phase: state.phase,
     times: pickTimes(state),
     depGate: state.depGate,
+    gateMoved: await gateMovedOf(tx, dataSource, legId, state.depGate),
     depTerminal: state.depTerminal,
     arrGate: state.arrGate,
     arrTerminal: state.arrTerminal,

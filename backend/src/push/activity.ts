@@ -2,19 +2,21 @@ import { z } from 'zod';
 
 import { isDownWithoutGate } from '../flights/phase.js';
 import { type PollSchedule, SHIPPED_SCHEDULE } from '../flights/poll-schedule.js';
-import { nextPoll } from '../flights/polling.js';
 
 // The services that build these payloads inject the running schedule from here.
 export { POLL_SCHEDULE, type PollSchedule } from '../flights/poll-schedule.js';
 import { arrivalOf, departureOf } from '../providers/observation.js';
 import { clockOf, hours, minutes } from '../time.js';
 import { connectionOf, ConnectionSchema } from './connection.js';
-import { inTheAirStaleAt, underway } from './in-the-air.js';
+import { underway } from './in-the-air.js';
+import { capped, seconds, withStale } from './stale.js';
 import { codeOf, type PushAirport, type PushView, titleOf } from './view.js';
 import { asIs, type ToReal, worldClockOf, WorldClockSchema } from './world-clock.js';
 /** A data source's own time (Clock's Warp), as world-clock.ts reads it. */
 type Warp = Parameters<typeof worldClockOf>[0];
 
+// The poll its stale-date is worked out from: stale.ts.
+export { plannedNow } from './stale.js';
 // How a state differs from the last sent: state-diff.ts.
 export { changedKeys, priorityOf, sameState } from './state-diff.js';
 
@@ -54,15 +56,17 @@ const ContentStateSchema = z.object({
   clock: WorldClockSchema.optional(),
   /** The next saved flight out of where it lands (connection.ts); absent when there's none. */
   connection: ConnectionSchema.nullable().optional(),
+  /** The departure gate before this one, and when it changed; absent when it hasn't. */
+  gateWas: z.string().optional(),
+  gateChangedAt: z.number().int().optional(),
+  /** "Denver": divertedTo's city; absent when not diverted, or not known. */
+  divertedCity: z.string().optional(),
 });
 export type ContentState = z.infer<typeof ContentStateSchema>;
 
 /** A stored content state, or null if there's none (or it isn't one). */
 export const stateFrom = (stored: unknown): ContentState | null =>
   ContentStateSchema.safeParse(stored).data ?? null;
-
-const seconds = (at: Date | null): number | null =>
-  at === null ? null : Math.floor(at.getTime() / 1000);
 
 const cityOf = (airport: PushAirport) => airport.city ?? codeOf(airport);
 
@@ -76,6 +80,7 @@ export function attributesOf(view: PushView) {
     origin: codeOf(view.origin),
     destination: codeOf(view.destination),
     cities: `${cityOf(view.origin)} to ${cityOf(view.destination)}`,
+    ...(view.airlineName === null ? {} : { airlineName: view.airlineName }),
   };
 }
 
@@ -83,6 +88,8 @@ export function attributesOf(view: PushView) {
 export function contentStateOf(view: PushView, warp?: Warp): ContentState {
   const { times } = view;
   const connection = connectionOf(view);
+  const { gateMoved } = view;
+  const divertedCity = view.divertedTo?.city ?? null;
   return {
     phase: view.phase.toUpperCase(),
     // Gate times, actual else estimated else scheduled; runway ones without them.
@@ -107,6 +114,10 @@ export function contentStateOf(view: PushView, warp?: Warp): ContentState {
     observedAt: seconds(view.observedAt) ?? 0,
     ...(warp === undefined ? {} : { clock: worldClockOf(warp) }),
     ...(connection === null ? {} : { connection }),
+    ...(gateMoved === null
+      ? {}
+      : { gateWas: gateMoved.was, gateChangedAt: seconds(gateMoved.at) ?? 0 }),
+    ...(divertedCity === null ? {} : { divertedCity }),
   };
 }
 
@@ -168,56 +179,6 @@ export function endOf(
   return undefined;
 }
 
-/** When the widget should show its state as old: the next poll, and 15 minutes (the data source's), on the real clock. */
-export const staleDateOf = (nextPollAt: Date | null, toReal: ToReal = asIs): number | null =>
-  nextPollAt === null ? null : seconds(toReal(new Date(nextPollAt.getTime() + minutes(15))));
-
-/**
- * The poll a flight's tracking row is about to be given, right after an
- * ingest whose caller plans the next poll once it's done (a poll:
- * leg-poller.service.ts): polling.ts's plan from the state just written,
- * the same rule and inputs the poller stores. Anywhere else a push's
- * stale-date is from the next poll as stored (PushView.nextPollAt).
- */
-export const plannedNow = (
-  view: Pick<PushView, 'phase' | 'times'>,
-  now: Date,
-  schedule: PollSchedule = SHIPPED_SCHEDULE,
-): Date | null =>
-  nextPoll({ phase: view.phase, times: view.times, now, lastPolledAt: now }, schedule).at;
-
-/**
- * The furthest ahead of now an aps date goes: iOS dismisses an ended
- * activity within 4 hours anyway, and a paused data source's next moment is never
- * (Clock.realAt), which mustn't reach iOS as a date.
- */
-const MOST_AHEAD = hours(4);
-
-const capped = (at: number, now: Date): number =>
-  Math.min(at, seconds(new Date(now.getTime() + MOST_AHEAD)) ?? at);
-
-/**
- * A push's stale-date (real seconds, `now` the push's real time): the next
- * poll and 15 minutes, and on its way no later than 15 minutes after the
- * push (in-the-air.ts); none once polling stops on the ground.
- */
-export function staleDateFor(
-  view: Pick<PushView, 'phase' | 'times'>,
-  nextPollAt: Date | null,
-  now: Date,
-  toReal: ToReal = asIs,
-): number | null {
-  const stale = [staleDateOf(nextPollAt, toReal), inTheAirStaleAt(view, now)].filter(
-    (each) => each !== null,
-  );
-  return stale.length === 0 ? null : capped(Math.min(...stale), now);
-}
-
-const withStale = (view: PushView, nextPollAt: Date | null, toReal: ToReal, now: Date) => {
-  const stale = staleDateFor(view, nextPollAt, now, toReal);
-  return stale === null ? {} : { 'stale-date': stale };
-};
-
 /**
  * A push-to-start; `now` the real time (its timestamp), `nextPollAt` the
  * flight's next poll in its data source's time (its stale-date is that and 15
@@ -240,7 +201,7 @@ export function startPayload(
       'attributes-type': 'FlightAttributes',
       attributes: attributesOf(view),
       'content-state': state,
-      ...withStale(view, nextPollAt, toReal, now),
+      ...withStale(view, state, nextPollAt, toReal, now),
       alert: { title: titleOf(view), body: startBodyOf(view) },
     },
   };
@@ -282,7 +243,7 @@ export function updatePayload(
       timestamp: seconds(now),
       event: 'update',
       'content-state': state,
-      ...withStale(view, nextPollAt, toReal, now),
+      ...withStale(view, state, nextPollAt, toReal, now),
     },
   };
 }

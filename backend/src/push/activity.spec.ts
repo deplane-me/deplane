@@ -5,10 +5,8 @@ import {
   endOf,
   endPayload,
   inStartWindow,
-  plannedNow,
   priorityOf,
   sameState,
-  staleDateOf,
   startBodyOf,
   startPayload,
   stateFrom,
@@ -17,6 +15,7 @@ import {
 
 /** The next flight out of where view()'s lands. */
 const ua60 = (out = '18:14', gate = 'G94') => ({
+  flightId: 'UAL60-KLGA-2026-11-28',
   airlineIcao: 'UAL',
   airlineIata: 'UA',
   number: '60',
@@ -26,6 +25,7 @@ const ua60 = (out = '18:14', gate = 'G94') => ({
   times: { ...view().times, scheduledOut: at(out), scheduledOff: null, scheduledIn: null },
   depGate: gate,
   depTerminal: 'B',
+  arrTerminal: '1',
 });
 const withNext = (times = {}, next = ua60()) => view(times, { onward: [next] });
 
@@ -92,6 +92,7 @@ describe('Live Activity content state', () => {
     expect(state).toMatchObject({
       phase: 'DIVERTED',
       divertedTo: 'PHL',
+      divertedCity: 'Philadelphia',
       arrivalTimeZone: 'America/Chicago',
       originTimeZone: 'America/New_York',
     });
@@ -113,6 +114,17 @@ describe('Live Activity content state', () => {
     expect(sameState(before, later)).toBe(true);
     expect(sameState(null, later)).toBe(false);
     expect(sameState(before, contentStateOf(view({}, { depGate: 'B17' })))).toBe(false);
+  });
+
+  it('says the gate it moved from and when, only once it has', () => {
+    const before = contentStateOf(view());
+    expect(before).not.toHaveProperty('gateWas');
+    expect(before).not.toHaveProperty('divertedCity');
+    const gateMoved = { was: 'B12', at: at('13:40') };
+    const moved = contentStateOf(view({}, { gateMoved }));
+    expect(moved).toMatchObject({ gateWas: 'B12', gateChangedAt: s('13:40') });
+    expect(stateFrom(JSON.parse(JSON.stringify(moved)))).toEqual(moved);
+    expect(sameState(before, moved)).toBe(false);
   });
 
   it('reads back what it stored, and nothing else', () => {
@@ -145,6 +157,12 @@ describe('Live Activity content state', () => {
         departs: s('18:14'),
         departsScheduled: s('18:14'),
         verdict: 'SAFE',
+        flightId: 'UAL60-KLGA-2026-11-28',
+        airlineIcao: 'UAL',
+        arrives: s('15:40'),
+        arrivesScheduled: s('15:40'),
+        arrivalTerminal: '1',
+        arrivalTimeZone: 'America/Chicago',
       });
     });
 
@@ -182,7 +200,9 @@ describe('Live Activity content state', () => {
       origin: 'DCA',
       destination: 'LGA',
       cities: 'Washington to New York',
+      airlineName: 'Republic Airways',
     });
+    expect(attributesOf(view({}, { airlineName: null }))).not.toHaveProperty('airlineName');
     expect(attributesOf(view({}, { origin: { ...DCA, city: null } })).cities).toBe(
       'DCA to New York',
     );
@@ -227,26 +247,6 @@ describe('when an activity starts and ends', () => {
     expect(endOf(down, at('16:38'))).toEqual({ reason: 'arrived', dismissal: at('17:38') });
   });
 
-  it('goes stale 15 minutes after the next poll, or never once polling stops', () => {
-    expect(staleDateOf(at('15:00'))).toBe(s('15:15'));
-    expect(staleDateOf(null)).toBeNull();
-    // At the gate and looked at for the belt: no next poll, so no stale date.
-    const done = view({ actualIn: at('15:45') }, { phase: 'arrived' });
-    expect(plannedNow(done, at('16:30'))).toBeNull();
-    expect(updatePayload(done, contentStateOf(done), at('16:30'), null).aps).not.toHaveProperty(
-      'stale-date',
-    );
-  });
-
-  it('goes stale from the next poll it’s given, not one worked out from when it’s sent', () => {
-    // Between polls (a token reported at 14:12): the poll stored for 14:20 is the next.
-    const between = view({}, { nextPollAt: at('14:20') });
-    const update = updatePayload(between, contentStateOf(between), at('14:12'), at('14:20'));
-    expect(update.aps['stale-date']).toBe(s('14:35'));
-    const start = startPayload(between, contentStateOf(between), at('14:12'), at('14:20'));
-    expect(start.aps['stale-date']).toBe(s('14:35'));
-  });
-
   it('ends with the final state and when to take it away', () => {
     const state = contentStateOf(view({}, { phase: 'cancelled' }));
     expect(endPayload(state, at('12:00'), at('16:00'))).toEqual({
@@ -284,7 +284,7 @@ describe('a flight in a data source on its own time', () => {
   });
 
   it('puts its stale-date and dismissal-date on the real clock, its timestamp as given', () => {
-    const between = view({}, { nextPollAt: at('15:00') });
+    const between = view({ estimatedOut: at('17:00') }, { nextPollAt: at('15:00') });
     const state = contentStateOf(between, warp);
     const update = updatePayload(between, state, at('12:01'), at('15:00'), toReal);
     // The data source's 15:15 is a real 12:01:15.

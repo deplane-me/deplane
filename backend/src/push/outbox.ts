@@ -33,13 +33,13 @@ import { UNDERWAY } from './in-the-air.js';
 export {
   deviceById as deviceOf,
   devicesOf,
-  legsInTheAir,
+  legsToRedraw,
   startTakers,
   watchersOf,
 } from '../sourced/gate.js';
 
-/** Not gone yet: what the start window looks at. */
-const NOT_GONE: Phase[] = ['scheduled', ...UNDERWAY];
+/** Not down yet: what the start window and the redraw look at. */
+export const NOT_GONE: Phase[] = ['scheduled', ...UNDERWAY];
 
 /** Saved legs not gone yet, in a data source or all, with their times (the gate's savedNotGone). */
 export const savedNotGone = (

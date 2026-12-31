@@ -37,7 +37,7 @@ export { undecidedLegs } from './across/usual.js';
 export { airportsInUse } from './across/airports.js';
 export { pruneMatchStats } from './across/matches.js';
 export { type Fold, foldUserFlights } from './across/users.js';
-export { legsInTheAir } from './across/redraw.js';
+export { legsToRedraw } from './across/redraw.js';
 export { idleSandboxes, ownClocks } from './across/sandboxes.js';
 export {
   devicesOf,
