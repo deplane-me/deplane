@@ -10,6 +10,24 @@ export class Flight {
   id: string;
 }
 
+@ObjectType({
+  description:
+    "The airline's seats per cabin, as it files them: about right, not this aircraft's own layout. US carriers file domestic first class as business, and premium economy is usually counted in economy.",
+})
+export class Seats {
+  @Field(() => Int, { description: 'Seats in first. 0 when it has none, or files it as business.' })
+  first: number;
+
+  @Field(() => Int, { description: "Seats in business, US carriers' domestic first among them." })
+  business: number;
+
+  @Field(() => Int, { description: 'Seats in economy, premium economy usually among them.' })
+  economy: number;
+
+  @Field(() => Int, { description: 'All three together.' })
+  total: number;
+}
+
 @ObjectType()
 export class Aircraft {
   @Field(() => String, { nullable: true, description: 'Boeing 787-9.' })
@@ -20,6 +38,15 @@ export class Aircraft {
 
   @Field(() => String, { nullable: true, description: 'The tail: N37502.' })
   registration: string | null;
+
+  /** Not served: the airline flying it, whose planes `fleet` counts (aircraft.resolver.ts). */
+  airlineIcao: string;
+
+  @Field(() => Seats, {
+    nullable: true,
+    description: "Added: the airline's seats per cabin; null when the provider doesn't say.",
+  })
+  seats: Seats | null;
 }
 
 @ObjectType({

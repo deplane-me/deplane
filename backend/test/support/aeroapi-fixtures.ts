@@ -115,9 +115,10 @@ export const aeroScheduled = (
   destination_lid: 'LAX',
   fa_flight_id: null,
   meal_service: '',
-  seats_cabin_business: 0,
+  // A US carrier's domestic first comes in the business column.
+  seats_cabin_business: 16,
   seats_cabin_coach: 150,
-  seats_cabin_first: 16,
+  seats_cabin_first: 0,
   ...overrides,
 });
 

@@ -180,6 +180,7 @@ describe('the AeroAPI adapter’s searches (e2e, against a stub)', () => {
       {
         id: 'UAL60-KSFO-2026-12-20',
         departure: { scheduledOut: '2026-12-21T06:55:00Z', estimatedOut: null },
+        aircraft: { seats: { first: 0, business: 16, economy: 150, total: 166 } },
       },
     ]);
     expect((await usage()).data.usage.spentUsd).toBe(0.02);

@@ -1,6 +1,7 @@
 import { milesBetween } from '../../geo.js';
 import { addDays, hours, localDateOf, minutes, zonedToUtc } from '../../time.js';
 import type { Observation, Times } from '../observation.js';
+import { typicalSeats } from './seats.js';
 import {
   DELAY_MINUTES,
   DIVERSION_AIRPORT,
@@ -174,6 +175,8 @@ export function observe(flight: FakeFlight, now: Date): Observation {
     ...gatesOf(flight, moment, times),
     registration: soon ? template.registration : null,
     aircraftType: template.aircraft,
+    // Always given, unlike AeroAPI's (its timetable only), so the fake shows them.
+    seats: typicalSeats(template.aircraft),
     inboundExternalId:
       soon && template.inbound !== undefined
         ? `FAKE-${template.inbound}-${inboundOrigin(template)}-${localDateOf(scheduled.out, origin.timeZone)}`

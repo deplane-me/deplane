@@ -24,6 +24,7 @@ const observation = (overrides: Partial<Observation> = {}): Observation => ({
   baggage: null,
   registration: 'N27965',
   aircraftType: 'B789',
+  seats: null,
   inboundExternalId: null,
   codeshares: ['ANZ9060', 'not-an-ident'],
   distanceMiles: 7856,
@@ -105,6 +106,61 @@ describe('nextState', () => {
     expect(nextState(before, placed(moved), moved, null, NOW)).toMatchObject({
       arrGate: '94',
       arrTerminal: 'C',
+    });
+  });
+
+  it('keeps the seat counts a timetable gave when a live record has none', () => {
+    const seats = { first: 0, business: 20, economy: 159 };
+    const timetable = observation({ kind: 'schedule', seats });
+    const before = stored(timetable);
+    expect(before).toMatchObject({ seatsFirst: 0, seatsBusiness: 20, seatsEconomy: 159 });
+    const live = observation({ seats: null });
+    const after = nextState(before, placed(live), live, null, NOW);
+    expect(after).toMatchObject({ kind: 'live', seatsBusiness: 20, seatsEconomy: 159 });
+    const later = observation({ kind: 'schedule', seats: null });
+    const stillLive = { ...before, ...after };
+    expect(nextState(stillLive, placed(later), later, null, NOW)).toMatchObject({
+      seatsFirst: 0,
+      seatsBusiness: 20,
+      seatsEconomy: 159,
+    });
+    const refiled = observation({
+      kind: 'schedule',
+      seats: { first: 0, business: 16, economy: 162 },
+    });
+    expect(nextState(stillLive, placed(refiled), refiled, null, NOW)).toMatchObject({
+      seatsBusiness: 16,
+      seatsEconomy: 162,
+    });
+  });
+
+  it('takes a live record’s seat counts only where there are none', () => {
+    const short = observation({ seats: { first: 0, business: 44, economy: 78 } });
+    expect(nextState(undefined, placed(short), short, null, NOW)).toMatchObject({
+      seatsBusiness: 44,
+      seatsEconomy: 78,
+    });
+    const filed = stored(
+      observation({ kind: 'schedule', seats: { first: 0, business: 44, economy: 120 } }),
+    );
+    expect(nextState(filed, placed(short), short, null, NOW)).toMatchObject({ seatsEconomy: 120 });
+  });
+
+  it('drops the seat counts when the aircraft is changed for another type', () => {
+    const before = stored(observation({ seats: { first: 0, business: 48, economy: 209 } }));
+    const swapped = observation({ aircraftType: 'B77W' });
+    expect(nextState(before, placed(swapped), swapped, null, NOW)).toMatchObject({
+      seatsFirst: null,
+      seatsBusiness: null,
+      seatsEconomy: null,
+    });
+    const other = observation({
+      aircraftType: 'B77W',
+      seats: { first: 0, business: 60, economy: 290 },
+    });
+    expect(nextState(before, placed(other), other, null, NOW)).toMatchObject({
+      seatsBusiness: 60,
+      seatsEconomy: 290,
     });
   });
 

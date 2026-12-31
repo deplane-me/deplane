@@ -1,3 +1,4 @@
+import { typicalSeats } from '../providers/fake/seats.js';
 import { knownAirport } from './airports.js';
 import { iataIdent } from './catalog.js';
 import type { Announcement, Flight } from './model.js';
@@ -125,6 +126,7 @@ export function timetableEntry(flight: Flight, now: number, asCodeshare: string 
   const origin = knownAirport(flight.origin);
   const destination = knownAirport(flight.destination);
   const ident = asCodeshare ?? flight.ident;
+  const seats = typicalSeats(flight.aircraftType);
   return {
     ident,
     ident_icao: ident,
@@ -146,8 +148,9 @@ export function timetableEntry(flight: Flight, now: number, asCodeshare: string 
     // FlightAware names the flight once it's tracking it.
     fa_flight_id: visibleAt(flight, now) ? flight.faFlightId : null,
     meal_service: '',
-    seats_cabin_business: 0,
-    seats_cabin_coach: 0,
-    seats_cabin_first: 0,
+    // 0 / 0 / 0 is FlightAware's "not known".
+    seats_cabin_business: seats?.business ?? 0,
+    seats_cabin_coach: seats?.economy ?? 0,
+    seats_cabin_first: seats?.first ?? 0,
   };
 }

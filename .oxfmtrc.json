@@ -11,6 +11,7 @@
     "**/dist/**",
     "backend/openapi.json",
     "backend/schema.graphql",
+    "backend/src/reference/data/aircraft.json",
     "frontend/src/**/*.gen.ts",
     "frontend/src/gql/**",
     "frontend/src/styles/tokens.*",

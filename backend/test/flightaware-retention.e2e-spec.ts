@@ -40,6 +40,10 @@ describe('FlightAware’s raw data past its time (e2e, against a stub)', () => {
   const x = retained(port);
 
   it('keeps everything 25 days from when it came, then clears the raw data and keeps the flight’s record', async () => {
+    // There to be cleared: the stub's answers give seat counts.
+    expect(
+      await x.one(sql`select seats_economy from flight_state where data_source = 'live'`),
+    ).toEqual({ seats_economy: 209 });
     // The add's answer is 25 days old to the second: not yet past.
     x.at(ADDED + days(25) - 1000);
     expect((await x.retention.sweep()).counts).toMatchObject({ observations: 0, flightState: 0 });
@@ -76,6 +80,7 @@ describe('FlightAware’s raw data past its time (e2e, against a stub)', () => {
       departureTerminal: null,
       registration: null,
       aircraftType: null,
+      seats: null,
       inboundExternalId: null,
       codeshares: [],
       status: null,
@@ -95,6 +100,9 @@ describe('FlightAware’s raw data past its time (e2e, against a stub)', () => {
       baggage: null,
       aircraft_registration: null,
       aircraft_type_code: null,
+      seats_first: null,
+      seats_business: null,
+      seats_economy: null,
       inbound_external_id: null,
       provider_status: null,
       phase: 'en_route',

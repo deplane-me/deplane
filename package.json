@@ -27,6 +27,7 @@
     "api:types:check": "npm exec --workspace backend -- vitest run --project unit test/openapi.spec.ts test/schema.spec.ts",
     "lint:infra": "scripts/lint-infra.sh",
     "reference:build": "node scripts/build-reference.ts",
+    "aircraft:build": "node scripts/build-aircraft.ts",
     "tokens": "node scripts/tokens.ts",
     "audit": "node scripts/audit.ts",
     "release": "node scripts/release.ts",

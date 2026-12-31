@@ -55,11 +55,11 @@ export {
   flightDesignators,
   flightLegs,
   flightObservations,
-  flightPositions,
   flightState,
   providerRefs,
   tracking,
 } from '../flights/flights.table.js';
+export { flightPositions } from '../flights/flight-positions.table.js';
 export { savedFlights } from '../flights/saved-flights.table.js';
 export { usualTerminals } from '../flights/usual-terminals.table.js';
 export { layoutMatchStats } from '../airport-layouts/match-stats.table.js';

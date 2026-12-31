@@ -1,0 +1,1118 @@
+{
+  "checkedFleets": {
+    "UAL": ["B737", "B739", "B753", "B763", "B764", "B772", "B77W", "B788", "B789", "B78X"],
+    "DAL": ["A21N", "A319", "A321", "A332", "A333", "A339", "B738", "B739", "B753", "B764", "BCS3"],
+    "AAL": ["A321", "B772", "B77W", "B789"],
+    "JBU": ["A21N", "A320", "BCS3"],
+    "ASA": ["B38M", "B39M", "B739"]
+  },
+  "types": {
+    "A318": {
+      "delivered": 80,
+      "by": "Airbus",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Airbus_A320_family",
+      "airlines": {
+        "basis": "DELIVERED",
+        "asOf": "2026-09-30",
+        "source": "https://en.wikipedia.org/wiki/List_of_Airbus_A320_family_orders_and_deliveries",
+        "most": [
+          {
+            "name": "Air France",
+            "count": 18,
+            "color": "#D60019"
+          },
+          {
+            "name": "LATAM",
+            "count": 15,
+            "color": "#1B0089"
+          },
+          {
+            "name": "Frontier",
+            "count": 9,
+            "color": "#006643"
+          },
+          {
+            "name": "TAROM",
+            "count": 4,
+            "color": "#01185B"
+          },
+          {
+            "name": "British Airways",
+            "count": 2,
+            "color": "#CF3434"
+          }
+        ]
+      }
+    },
+    "A319": {
+      "delivered": 1484,
+      "by": "Airbus",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Airbus_A320_family",
+      "airlines": {
+        "basis": "DELIVERED",
+        "asOf": "2026-09-30",
+        "source": "https://en.wikipedia.org/wiki/List_of_Airbus_A320_family_orders_and_deliveries",
+        "most": [
+          {
+            "name": "easyJet",
+            "count": 172,
+            "color": "#FF6700"
+          },
+          {
+            "name": "American",
+            "count": 101,
+            "color": "#0078D2"
+          },
+          {
+            "name": "Delta",
+            "count": 77,
+            "color": "#991932"
+          },
+          {
+            "name": "United",
+            "count": 55,
+            "color": "#0033A0"
+          },
+          {
+            "name": "LATAM",
+            "count": 51,
+            "color": "#EE1650"
+          }
+        ]
+      }
+    },
+    "A320": {
+      "delivered": 4752,
+      "by": "Airbus",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Airbus_A320_family",
+      "airlines": {
+        "basis": "DELIVERED",
+        "asOf": "2026-09-30",
+        "source": "https://en.wikipedia.org/wiki/List_of_Airbus_A320_family_orders_and_deliveries",
+        "most": [
+          {
+            "name": "AirAsia",
+            "count": 188,
+            "color": "#EA4335"
+          },
+          {
+            "name": "easyJet",
+            "count": 149,
+            "color": "#FF6700"
+          },
+          {
+            "name": "LATAM",
+            "count": 146,
+            "color": "#1B0089"
+          },
+          {
+            "name": "JetBlue",
+            "count": 132,
+            "color": "#003879"
+          },
+          {
+            "name": "China Eastern",
+            "count": 124,
+            "color": "#DA0618"
+          }
+        ]
+      }
+    },
+    "A321": {
+      "delivered": 1784,
+      "by": "Airbus",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Airbus_A320_family",
+      "airlines": {
+        "basis": "DELIVERED",
+        "asOf": "2026-09-30",
+        "source": "https://en.wikipedia.org/wiki/List_of_Airbus_A320_family_orders_and_deliveries",
+        "most": [
+          {
+            "name": "American",
+            "count": 192,
+            "color": "#0078D2"
+          },
+          {
+            "name": "Delta",
+            "count": 127,
+            "color": "#991932"
+          },
+          {
+            "name": "China Southern",
+            "count": 77,
+            "color": "#0093D0"
+          },
+          {
+            "name": "China Eastern",
+            "count": 72,
+            "color": "#083092"
+          },
+          {
+            "name": "Turkish Airlines",
+            "count": 65,
+            "color": "#CF2127"
+          }
+        ]
+      }
+    },
+    "A19N": {
+      "delivered": 46,
+      "by": "Airbus",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Airbus_A320neo_family",
+      "airlines": {
+        "basis": "DELIVERED",
+        "asOf": "2026-09-30",
+        "source": "https://en.wikipedia.org/wiki/List_of_Airbus_A320neo_family_orders_and_deliveries",
+        "most": [
+          {
+            "name": "Xizang Airlines",
+            "count": 16,
+            "color": "#FEE000"
+          },
+          {
+            "name": "Air China",
+            "count": 9,
+            "color": "#EE1F24"
+          },
+          {
+            "name": "China Southern",
+            "count": 9,
+            "color": "#0093D0"
+          },
+          {
+            "name": "West Air",
+            "count": 2,
+            "color": "#531670"
+          }
+        ]
+      }
+    },
+    "A20N": {
+      "delivered": 2537,
+      "by": "Airbus",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Airbus_A320neo_family",
+      "airlines": {
+        "basis": "DELIVERED",
+        "asOf": "2026-09-30",
+        "source": "https://en.wikipedia.org/wiki/List_of_Airbus_A320neo_family_orders_and_deliveries",
+        "most": [
+          {
+            "name": "IndiGo",
+            "count": 230,
+            "color": "#3846A0"
+          },
+          {
+            "name": "Frontier",
+            "count": 95,
+            "color": "#006643"
+          },
+          {
+            "name": "China Eastern",
+            "count": 93,
+            "color": "#DA0618"
+          },
+          {
+            "name": "easyJet",
+            "count": 79,
+            "color": "#FF6700"
+          },
+          {
+            "name": "Lufthansa",
+            "count": 66,
+            "color": "#FFAD00"
+          }
+        ]
+      }
+    },
+    "A21N": {
+      "delivered": 2341,
+      "by": "Airbus",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Airbus_A320neo_family",
+      "airlines": {
+        "basis": "DELIVERED",
+        "asOf": "2026-09-30",
+        "source": "https://en.wikipedia.org/wiki/List_of_Airbus_A320neo_family_orders_and_deliveries",
+        "most": [
+          {
+            "name": "Wizz Air",
+            "count": 212,
+            "color": "#C12B8B"
+          },
+          {
+            "name": "IndiGo",
+            "count": 204,
+            "color": "#3846A0"
+          },
+          {
+            "name": "Delta",
+            "count": 106,
+            "color": "#E01A33"
+          },
+          {
+            "name": "American",
+            "count": 86,
+            "color": "#0078D2"
+          },
+          {
+            "name": "Pegasus",
+            "count": 71,
+            "color": "#FFA700"
+          }
+        ]
+      }
+    },
+    "A332": {
+      "delivered": 662,
+      "by": "Airbus",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Airbus_A330",
+      "airlines": {
+        "basis": "DELIVERED",
+        "asOf": "2026-09-30",
+        "source": "https://en.wikipedia.org/wiki/List_of_Airbus_A330_orders_and_deliveries",
+        "most": [
+          {
+            "name": "China Eastern",
+            "count": 33,
+            "color": "#083092"
+          },
+          {
+            "name": "Air China",
+            "count": 30,
+            "color": "#EE1F24"
+          },
+          {
+            "name": "Emirates",
+            "count": 28,
+            "color": "#B8975A"
+          },
+          {
+            "name": "Hawaiian",
+            "count": 19,
+            "color": "#582C83"
+          },
+          {
+            "name": "China Southern",
+            "count": 16,
+            "color": "#0093D0"
+          },
+          {
+            "name": "Iberia",
+            "count": 16,
+            "color": "#F6A100"
+          }
+        ]
+      }
+    },
+    "A333": {
+      "delivered": 776,
+      "by": "Airbus",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Airbus_A330",
+      "airlines": {
+        "basis": "DELIVERED",
+        "asOf": "2026-09-30",
+        "source": "https://en.wikipedia.org/wiki/List_of_Airbus_A330_orders_and_deliveries",
+        "most": [
+          {
+            "name": "Cathay Pacific",
+            "count": 49,
+            "color": "#006165"
+          },
+          {
+            "name": "China Southern",
+            "count": 34,
+            "color": "#0093D0"
+          },
+          {
+            "name": "China Eastern",
+            "count": 33,
+            "color": "#083092"
+          },
+          {
+            "name": "Delta",
+            "count": 31,
+            "color": "#991932"
+          },
+          {
+            "name": "Turkish Airlines",
+            "count": 30,
+            "color": "#CF2127"
+          }
+        ]
+      }
+    },
+    "A338": {
+      "delivered": 8,
+      "by": "Airbus",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Airbus_A330",
+      "airlines": {
+        "basis": "DELIVERED",
+        "asOf": "2026-09-30",
+        "source": "https://en.wikipedia.org/wiki/List_of_Airbus_A330_orders_and_deliveries",
+        "most": [
+          {
+            "name": "Kuwait Airways",
+            "count": 4,
+            "color": "#1C2B5D"
+          },
+          {
+            "name": "Uganda Airlines",
+            "count": 2,
+            "color": "#FFD52A"
+          },
+          {
+            "name": "Air Greenland",
+            "count": 1,
+            "color": "#C5122F"
+          }
+        ]
+      }
+    },
+    "A339": {
+      "delivered": 197,
+      "by": "Airbus",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Airbus_A330",
+      "airlines": {
+        "basis": "DELIVERED",
+        "asOf": "2026-09-30",
+        "source": "https://en.wikipedia.org/wiki/List_of_Airbus_A330_orders_and_deliveries",
+        "most": [
+          {
+            "name": "Delta",
+            "count": 37,
+            "color": "#E01A33"
+          },
+          {
+            "name": "Cebu Pacific",
+            "count": 14,
+            "color": "#05A7E0"
+          },
+          {
+            "name": "TAP Air Portugal",
+            "count": 10,
+            "color": "#71BD49"
+          },
+          {
+            "name": "ITA Airways",
+            "count": 9,
+            "color": "#0073D2"
+          },
+          {
+            "name": "Condor",
+            "count": 7,
+            "color": "#FFAD00"
+          }
+        ]
+      }
+    },
+    "A359": {
+      "delivered": 625,
+      "by": "Airbus",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Airbus_A350",
+      "airlines": {
+        "basis": "DELIVERED",
+        "asOf": "2026-09-30",
+        "source": "https://en.wikipedia.org/wiki/List_of_Airbus_A350_orders_and_deliveries",
+        "most": [
+          {
+            "name": "Singapore Airlines",
+            "count": 65,
+            "color": "#FEA200"
+          },
+          {
+            "name": "Air France",
+            "count": 40,
+            "color": "#002157"
+          },
+          {
+            "name": "Turkish Airlines",
+            "count": 35,
+            "color": "#CF2127"
+          },
+          {
+            "name": "Qatar Airways",
+            "count": 34,
+            "color": "#5D0533"
+          },
+          {
+            "name": "Delta",
+            "count": 33,
+            "color": "#E01A33"
+          }
+        ]
+      }
+    },
+    "A35K": {
+      "delivered": 124,
+      "by": "Airbus",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Airbus_A350",
+      "airlines": {
+        "basis": "DELIVERED",
+        "asOf": "2026-09-30",
+        "source": "https://en.wikipedia.org/wiki/List_of_Airbus_A350_orders_and_deliveries",
+        "most": [
+          {
+            "name": "Qatar Airways",
+            "count": 30,
+            "color": "#5D0533"
+          },
+          {
+            "name": "British Airways",
+            "count": 18,
+            "color": "#075AAA"
+          },
+          {
+            "name": "Cathay Pacific",
+            "count": 18,
+            "color": "#006165"
+          },
+          {
+            "name": "Etihad",
+            "count": 12,
+            "color": "#BD8B13"
+          },
+          {
+            "name": "Japan Airlines",
+            "count": 11,
+            "color": "#CC0000"
+          }
+        ]
+      }
+    },
+    "B737": {
+      "delivered": 1130,
+      "by": "Boeing",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Boeing_737_Next_Generation",
+      "airlines": {
+        "basis": "FLYING",
+        "asOf": "2026-12-09",
+        "source": "https://en.wikipedia.org/wiki/List_of_Boeing_737_operators",
+        "most": [
+          {
+            "name": "Southwest",
+            "count": 305,
+            "color": "#FFBF27"
+          },
+          {
+            "name": "United",
+            "count": 40,
+            "color": "#0033A0"
+          },
+          {
+            "name": "China Eastern",
+            "count": 37,
+            "color": "#DA0618"
+          },
+          {
+            "name": "WestJet",
+            "count": 36,
+            "color": "#00ABA6"
+          }
+        ]
+      }
+    },
+    "B738": {
+      "delivered": 4989,
+      "by": "Boeing",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Boeing_737_Next_Generation",
+      "airlines": {
+        "basis": "FLYING",
+        "asOf": "2026-12-09",
+        "source": "https://en.wikipedia.org/wiki/List_of_Boeing_737_operators",
+        "most": [
+          {
+            "name": "Ryanair",
+            "count": 409,
+            "color": "#F1C933"
+          },
+          {
+            "name": "American",
+            "count": 303,
+            "color": "#0078D2"
+          },
+          {
+            "name": "Southwest",
+            "count": 198,
+            "color": "#FFBF27"
+          },
+          {
+            "name": "United",
+            "count": 141,
+            "color": "#0033A0"
+          },
+          {
+            "name": "Hainan",
+            "count": 135,
+            "color": "#E90011"
+          }
+        ]
+      }
+    },
+    "B739": {
+      "delivered": 557,
+      "by": "Boeing",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Boeing_737_Next_Generation",
+      "airlines": {
+        "basis": "FLYING",
+        "asOf": "2026-12-09",
+        "source": "https://en.wikipedia.org/wiki/List_of_Boeing_737_operators",
+        "most": [
+          {
+            "name": "Delta",
+            "count": 163,
+            "color": "#991932"
+          },
+          {
+            "name": "United",
+            "count": 148,
+            "color": "#0033A0"
+          },
+          {
+            "name": "Alaska",
+            "count": 79,
+            "color": "#45A9C5"
+          },
+          {
+            "name": "Lion Air",
+            "count": 59,
+            "color": "#E30613"
+          }
+        ]
+      }
+    },
+    "B762": {
+      "delivered": 249,
+      "by": "Boeing",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Boeing_767"
+    },
+    "B763": {
+      "delivered": 687,
+      "by": "Boeing",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Boeing_767",
+      "airlines": {
+        "basis": "FLYING",
+        "asOf": "2026-12-27",
+        "source": "https://en.wikipedia.org/wiki/List_of_Boeing_767_operators",
+        "most": [
+          {
+            "name": "Delta",
+            "count": 37,
+            "color": "#991932"
+          },
+          {
+            "name": "United",
+            "count": 37,
+            "color": "#0033A0"
+          },
+          {
+            "name": "Japan Airlines",
+            "count": 24,
+            "color": "#CC0000"
+          },
+          {
+            "name": "ANA",
+            "count": 15,
+            "color": "#00AAE9"
+          }
+        ]
+      }
+    },
+    "B764": {
+      "delivered": 38,
+      "by": "Boeing",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Boeing_767",
+      "airlines": {
+        "basis": "FLYING",
+        "asOf": "2026-12-27",
+        "source": "https://en.wikipedia.org/wiki/List_of_Boeing_767_operators",
+        "most": [
+          {
+            "name": "Delta",
+            "count": 21,
+            "color": "#E01A33"
+          },
+          {
+            "name": "United",
+            "count": 16,
+            "color": "#0033A0"
+          }
+        ]
+      }
+    },
+    "B772": {
+      "delivered": 510,
+      "by": "Boeing",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Boeing_777",
+      "airlines": {
+        "basis": "DELIVERED",
+        "asOf": "2026-09-30",
+        "source": "https://en.wikipedia.org/wiki/List_of_Boeing_777_orders_and_deliveries",
+        "most": [
+          {
+            "name": "United",
+            "count": 80,
+            "color": "#0033A0"
+          },
+          {
+            "name": "British Airways",
+            "count": 49,
+            "color": "#CF3434"
+          },
+          {
+            "name": "American",
+            "count": 47,
+            "color": "#0078D2"
+          },
+          {
+            "name": "Singapore Airlines",
+            "count": 46,
+            "color": "#FEA200"
+          },
+          {
+            "name": "ANA",
+            "count": 28,
+            "color": "#00AAE9"
+          }
+        ]
+      }
+    },
+    "B773": {
+      "delivered": 60,
+      "by": "Boeing",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Boeing_777",
+      "airlines": {
+        "basis": "DELIVERED",
+        "asOf": "2026-09-30",
+        "source": "https://en.wikipedia.org/wiki/List_of_Boeing_777_orders_and_deliveries",
+        "most": [
+          {
+            "name": "Cathay Pacific",
+            "count": 12,
+            "color": "#006165"
+          },
+          {
+            "name": "Singapore Airlines",
+            "count": 12,
+            "color": "#FEA200"
+          },
+          {
+            "name": "ANA",
+            "count": 7,
+            "color": "#13448F"
+          },
+          {
+            "name": "Japan Airlines",
+            "count": 7,
+            "color": "#CC0000"
+          },
+          {
+            "name": "Thai Airways",
+            "count": 6,
+            "color": "#380F62"
+          }
+        ]
+      }
+    },
+    "B77L": {
+      "delivered": 61,
+      "by": "Boeing",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Boeing_777",
+      "airlines": {
+        "basis": "DELIVERED",
+        "asOf": "2026-09-30",
+        "source": "https://en.wikipedia.org/wiki/List_of_Boeing_777_orders_and_deliveries",
+        "most": [
+          {
+            "name": "Delta",
+            "count": 10,
+            "color": "#003A70"
+          },
+          {
+            "name": "Emirates",
+            "count": 10,
+            "color": "#DA2027"
+          },
+          {
+            "name": "Qatar Airways",
+            "count": 9,
+            "color": "#5D0533"
+          },
+          {
+            "name": "Air India",
+            "count": 8,
+            "color": "#B8874B"
+          },
+          {
+            "name": "Air Canada",
+            "count": 6,
+            "color": "#F01428"
+          },
+          {
+            "name": "Ethiopian",
+            "count": 6,
+            "color": "#559046"
+          }
+        ]
+      }
+    },
+    "B77W": {
+      "delivered": 833,
+      "by": "Boeing",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Boeing_777",
+      "airlines": {
+        "basis": "DELIVERED",
+        "asOf": "2026-09-30",
+        "source": "https://en.wikipedia.org/wiki/List_of_Boeing_777_orders_and_deliveries",
+        "most": [
+          {
+            "name": "Emirates",
+            "count": 114,
+            "color": "#B8975A"
+          },
+          {
+            "name": "Cathay Pacific",
+            "count": 49,
+            "color": "#006165"
+          },
+          {
+            "name": "Qatar Airways",
+            "count": 48,
+            "color": "#5D0533"
+          },
+          {
+            "name": "Air France",
+            "count": 36,
+            "color": "#002157"
+          },
+          {
+            "name": "Saudia",
+            "count": 33,
+            "color": "#A69463"
+          },
+          {
+            "name": "Turkish Airlines",
+            "count": 33,
+            "color": "#CF2127"
+          }
+        ]
+      }
+    },
+    "B788": {
+      "delivered": 401,
+      "by": "Boeing",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/List_of_Boeing_787_orders_and_deliveries",
+      "airlines": {
+        "basis": "DELIVERED",
+        "asOf": "2026-09-30",
+        "source": "https://en.wikipedia.org/wiki/List_of_Boeing_787_orders_and_deliveries",
+        "most": [
+          {
+            "name": "American",
+            "count": 37,
+            "color": "#0078D2"
+          },
+          {
+            "name": "ANA",
+            "count": 36,
+            "color": "#00AAE9"
+          },
+          {
+            "name": "Japan Airlines",
+            "count": 31,
+            "color": "#CC0000"
+          },
+          {
+            "name": "Qatar Airways",
+            "count": 30,
+            "color": "#5D0533"
+          },
+          {
+            "name": "Air India",
+            "count": 27,
+            "color": "#B8874B"
+          }
+        ]
+      }
+    },
+    "B789": {
+      "delivered": 782,
+      "by": "Boeing",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/List_of_Boeing_787_orders_and_deliveries",
+      "airlines": {
+        "basis": "DELIVERED",
+        "asOf": "2026-09-30",
+        "source": "https://en.wikipedia.org/wiki/List_of_Boeing_787_orders_and_deliveries",
+        "most": [
+          {
+            "name": "United",
+            "count": 62,
+            "color": "#0033A0"
+          },
+          {
+            "name": "ANA",
+            "count": 45,
+            "color": "#00AAE9"
+          },
+          {
+            "name": "Etihad",
+            "count": 37,
+            "color": "#BD8B13"
+          },
+          {
+            "name": "American",
+            "count": 33,
+            "color": "#0078D2"
+          },
+          {
+            "name": "Air Canada",
+            "count": 32,
+            "color": "#F01428"
+          }
+        ]
+      }
+    },
+    "B78X": {
+      "delivered": 146,
+      "by": "Boeing",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/List_of_Boeing_787_orders_and_deliveries",
+      "airlines": {
+        "basis": "DELIVERED",
+        "asOf": "2026-09-30",
+        "source": "https://en.wikipedia.org/wiki/List_of_Boeing_787_orders_and_deliveries",
+        "most": [
+          {
+            "name": "Singapore Airlines",
+            "count": 28,
+            "color": "#FEA200"
+          },
+          {
+            "name": "United",
+            "count": 21,
+            "color": "#0033A0"
+          },
+          {
+            "name": "Air France–KLM",
+            "count": 15,
+            "color": "#002157"
+          },
+          {
+            "name": "British Airways",
+            "count": 12,
+            "color": "#CF3434"
+          },
+          {
+            "name": "ANA",
+            "count": 11,
+            "color": "#00AAE9"
+          },
+          {
+            "name": "EVA Air",
+            "count": 11,
+            "color": "#009B45"
+          }
+        ]
+      }
+    },
+    "A388": {
+      "delivered": 251,
+      "by": "Airbus",
+      "asOf": "2021-12-31",
+      "source": "https://en.wikipedia.org/wiki/List_of_Airbus_A380_orders_and_deliveries",
+      "airlines": {
+        "basis": "DELIVERED",
+        "asOf": "2021-12-31",
+        "source": "https://en.wikipedia.org/wiki/List_of_Airbus_A380_orders_and_deliveries",
+        "most": [
+          {
+            "name": "Emirates",
+            "count": 123,
+            "color": "#B8975A"
+          },
+          {
+            "name": "Singapore Airlines",
+            "count": 24,
+            "color": "#FEA200"
+          },
+          {
+            "name": "Lufthansa",
+            "count": 14,
+            "color": "#05164D"
+          },
+          {
+            "name": "British Airways",
+            "count": 12,
+            "color": "#075AAA"
+          },
+          {
+            "name": "Qantas",
+            "count": 12,
+            "color": "#E40000"
+          }
+        ]
+      }
+    },
+    "BCS1": {
+      "delivered": 75,
+      "by": "Airbus",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/List_of_Airbus_A220_orders_and_deliveries",
+      "airlines": {
+        "basis": "FLYING",
+        "asOf": "2026-11-30",
+        "source": "https://en.wikipedia.org/wiki/List_of_Airbus_A220_operators",
+        "most": [
+          {
+            "name": "Delta",
+            "count": 45,
+            "color": "#003A70"
+          },
+          {
+            "name": "ITA Airways",
+            "count": 12,
+            "color": "#0073D2"
+          },
+          {
+            "name": "Swiss",
+            "count": 9,
+            "color": "#E30613"
+          }
+        ]
+      }
+    },
+    "BCS3": {
+      "delivered": 494,
+      "by": "Airbus",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/List_of_Airbus_A220_orders_and_deliveries",
+      "airlines": {
+        "basis": "FLYING",
+        "asOf": "2026-11-30",
+        "source": "https://en.wikipedia.org/wiki/List_of_Airbus_A220_operators",
+        "most": [
+          {
+            "name": "JetBlue",
+            "count": 70,
+            "color": "#003879"
+          },
+          {
+            "name": "Breeze",
+            "count": 69,
+            "color": "#5BB7E5"
+          },
+          {
+            "name": "Air France",
+            "count": 60,
+            "color": "#D60019"
+          },
+          {
+            "name": "airBaltic",
+            "count": 54,
+            "color": "#C4D600"
+          },
+          {
+            "name": "Delta",
+            "count": 53,
+            "color": "#991932"
+          }
+        ]
+      }
+    },
+    "B752": {
+      "delivered": 913,
+      "by": "Boeing",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Boeing_757"
+    },
+    "B753": {
+      "delivered": 55,
+      "by": "Boeing",
+      "asOf": "2026-11-30",
+      "source": "https://en.wikipedia.org/wiki/Boeing_757"
+    },
+    "CRJ2": {
+      "delivered": 709,
+      "by": "Bombardier",
+      "asOf": "2015-06-30",
+      "source": "https://en.wikipedia.org/wiki/Bombardier_CRJ100/200"
+    },
+    "CRJ7": {
+      "delivered": 330,
+      "by": "Bombardier",
+      "asOf": "2021-01-01",
+      "source": "https://en.wikipedia.org/wiki/Bombardier_CRJ700_series"
+    },
+    "CRJ9": {
+      "delivered": 487,
+      "by": "Bombardier",
+      "asOf": "2021-01-01",
+      "source": "https://en.wikipedia.org/wiki/Bombardier_CRJ700_series"
+    },
+    "CRJX": {
+      "delivered": 63,
+      "by": "Bombardier",
+      "asOf": "2021-01-01",
+      "source": "https://en.wikipedia.org/wiki/Bombardier_CRJ700_series"
+    },
+    "E170": {
+      "delivered": 191,
+      "by": "Embraer",
+      "asOf": "2026-09-30",
+      "source": "https://en.wikipedia.org/wiki/Embraer_E-Jet_family"
+    },
+    "E175": {
+      "delivered": 840,
+      "by": "Embraer",
+      "asOf": "2026-09-30",
+      "source": "https://en.wikipedia.org/wiki/Embraer_E-Jet_family"
+    },
+    "E190": {
+      "delivered": 568,
+      "by": "Embraer",
+      "asOf": "2026-09-30",
+      "source": "https://en.wikipedia.org/wiki/Embraer_E-Jet_family"
+    },
+    "E195": {
+      "delivered": 172,
+      "by": "Embraer",
+      "asOf": "2026-09-30",
+      "source": "https://en.wikipedia.org/wiki/Embraer_E-Jet_family"
+    },
+    "E290": {
+      "delivered": 42,
+      "by": "Embraer",
+      "asOf": "2026-09-30",
+      "source": "https://en.wikipedia.org/wiki/Embraer_E-Jet_E2_family"
+    },
+    "E295": {
+      "delivered": 182,
+      "by": "Embraer",
+      "asOf": "2026-09-30",
+      "source": "https://en.wikipedia.org/wiki/Embraer_E-Jet_E2_family"
+    }
+  }
+}

@@ -7,7 +7,7 @@ const FLIGHT = `
   id number localDepartureDate phase codeshares saved observedAt nextPollAt distanceMiles progress
   airline { icao iata name }
   origin { icao iata timeZone } destination { icao iata } divertedTo { icao iata }
-  aircraft { type typeCode registration }
+  aircraft { type typeCode registration seats { first business economy total } }
   departure { gate gateWas gateChangedAt terminal scheduledOut estimatedOut actualOut scheduledOff actualOff }
   arrival { gate baggage scheduledIn estimatedIn actualIn actualOn }
   changes { at field old new text }

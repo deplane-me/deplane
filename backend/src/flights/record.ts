@@ -1,5 +1,5 @@
 import type { DataSource } from '../data-source.js';
-import { departureOf, pickTimes, type Times } from '../providers/observation.js';
+import { departureOf, pickTimes, type Seats, type Times } from '../providers/observation.js';
 import type { flightLegs, flightState } from '../sourced/gate.js';
 import { flightId } from './flight-id.js';
 import { type Phase, phaseOf } from './phase.js';
@@ -27,6 +27,8 @@ export interface FlightRecord {
   codeshares: string[];
   distanceMiles: number | null;
   aircraftTypeCode: string | null;
+  /** The airline's scheduled seats per cabin, when the provider gave them. */
+  seats: Seats | null;
   registration: string | null;
   times: Times;
   depGate: string | null;
@@ -50,6 +52,12 @@ export type LegRow = typeof flightLegs.$inferSelect;
 export type StateRow = typeof flightState.$inferSelect;
 
 export const timesOf = (state: StateRow): Times => pickTimes(state);
+
+/** A state's seat counts, or null when it has none. */
+const seatsOf = (state: StateRow): Seats | null =>
+  state.seatsFirst === null || state.seatsBusiness === null || state.seatsEconomy === null
+    ? null
+    : { first: state.seatsFirst, business: state.seatsBusiness, economy: state.seatsEconomy };
 
 /** A stored leg as a record. */
 export function fromState(
@@ -81,6 +89,7 @@ export function fromState(
     codeshares: extra.codeshares,
     distanceMiles: state.distanceMiles,
     aircraftTypeCode: state.aircraftTypeCode,
+    seats: seatsOf(state),
     registration: state.aircraftRegistration,
     times: timesOf(state),
     depGate: state.depGate,
@@ -119,6 +128,7 @@ export function fromPlaced(placed: Placed, observedAt: Date): FlightRecord {
     codeshares: observation.codeshares.toSorted(),
     distanceMiles: observation.distanceMiles,
     aircraftTypeCode: observation.aircraftType,
+    seats: observation.seats,
     registration: observation.registration,
     times: observation.times,
     depGate: observation.departureGate,
