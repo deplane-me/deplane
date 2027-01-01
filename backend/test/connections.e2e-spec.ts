@@ -59,6 +59,12 @@ describe('a Live Activity’s connection (e2e, fake provider, APNs stub)', () =>
       departs: seconds('2026-11-28T01:30:00Z'),
       departsScheduled: seconds('2026-11-28T01:30:00Z'),
       verdict: 'SAFE',
+      flightId: 'UAL1176-KLAX-2026-11-27',
+      airlineIcao: 'UAL',
+      arrives: seconds('2026-11-28T02:55:00Z'),
+      arrivesScheduled: seconds('2026-11-28T02:55:00Z'),
+      arrivalTerminal: '3',
+      arrivalTimeZone: 'America/Los_Angeles',
     });
     // Saving it asked about it alone, nothing about the shuttle.
     expect(await t.calls()).toBeLessThanOrEqual(calls + 2);

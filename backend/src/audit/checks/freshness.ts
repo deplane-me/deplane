@@ -1,4 +1,5 @@
 import { priorityOf, stateFrom } from '../../push/activity.js';
+import { cardMoments, EVERY_DOORS_SHUT } from '../../push/card-moments.js';
 import { verdictOf } from '../../push/connection.js';
 import { EVERY_MINIMUM } from '../../push/usual-minimum.js';
 import {
@@ -79,7 +80,7 @@ function expectedStale(at: string | null, sentAt: number | undefined) {
 
 export const staleDate: Check = {
   name: 'stale-date',
-  rule: 'A Live Activity start, update or redraw’s stale-date is the flight’s next poll plus 15 minutes, within 2 minutes: the poll.planned of the same poll, else the latest before it; while the flight is on its way (off the gate or in the air, not down), no later than 15 minutes after the push, so it’s drawn again even if a redraw is lost. More than 5 minutes off in a poll is certain; outside a poll (a start between polls, a token reported, a redraw) it’s worth a look.',
+  rule: 'A Live Activity start, update or redraw’s stale-date is the flight’s next poll plus 15 minutes, within 2 minutes: the poll.planned of the same poll, else the latest before it; while the flight is on its way (off the gate or in the air, not down), no later than 15 minutes after the push, so it’s drawn again even if a redraw is lost; or sooner, as its card next changes by itself (boarding, the doors, a new gate no longer news, takeoff, landing). More than 5 minutes off in a poll is certain; outside a poll (a start between polls, a token reported, a redraw) it’s worth a look.',
   run(events) {
     const planned = ofKind(events, 'poll.planned');
     return ofKind(events, 'push.queued').flatMap((event) => {
@@ -93,10 +94,16 @@ export const staleDate: Check = {
       const stale = detail.payload.aps['stale-date'];
       const want = expectedStale(at, onItsWayAt(detail.payload.aps));
       if (want === undefined) {
+        if (atCardChange(event, detail.payload.aps, Infinity)) {
+          return [];
+        }
         const message = 'A stale-date, but polling had stopped';
         return stale === undefined ? [] : [finding(this.name, 'look', message, [event, plan])];
       }
       const { expected } = want;
+      if (atCardChange(event, detail.payload.aps, expected)) {
+        return [];
+      }
       const off = typeof stale === 'number' ? Math.abs(stale - expected) : Infinity;
       if (off <= STALE_SLACK_S) {
         return [];
@@ -109,6 +116,20 @@ export const staleDate: Check = {
     });
   },
 };
+
+/** Whether a push goes stale as its card next changes by itself (push/card-moments.ts), sooner than it would otherwise. */
+function atCardChange(push: TrailEvent, aps: Record<string, unknown>, expected: number): boolean {
+  const state = stateFrom(aps['content-state']);
+  const stale = aps['stale-date'];
+  // It doesn't say when its airline shuts the doors: any that one does.
+  return (
+    state !== null &&
+    typeof stale === 'number' &&
+    stale < expected &&
+    stale > seconds(push.at) &&
+    EVERY_DOORS_SHUT.some((doors) => cardMoments(state, doors).includes(stale))
+  );
+}
 
 const DAY_S = 24 * 60 * 60;
 

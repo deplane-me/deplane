@@ -2,7 +2,8 @@ import type { z } from 'zod';
 
 import { isDownWithoutGate } from '../../flights/phase.js';
 import { type PollSchedule, SHIPPED_SCHEDULE } from '../../flights/poll-schedule.js';
-import { sameState, stateFrom } from '../../push/activity.js';
+import { type ContentState, sameState, stateFrom } from '../../push/activity.js';
+import { cardMoments, EVERY_DOORS_SHUT } from '../../push/card-moments.js';
 import { minutes } from '../../time.js';
 import {
   causedBy,
@@ -174,23 +175,41 @@ export const activityStart: Check = {
 // job started, so two a full 10 minutes apart can read a moment less.
 const REDRAW_SLACK_MS = 30_000;
 
+const changedSince = (detail: z.infer<typeof QueuedDetail>, shown: ContentState): string | null =>
+  sameState(stateFrom(detail.previous), shown)
+    ? null
+    : 'A redraw whose state differs from the last sent: that’s an update';
+
 /** What's wrong with a redraw, given the last push queued to its activity before it; null if nothing. */
-function redrawProblem(detail: z.infer<typeof QueuedDetail>, gap: number): string | null {
+function redrawProblem(
+  detail: z.infer<typeof QueuedDetail>,
+  at: Date,
+  before: Date | undefined,
+): string | null {
   const shown = stateFrom(detail.payload.aps['content-state']);
+  const gap = before === undefined ? Infinity : at.getTime() - before.getTime();
+  if (shown?.phase === 'SCHEDULED') {
+    // The push doesn't say when its airline shuts the doors: any that one does.
+    const changed = EVERY_DOORS_SHUT.flatMap((doors) => cardMoments(shown, doors)).some(
+      (each) => each * 1000 <= at.getTime() && at.getTime() - each * 1000 <= gap + REDRAW_SLACK_MS,
+    );
+    if (!changed) {
+      return 'A redraw before it leaves, with nothing on its card due to change';
+    }
+    return changedSince(detail, shown);
+  }
   if (shown === null || !['DEPARTED', 'EN_ROUTE'].includes(shown.phase) || shown.landed) {
     return `A redraw for a flight not on its way (${shown?.phase ?? 'no state'})`;
   }
   if (gap < minutes(10) - REDRAW_SLACK_MS) {
     return `A redraw ${String(Math.round(gap / 60_000))} min after the last push to the activity`;
   }
-  return sameState(stateFrom(detail.previous), shown)
-    ? null
-    : 'A redraw whose state differs from the last sent: that’s an update';
+  return changedSince(detail, shown);
 }
 
 export const activityRedraw: Check = {
   name: 'activity-redraw',
-  rule: 'A Live Activity redraw goes only while its flight is on its way (off the gate or in the air, not down), with the state last sent, unchanged, and only when nothing (a start, update or redraw) was queued to that activity in the 10 minutes before it.',
+  rule: 'A Live Activity redraw goes only while its flight is on its way (off the gate or in the air, not down) and nothing (a start, update or redraw) was queued to that activity in the 10 minutes before it, or before it leaves when its card has changed by itself since the last push (boarding, the doors, a new gate no longer news); always with the state last sent, unchanged.',
   run(events) {
     const out: Finding[] = [];
     const last = new Map<string, TrailEvent>();
@@ -204,8 +223,7 @@ export const activityRedraw: Check = {
       if (detail.push !== 'redraw') {
         continue;
       }
-      const gap = before === undefined ? Infinity : event.at.getTime() - before.at.getTime();
-      const problem = redrawProblem(detail, gap);
+      const problem = redrawProblem(detail, event.at, before?.at);
       if (problem !== null) {
         out.push(
           finding(this.name, 'certain', problem, before === undefined ? [event] : [before, event]),

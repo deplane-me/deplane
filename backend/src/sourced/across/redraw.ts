@@ -16,11 +16,11 @@ type Reader = Pick<Db, 'selectDistinct'>;
 /**
  * The legs, in every data source, with an open Live Activity that has its
  * update token on a notified device in the leg's data source, whose flight is
- * in one of `underway`'s phases and not down yet: what the redraw looks at.
+ * in one of `phases` and not down yet: what the redraw looks at.
  */
-export function legsInTheAir(
+export function legsToRedraw(
   db: Reader,
-  underway: readonly Phase[],
+  phases: readonly Phase[],
 ): Promise<{ dataSource: DataSource; legId: string }[]> {
   return db
     .selectDistinct({ dataSource: liveActivities.dataSource, legId: liveActivities.legId })
@@ -44,7 +44,7 @@ export function legsInTheAir(
         isNull(liveActivities.endedAt),
         isNotNull(liveActivities.token),
         eq(devices.notify, true),
-        inArray(flightState.phase, [...underway]),
+        inArray(flightState.phase, [...phases]),
         isNull(flightState.actualOn),
       ),
     );

@@ -144,6 +144,13 @@ describe('the audit trail (e2e, preview data source, APNs stub)', () => {
       collapseId: UA2012,
       payload: { aps: { 'interruption-level': 'time-sensitive' } },
     });
+    // Its Live Activity hears the gate it moved from, in the same poll's update.
+    const moved = pushes
+      .filter((event) => event.detail.push === 'update')
+      .find((event) => event.correlationId === alert?.correlationId);
+    expect(moved?.detail).toMatchObject({
+      payload: { aps: { 'content-state': { departureGate: 'C93', gateWas: 'C71' } } },
+    });
     const sent = events
       .filter((event) => event.kind === 'apns.attempt')
       .find((event) => event.causeId === alert?.id);

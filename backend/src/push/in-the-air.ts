@@ -28,10 +28,20 @@ const STALE_AFTER_MS = minutes(15);
 
 /**
  * Whether an open activity is due a redraw: its flight on its way, and
- * nothing queued to it (a start, update or redraw) for 10 minutes.
- * `lastQueued` and `now` on the real clock (iOS draws by it); null for none.
+ * nothing queued to it (a start, update or redraw) for 10 minutes; or not
+ * gone yet, and its card has changed by itself since (`moments`:
+ * card-moments.ts). All on the real clock (iOS draws by it); `lastQueued`
+ * null for none.
  */
-export function redrawDue(view: Flight, lastQueued: Date | null, now: Date): boolean {
+export function redrawDue(
+  view: Flight,
+  lastQueued: Date | null,
+  now: Date,
+  moments: readonly Date[] = [],
+): boolean {
+  if (view.phase === 'scheduled') {
+    return moments.some((each) => each <= now && (lastQueued === null || each > lastQueued));
+  }
   if (!onItsWay(view) || view.times.actualIn !== null) {
     return false;
   }

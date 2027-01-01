@@ -31,12 +31,15 @@ const FLAGS = [
   'originTimeZone',
   'arrivalTimeZone',
 ] as const;
+/** Absent when there's none. */
+const MAYBE = ['gateWas', 'gateChangedAt', 'divertedCity'] as const;
 
 /** Whether two content states are the same in everything but observedAt (and the data source's clock). */
 export function sameState(a: ContentState | null, b: ContentState): boolean {
   return (
     a !== null &&
     [...TIMES, ...AT_ONCE, ...FLAGS].every((key) => a[key] === b[key]) &&
+    MAYBE.every((key) => a[key] === b[key]) &&
     sameConnection(a.connection, b.connection)
   );
 }
