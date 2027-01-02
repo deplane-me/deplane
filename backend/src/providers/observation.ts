@@ -85,6 +85,12 @@ export const ObservationSchema = z.object({
   arrivalGate: code,
   arrivalTerminal: code,
   baggage: code,
+  /**
+   * The runways it took off from and landed on (4L, 26R), once it has. Default
+   * to null, as `seats` does.
+   */
+  departureRunway: code.default(null),
+  arrivalRunway: code.default(null),
   registration: code,
   aircraftType: code,
   /**

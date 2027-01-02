@@ -6,7 +6,8 @@ import type { TerminalPlace } from './models/layout.js';
 
 // The terminal a flight number usually uses (flights/usual-terminal.ts), on
 // Departure and Arrival: shown only while the real terminal isn't known, and
-// found on the airport's layout as terminalPlace finds one, with no gate. For
+// found on the airport's layout as terminalPlace finds one, with no gate. And
+// the runway it usually uses, from the same look. For
 // departure-gate.resolver.ts and arrival-gate.resolver.ts.
 
 /** What usualTerminal says. */
@@ -14,6 +15,13 @@ export const USUAL_TERMINAL = {
   nullable: true,
   description:
     "Added: the terminal this flight number usually uses here, from its last 10 days (FlightAware's style: 4, I, B). Null once the real terminal is known, or when there's no clear usual one.",
+};
+
+/** What usualRunway says. */
+export const USUAL_RUNWAY = {
+  nullable: true,
+  description:
+    "Added: the runway this flight number usually uses here, from its last 10 days (FlightAware's style: 4L, 26R). Which one it gets depends on the wind, so a guess. Null when there's no clear usual one.",
 };
 
 /** What likelyTerminalPlace says. */
@@ -41,6 +49,17 @@ export async function usualTerminalOf(
     return null;
   }
   const row = await usual.usualFor(context, end.legId);
+  return row?.[which] ?? null;
+}
+
+/** The end's usual runway. */
+export async function usualRunwayOf(
+  end: End,
+  which: 'departureRunway' | 'arrivalRunway',
+  context: GraphqlContext,
+  usual: UsualTerminalService,
+): Promise<string | null> {
+  const row = end.legId === null ? null : await usual.usualFor(context, end.legId);
   return row?.[which] ?? null;
 }
 

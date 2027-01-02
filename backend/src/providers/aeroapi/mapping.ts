@@ -6,7 +6,8 @@ import {
   type Seats,
   type Times,
 } from '../observation.js';
-import type { AeroFlight, AeroScheduled } from './schemas.js';
+import type { Position } from '../provider.js';
+import type { AeroFlight, AeroScheduled, AeroTrackPosition } from './schemas.js';
 
 // AeroAPI's flights and timetable entries, read into our observations. The
 // only place (with aeroapi.provider.ts) that knows AeroAPI's field names.
@@ -30,6 +31,21 @@ function endpoint(value: AeroFlight['origin']): AirportRef {
     city: orNull(value?.city),
   };
 }
+
+const MPH_PER_KNOT = 1.15078;
+
+/** A track's position: its altitude from hundreds of feet, its speed from knots. */
+export const fromTrack = (position: AeroTrackPosition): Position => ({
+  at: new Date(position.timestamp),
+  latitude: position.latitude,
+  longitude: position.longitude,
+  altitudeFeet: typeof position.altitude === 'number' ? Math.round(position.altitude * 100) : null,
+  groundSpeedMph:
+    typeof position.groundspeed === 'number'
+      ? Math.round(position.groundspeed * MPH_PER_KNOT)
+      : null,
+  heading: position.heading ?? null,
+});
 
 const timesOf = (flight: AeroFlight): Times => ({
   scheduledOut: date(flight.scheduled_out),
@@ -97,6 +113,8 @@ export function fromFlight(flight: AeroFlight): Observed | undefined {
       arrivalGate: orNull(flight.gate_destination),
       arrivalTerminal: orNull(flight.terminal_destination),
       baggage: orNull(flight.baggage_claim),
+      departureRunway: orNull(flight.actual_runway_off),
+      arrivalRunway: orNull(flight.actual_runway_on),
       registration: orNull(flight.registration),
       aircraftType: orNull(flight.aircraft_type),
       seats: liveSeatsOf(flight),
@@ -229,6 +247,8 @@ function timetableFlight(
       arrivalGate: null,
       arrivalTerminal: null,
       baggage: null,
+      departureRunway: null,
+      arrivalRunway: null,
       registration: null,
       aircraftType: orNull(entry.aircraft_type),
       seats: seatsOf(entry),

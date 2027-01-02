@@ -76,6 +76,26 @@ describe('the AeroAPI mock over HTTP (e2e)', () => {
     expect(tail.body.flights?.[0]?.inbound_fa_flight_id).toBe(id);
   });
 
+  it('tracks a plane on the ground, out then in, when asked for the surface (H6a)', async () => {
+    const flight = (await get(`/aeroapi/flights/UAL500?${DAY_UA500}`)).body.flights?.[0];
+    const id = String(flight?.fa_flight_id);
+    const positions = async (now: string, query = '?include_surface_positions=true') => {
+      const answer = await get(`/aeroapi/flights/${id}/track${query}`, now);
+      expect(answer.status).toBe(200);
+      return z
+        .object({ positions: z.array(z.object({ timestamp: z.string(), altitude: z.number() })) })
+        .parse(answer.body).positions;
+    };
+    expect(await positions('2026-11-27T15:00:00Z')).toEqual([]);
+    // Landed and long in: both taxis, and a gap between them for the flight.
+    const whole = await positions('2026-11-28T06:00:00Z');
+    expect(whole.length).toBeGreaterThan(20);
+    const times = whole.map(({ timestamp }) => Date.parse(timestamp));
+    expect(times).toEqual(times.toSorted((a, b) => a - b));
+    expect(await positions('2026-11-28T06:00:00Z', '')).toEqual([]);
+    expect((await get('/aeroapi/flights/UAL500-1-none-1/track')).status).toBe(404);
+  });
+
   it('keeps /flights/{ident} within 10 days back and 2 ahead (H4, H5, H6)', async () => {
     expect(
       (await get('/aeroapi/flights/UAL500?start=2026-11-27T00:00:00Z&end=2026-11-29T21:00:00Z'))

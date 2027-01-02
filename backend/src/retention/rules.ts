@@ -101,8 +101,8 @@ function codesOnly(ref: unknown): unknown {
  * Deplane's reading of it, without FlightAware's own values. Kept: which
  * flight (airline, number, its airports' codes), the 12 times, cancelled and
  * diverted, the distance and progress. Cleared: the fa_flight_id and the
- * inbound flight's, gates, terminals, the belt, the tail number, the
- * aircraft type, the seat counts, the codeshares, FlightAware's status
+ * inbound flight's, gates, terminals, the belt, the runways, the tail number,
+ * the aircraft type, the seat counts, the codeshares, FlightAware's status
  * words, and the airports' names, cities and zones. Still an Observation
  * (providers/observation.ts) in shape: what's cleared is null, or none.
  */
@@ -123,6 +123,8 @@ export function reducedObservation(normalized: unknown): unknown {
     arrivalGate: null,
     arrivalTerminal: null,
     baggage: null,
+    departureRunway: null,
+    arrivalRunway: null,
     registration: null,
     aircraftType: null,
     seats: null,

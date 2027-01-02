@@ -42,6 +42,8 @@ describe('on time (L1.1–L1.9)', () => {
       actual_off: dec1('16:15'),
       estimated_off: dec1('16:15'),
       progress_percent: 0,
+      actual_runway_off: '1R',
+      actual_runway_on: null,
     });
     expect(at('16:17').progress_percent).toBe(0);
     expect(at('16:18').progress_percent).toBe(4);
@@ -58,6 +60,7 @@ describe('on time (L1.1–L1.9)', () => {
     expect(at('17:25')).toMatchObject({
       status: 'Landed / Taxiing',
       actual_on: dec1('17:25'),
+      actual_runway_on: '24R',
       estimated_on: dec1('17:25'),
       estimated_in: dec1('17:35'),
       progress_percent: 100,

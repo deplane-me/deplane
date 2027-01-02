@@ -50,6 +50,8 @@ function leg(
     arrivalGate: null,
     arrivalTerminal,
     baggage: null,
+    departureRunway: null,
+    arrivalRunway: null,
     registration: null,
     aircraftType: null,
     seats: null,
@@ -65,7 +67,10 @@ function leg(
 describe('usualTerminals', () => {
   it('takes the most common terminal at each end, from legs between the same airports', () => {
     const legs = [leg(1, '4', 'B'), leg(2, '4', 'B'), leg(3, '8', 'B'), leg(4, '4', null)];
-    expect(usualTerminals(legs, 'KAAA', 'KBBB')).toEqual({ departure: '4', arrival: 'B' });
+    expect(usualTerminals(legs, 'KAAA', 'KBBB')).toMatchObject({
+      departure: '4',
+      arrival: 'B',
+    });
   });
 
   it('breaks a tie with the most recent', () => {
@@ -74,15 +79,39 @@ describe('usualTerminals', () => {
   });
 
   it('needs two legs agreeing: one is too thin to call usual', () => {
-    expect(usualTerminals([leg(1, '4', 'B')], 'KAAA', 'KBBB')).toEqual({
+    expect(usualTerminals([leg(1, '4', 'B')], 'KAAA', 'KBBB')).toMatchObject({
       departure: null,
       arrival: null,
     });
-    expect(usualTerminals([leg(1, '4', 'B'), leg(2, '8', 'C')], 'KAAA', 'KBBB')).toEqual({
+    expect(usualTerminals([leg(1, '4', 'B'), leg(2, '8', 'C')], 'KAAA', 'KBBB')).toMatchObject({
       departure: null,
       arrival: null,
     });
-    expect(usualTerminals([], 'KAAA', 'KBBB')).toEqual({ departure: null, arrival: null });
+    expect(usualTerminals([], 'KAAA', 'KBBB')).toMatchObject({
+      departure: null,
+      arrival: null,
+    });
+  });
+
+  it('takes the runways by the same rule, one end without the other', () => {
+    const legs = [
+      leg(1, '4', 'B', { departureRunway: '24L', arrivalRunway: '26R' }),
+      leg(2, '4', 'B', { departureRunway: '24L', arrivalRunway: '27L' }),
+      leg(3, '4', 'B', { departureRunway: '25R', arrivalRunway: '08L' }),
+      // Diverted: it landed on another airport's runway.
+      leg(4, '4', 'B', {
+        departureRunway: '25R',
+        arrivalRunway: '27L',
+        diverted: true,
+      }),
+      leg(5, '4', 'B', { departureRunway: '24L' }),
+    ];
+    expect(usualTerminals(legs, 'KAAA', 'KBBB')).toEqual({
+      departure: '4',
+      arrival: 'B',
+      departureRunway: '24L',
+      arrivalRunway: null,
+    });
   });
 
   it('leaves out cancelled legs, diverted arrivals, and legs from or to elsewhere', () => {
@@ -92,7 +121,10 @@ describe('usualTerminals', () => {
       leg(3, '4', 'B', { origin: airport('KCCC'), destination: airport('KDDD') }),
       leg(4, '4', 'B'),
     ];
-    expect(usualTerminals(legs, 'KAAA', 'KBBB')).toEqual({ departure: '4', arrival: null });
+    expect(usualTerminals(legs, 'KAAA', 'KBBB')).toMatchObject({
+      departure: '4',
+      arrival: null,
+    });
   });
 });
 

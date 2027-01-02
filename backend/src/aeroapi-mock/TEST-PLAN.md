@@ -138,6 +138,7 @@ off 16:15, on 17:25, in 17:35; jitter off.
 | H4  | `end` past now + 2 days → 400 `INVALID_ARGUMENT` "time is too far in the future (limit: 2 days)"; `start` past 10 days back → 400                                   |
 | H5  | `start`/`end` select by `scheduled_out`; with neither, now − 10 days to now + 2 days                                                                                |
 | H6  | An ident with no flights → 200 `{ flights: [] , num_pages: 1 }`                                                                                                     |
+| H6a | `/flights/{id}/track` with `include_surface_positions=true`: a point every 15 s while it taxis, out then in, none in the air; without it, none; an unknown id → 404 |
 | H7  | `/schedules/{start}/{end}` by `airline` + `flight_number` (+ `include_codeshares`), by `origin` (+ `destination`); `fa_flight_id` only within 2 days                |
 | H8  | `/schedules` pages: 15 a result set, `max_pages` caps them, `num_pages` = the sets returned, `links.next` when there are more                                       |
 | H9  | `/schedules` past a year ahead or 3 months back → 400                                                                                                               |
@@ -244,6 +245,8 @@ Nine flights broke one, in three ways; none broke I1 or I2/I3:
   the rotation, but its delay doesn't carry over.
 - `/flights/{id}/position`, `/flights/search`, `/history/*`: the backend
   doesn't call them.
+- `/flights/{id}/track` has only the ground, on a made-up path that doesn't
+  follow the airport's taxiways, and always has coverage.
 - The diverted record's exact shape: not seen for real yet (docs/status.md,
   "Not verified without a real key").
 - The rate limit: the backend's ledger keeps to it in the mock data source as in

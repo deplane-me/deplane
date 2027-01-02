@@ -56,7 +56,9 @@ The flights (`backend/src/flights/flights.table.ts`):
   polled next. Apart from the flight data on purpose (below).
 - `provider_calls`: every call to a provider, what it cost, why.
 - `search_cache`, `flight_positions`: answers kept a while (a search 6
-  hours; positions are no longer fetched, so only old ones are there).
+  hours; positions in the air are no longer fetched, so only old ones are
+  there).
+- `ground_tracks`: where a saved leg was seen on its latest taxi, out or in.
 - `preview_seeds`: the days each preview data source was seeded ("Data sources", below).
 - `devices`, `live_activities`, `push_outbox`: the phones to push to, their
   Live Activities, and the pushes to send ("Pushes", below).
@@ -222,7 +224,7 @@ a flight costs. Airports' conditions (their delays, AeroAPI's
 showed them since its #49, so they were switched off, then removed.
 
 Polls are the only way a flight's state is asked for. Reads (`myFlights`,
-`flight`, `position`) answer from what's stored; only
+`flight`, `position`, `groundTrack`) answer from what's stored; only
 `addFlight` (its first lookup) and the two searches, whose answers are kept 6
 hours, ask the provider on a request. The `read-paid` audit check flags a
 call for a flight's state or a position made outside a poll.
@@ -358,7 +360,8 @@ Before FlightAware gives a flight's terminal, `usualTerminal` says the one its
 number usually uses (`backend/src/flights/usual-terminal.ts`, a pure function
 over its recent legs: the most common among those between the same airports,
 two at least, a tie to the most recent), and `likelyTerminalPlace` finds it
-on the layout as `terminalPlace` would. It costs a provider call, so it's
+on the layout as `terminalPlace` would. `usualRunway` comes from the same legs
+by the same rule. It costs a provider call, so it's
 decided once per saved leg, on saving (and for a leg saved before decisions
 were made on saving, when a worker starts: every leg still polled with no
 row, `undecidedLegs` across data sources, the looks queued a minute apart;
@@ -737,7 +740,8 @@ changes and histories a list of flights asks for. Queries are limited to 8
 deep and 500 fields (introspection's own fields not counted). Only the
 searches and `addFlight` ask the provider ("Polling", above): `position` is
 only ever a stored one, and the app estimates where a flight is from its
-times.
+times. `groundTrack` is where it has been seen while it taxis, as its last
+poll found it.
 
 History (`backend/src/flights/history.ts`) is only what this backend has
 stored: the same operating number, origin and planned destination over the 60

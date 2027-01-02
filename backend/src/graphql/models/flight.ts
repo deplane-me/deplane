@@ -113,6 +113,12 @@ export class Arrival {
   @Field(() => String, { nullable: true })
   baggage: string | null;
 
+  @Field(() => String, {
+    nullable: true,
+    description: "Added: the runway it landed on, in FlightAware's style (4L, 26R), once known.",
+  })
+  runway: string | null;
+
   @Field(() => Date, { nullable: true })
   scheduledOn: Date | null;
 

@@ -1,5 +1,6 @@
 import { Context, Parent, ResolveField, Resolver } from '@nestjs/graphql';
 
+import { GroundTrackService } from '../flights/ground-track.service.js';
 import { LiveService } from '../flights/live.service.js';
 import { bigShifts } from '../flights/shifts.js';
 import { type FlightRecord, FlightStore } from '../flights/store.js';
@@ -20,6 +21,7 @@ export class FlightRelationsResolver {
   constructor(
     private readonly live: LiveService,
     private readonly store: FlightStore,
+    private readonly ground: GroundTrackService,
   ) {}
 
   @ResolveField(() => Position, {
@@ -29,6 +31,14 @@ export class FlightRelationsResolver {
   })
   position(@Parent() flight: FlightRecord) {
     return this.live.position(flight);
+  }
+
+  @ResolveField(() => [Position], {
+    description:
+      'Added: where it has been seen on the ground since it left the gate (or landed), oldest first, as its last poll found it, about every 5 minutes. Empty when it isn’t taxiing, or hasn’t been seen: not every airport has coverage. Each has its own time, so the last may be minutes old; asks the provider nothing.',
+  })
+  groundTrack(@Parent() flight: FlightRecord) {
+    return this.ground.track(flight);
   }
 
   @ResolveField(() => Flight, {

@@ -209,9 +209,17 @@ export function widthOf(value: string | undefined): number | null {
 const linesOf = (elements: OverpassElement[]): LayoutLine[] =>
   elements.flatMap((element) => {
     const points = element.type === 'way' ? pointsOf(element.geometry) : [];
+    const ref = tagOf(element, 'ref')?.trim() ?? '';
     return points.length < 2
       ? []
-      : [{ id: idOf(element), points, widthMeters: widthOf(tagOf(element, 'width')) }];
+      : [
+          {
+            id: idOf(element),
+            ref: ref === '' ? null : ref,
+            points,
+            widthMeters: widthOf(tagOf(element, 'width')),
+          },
+        ];
   });
 
 /** The newest edit among the features used, from `out meta`; null when none says. */

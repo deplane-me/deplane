@@ -1,11 +1,14 @@
 import { milesBetween } from '../../geo.js';
 import { addDays, hours, localDateOf, minutes, zonedToUtc } from '../../time.js';
 import type { Observation, Times } from '../observation.js';
+import type { Position } from '../provider.js';
 import { typicalSeats } from './seats.js';
+import { taxiTrack } from './taxi.js';
 import {
   DELAY_MINUTES,
   DIVERSION_AIRPORT,
   fakeAirport,
+  fakeRunways,
   ident,
   type Template,
   TEMPLATES,
@@ -173,6 +176,8 @@ export function observe(flight: FakeFlight, now: Date): Observation {
     diverted: moment.ends.diverted,
     times,
     ...gatesOf(flight, moment, times),
+    departureRunway: times.actualOff === null ? null : fakeRunways(template.origin).off,
+    arrivalRunway: times.actualOn === null ? null : fakeRunways(destinationIcao).on,
     registration: soon ? template.registration : null,
     aircraftType: template.aircraft,
     // Always given, unlike AeroAPI's (its timetable only), so the fake shows them.
@@ -194,6 +199,20 @@ export function observe(flight: FakeFlight, now: Date): Observation {
  */
 export const timetableOf = (flight: FakeFlight): Observation =>
   observe(flight, new Date(flight.scheduled.out.getTime() - hours(72)));
+
+/** Where a flight has been seen on the ground by `now`: taxiing out, then in, where it lands. */
+export function taxiingOf(flight: FakeFlight, now: Date): Position[] {
+  const { template, events } = flight;
+  const { cancelled, ends } = momentOf(flight, now);
+  if (cancelled) {
+    return [];
+  }
+  const landsAt = fakeAirport(ends.diverted ? DIVERSION_AIRPORT : template.destination);
+  return [
+    ...taxiTrack(fakeAirport(template.origin), 'out', { from: events.out, to: events.off }, now),
+    ...taxiTrack(landsAt, 'in', { from: ends.on, to: ends.in }, now),
+  ];
+}
 
 /** One of the catalog's airports, as a provider names it. */
 function airportRef(icao: string) {

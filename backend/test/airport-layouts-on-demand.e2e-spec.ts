@@ -62,9 +62,9 @@ describe('the layouts of the airports saved flights use (e2e)', () => {
     return atClock(t.clock, () => t.app.get(JobWorker).runDue('refresh-airport-layout'));
   };
   const destinationLayout = async () => {
-    const { data } = await t.gql<{ flight: { destination: { layout: unknown } } }>(
-      `{ flight(id: "${UA60}") { destination { layout { attribution } } } }`,
-    );
+    const { data } = await t.gql<{
+      flight: { destination: { layout: unknown } };
+    }>(`{ flight(id: "${UA60}") { destination { layout { attribution } } } }`);
     return data.flight.destination.layout;
   };
   const save = () => t.gql(`mutation { addFlight(id: "${UA60}") { id } }`);
@@ -124,6 +124,29 @@ describe('the layouts of the airports saved flights use (e2e)', () => {
     });
     expect(await queue.want(['KSFO', 'YMML'])).toEqual(['YMML']);
     expect(await queue.want(['YMML'])).toEqual([]);
+    await fetchAll();
+    t.clock.advance(DAY);
+    expect(await queue.want(['YMML'])).toEqual([]);
+  });
+
+  it('fetches again, inside the 30 days, a layout stored before its runways had names', async () => {
+    await save();
+    await fetchAll();
+    t.clock.advance(DAY);
+    const queue = t.app.get(LayoutQueue);
+    await t.app
+      .get(Database)
+      .db.execute(
+        sql`update airport_layouts set layout = layout #- '{runways,0,ref}' where icao = 'YMML'`,
+      );
+    // It's served meanwhile, unnamed, and queued once.
+    const { data } = await t.gql(
+      `{ flight(id: "${UA60}") { destination { layout { runways { ref } } } } }`,
+    );
+    expect(data).toEqual({
+      flight: { destination: { layout: { runways: [{ ref: null }] } } },
+    });
+    expect(await queue.want(['KSFO', 'YMML'])).toEqual(['YMML']);
     await fetchAll();
     t.clock.advance(DAY);
     expect(await queue.want(['YMML'])).toEqual([]);

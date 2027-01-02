@@ -16,6 +16,11 @@ export interface LayoutArea {
 
 export interface LayoutLine {
   id: string;
+  /**
+   * OpenStreetMap's `ref`: a runway's both ends (04L/22R), a taxiway's letter
+   * (A). Null when it isn't tagged; absent in a layout stored before it had it.
+   */
+  ref?: string | null;
   points: LonLat[];
   /** OpenStreetMap's `width`, in metres, when it's tagged. */
   widthMeters: number | null;

@@ -53,6 +53,7 @@ const RAW_STATE = [
   flightState.arrGate,
   flightState.arrTerminal,
   flightState.baggage,
+  flightState.arrRunway,
   flightState.aircraftRegistration,
   flightState.aircraftTypeCode,
   flightState.seatsFirst,
@@ -64,7 +65,7 @@ const RAW_STATE = [
 
 /**
  * A leg's state, last written from an answer before `before`: its gates,
- * terminals, belt, tail number, aircraft type, seat counts, the inbound
+ * terminals, belt, runway, tail number, aircraft type, seat counts, the inbound
  * flight's fa_flight_id and FlightAware's status words go, and so do their last
  * reported values. The times, phase, airports, distance and progress stay.
  */
@@ -95,6 +96,7 @@ export function clearState(db: Writer, before: Date): Promise<number> {
           arrGate: null,
           arrTerminal: null,
           baggage: null,
+          arrRunway: null,
           aircraftRegistration: null,
           aircraftTypeCode: null,
           seatsFirst: null,
@@ -220,7 +222,7 @@ export function clearAircraft(db: Writer, before: Date): Promise<number> {
 }
 
 /**
- * The usual terminals a leg's one look found (flights/usual-terminal.service.ts):
+ * The usual terminals and runways a leg's one look found (flights/usual-terminal.service.ts):
  * received before `before`, or for a leg no longer being polled (finished,
  * or taken off). The row stays, as the record that it was looked for, so
  * it's never looked for again.
@@ -238,7 +240,12 @@ export function clearUsualTerminals(db: Writer, before: Date): Promise<number> {
         .from(usualTerminals)
         .where(
           and(
-            or(isNotNull(usualTerminals.departure), isNotNull(usualTerminals.arrival)),
+            or(
+              isNotNull(usualTerminals.departure),
+              isNotNull(usualTerminals.arrival),
+              isNotNull(usualTerminals.departureRunway),
+              isNotNull(usualTerminals.arrivalRunway),
+            ),
             or(lt(usualTerminals.receivedAt, before), notInArray(usualTerminals.legId, polled)),
           ),
         )
@@ -246,7 +253,7 @@ export function clearUsualTerminals(db: Writer, before: Date): Promise<number> {
     (rows) =>
       live
         .update(usualTerminals)
-        .set({ departure: null, arrival: null })
+        .set({ departure: null, arrival: null, departureRunway: null, arrivalRunway: null })
         .where(
           inArray(
             usualTerminals.legId,

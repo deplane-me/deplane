@@ -9,8 +9,10 @@ export { isPreview, type DataSource } from '../data-source.js';
  * `track` is the saved flights' (polling and their refreshes, inbound
  * planes), and may use all of the monthly cap; everything else is
  * interactive and stops at the search share (AEROAPI_SEARCH_SHARE), so
- * searching can't starve the flights being tracked. `account` is a test of
- * the key (free: it passes no budget, only the rate limit).
+ * searching can't starve the flights being tracked. So does `position`,
+ * where a saved flight is while it taxis: a map goes without before a
+ * flight's times do. `account` is a test of the key (free: it passes no
+ * budget, only the rate limit).
  */
 export type Purpose = 'track' | 'search' | 'refresh' | 'position' | 'reference' | 'account';
 
@@ -94,6 +96,11 @@ export interface FlightProvider {
   leg(ref: LegRef, context: CallContext): Promise<Observed[]>;
   /** The provider's flight by its own id (an inbound plane's flight). */
   byExternalId(externalId: string, context: CallContext): Promise<Observed[]>;
+  /**
+   * Everywhere the provider's flight has been seen so far, on the ground too,
+   * oldest first. Empty when it has none: not every plane is seen taxiing.
+   */
+  groundTrack(externalId: string, context: CallContext): Promise<Position[]>;
   /**
    * A number's own legs that left between two past instants, one page at
    * most (15 legs): its recent days, for the terminal it usually uses

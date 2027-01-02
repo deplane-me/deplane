@@ -4,6 +4,7 @@ import {
   ATTRIBUTION,
   type LayoutArea as StoredArea,
   type LayoutGate as StoredGate,
+  type LayoutLine as StoredLine,
   type LonLat,
 } from '../airport-layouts/layout.js';
 import { matchTerminal, namesWithGates } from '../airport-layouts/terminals.js';
@@ -13,6 +14,7 @@ import {
   type GatePlace,
   type LayoutArea,
   type LayoutGate,
+  type LayoutLine,
   TerminalMatch,
   type TerminalPlace,
 } from './models/layout.js';
@@ -37,6 +39,8 @@ const gateOf = (gate: StoredGate): LayoutGate => ({
   coordinates: coordinatesOf(gate.coordinates),
 });
 
+const lineOf = (line: StoredLine): LayoutLine => ({ ...line, ref: line.ref ?? null });
+
 /** A stored layout as the API serves it, with OpenStreetMap's attribution (stands are only for matching). */
 export function layoutOf(stored: StoredLayout): AirportLayout {
   const { layout } = stored;
@@ -52,10 +56,10 @@ export function layoutOf(stored: StoredLayout): AirportLayout {
     fetchedAt: stored.fetchedAt,
     terminals: layout.terminals.map(areaOf),
     gates: layout.gates.map(gateOf),
-    jetBridges: layout.jetBridges,
+    jetBridges: layout.jetBridges.map(lineOf),
     aprons: layout.aprons.map(areaOf),
-    runways: layout.runways,
-    taxiways: layout.taxiways,
+    runways: layout.runways.map(lineOf),
+    taxiways: layout.taxiways.map(lineOf),
     doors: placed(layout.doors),
     stations: placed(layout.stations),
     taxis: placed(layout.taxis),

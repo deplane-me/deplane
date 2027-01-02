@@ -1,3 +1,4 @@
+import { fakeRunways } from '../providers/fake/templates.js';
 import { type Airport, knownAirport, milesBetween } from './airports.js';
 import { airlineOf, iataIdent } from './catalog.js';
 import type { Timeline } from './lifecycle.js';
@@ -219,8 +220,6 @@ const identityOf = (flight: Flight) => ({
   ident: flight.ident,
   ident_icao: flight.ident,
   ident_iata: iataIdent(flight.ident),
-  actual_runway_off: null,
-  actual_runway_on: null,
   fa_flight_id: flight.faFlightId,
   operator: flight.airlineIcao,
   operator_icao: flight.airlineIcao,
@@ -265,6 +264,8 @@ export function record(
   const origin = knownAirport(flight.origin);
   return {
     ...identityOf(flight),
+    actual_runway_off: seen.hasOff ? fakeRunways(flight.origin).off : null,
+    actual_runway_on: seen.hasOn ? fakeRunways(leg.destination.icao).on : null,
     blocked: false,
     diverted: seen.diverted && !seen.cancelled,
     cancelled: seen.cancelled,

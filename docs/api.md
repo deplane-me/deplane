@@ -108,7 +108,7 @@ matched). Added fields: no API version change.
 #   dataAsOf (the newest OpenStreetMap edit in it) fetchedAt
 #   terminals aprons: [LayoutArea!]!   { id name rings hasGates }
 #   gates: [LayoutGate!]!              { id ref terminal coordinates }
-#   jetBridges runways taxiways: [LayoutLine!]!  { id points widthMeters }
+#   jetBridges runways taxiways: [LayoutLine!]!  { id ref points widthMeters }
 #   doors: [LayoutDoor!]!              { id terminal coordinates }  from the street
 #   stations: [LayoutStation!]!        { id name network coordinates }
 #   taxis: [LayoutTaxiRank!]!          { id name coordinates }
@@ -117,6 +117,8 @@ matched). Added fields: no API version change.
 # Departure.terminalPlace, Arrival.terminalPlace: TerminalPlace
 #   { name names match }  match: EXACT | NUMBERED | CONTAINS | GATE
 # Departure.usualTerminal, Arrival.usualTerminal: String
+# Departure.usualRunway, Arrival.usualRunway: String
+# Arrival.runway: String  the one it landed on
 # Departure.likelyTerminalPlace, Arrival.likelyTerminalPlace: TerminalPlace
 {
   flight(id: "DAL671-KJFK-2026-11-27") {
@@ -182,6 +184,12 @@ known; null once it is, or when there's no clear usual one. Show it as
 the layout, as `terminalPlace` finds one with no gate. A server works it out
 once per saved flight, when it's saved days ahead (docs/airport-layouts.md,
 "The usual terminal"); reading it never calls FlightAware.
+
+`usualRunway` comes from the same look: the runway the number usually takes
+off from, or lands on. It's still given once the terminal is known, and it's
+a guess (runways follow the wind). `arrival.runway` is the one it landed on,
+null until FlightAware says. Both name one end (24L); a runway line's `ref`
+names both, and may pad them (06R/24L, 04L/22R), so compare without the zero.
 
 An app asking a server older than these fields gets a validation error: ask
 again without them.

@@ -225,6 +225,20 @@
       "when": 1797939346364,
       "tag": "0031_flight_state_seats",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798906574823,
+      "tag": "0032_shiny_kingpin",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798909495781,
+      "tag": "0033_icy_the_watchers",
+      "breakpoints": true
     }
   ]
 }

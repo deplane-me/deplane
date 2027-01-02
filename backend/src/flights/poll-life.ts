@@ -1,7 +1,8 @@
 import { departureOf, type Times } from '../providers/observation.js';
 import { type Endpoint, priceOf } from '../providers/usage/prices.js';
 import { hours, minutes } from '../time.js';
-import { type Phase, phaseOf } from './phase.js';
+import { taxiingSince } from './ground-track.js';
+import { isFinished, type Phase, phaseOf } from './phase.js';
 import { type PollSchedule, SHIPPED_SCHEDULE } from './poll-schedule.js';
 import { followsInbound, isFarOut, nextPoll } from './polling.js';
 
@@ -45,6 +46,12 @@ type Call = LifePoll['calls'][number];
 
 const TIMETABLE: Call = { endpoint: '/schedules/{date_start}/{date_end}', what: 'the timetable' };
 const FLIGHT: Call = { endpoint: '/flights/{ident}', what: 'the flight' };
+
+const TRACK: Call = { endpoint: '/flights/{id}/track', what: 'where it is on the ground' };
+
+/** Where it is, at each poll that finds it taxiing (ground-track.service.ts). */
+const groundCalls = ({ phase, times }: Observed, now: Date, schedule: PollSchedule): Call[] =>
+  isFinished(phase, times, now, schedule) || taxiingSince(phase, times) === null ? [] : [TRACK];
 
 /** The plane flying in, from 6 hours out: its day once, then its flight at each poll until it's in. */
 function inboundCalls(inboundIn: Date | null) {
@@ -95,8 +102,8 @@ export function onTime(scheduled: Times, schedule: PollSchedule = SHIPPED_SCHEDU
 /**
  * Every poll of a flight from when it's saved until polling stops, with its
  * calls: the timetable far out, the flight after, the inbound plane from
- * 6 hours out (its day once, then its flight until it's in). `times` are
- * its scheduled times.
+ * 6 hours out (its day once, then its flight until it's in), and where it is
+ * at each poll that finds it taxiing. `times` are its scheduled times.
  */
 export function lifeOf(
   times: Times,
@@ -121,7 +128,7 @@ export function lifeOf(
     // The poll asks what the plan before it expects: the timetable far out, the live flight after.
     const asked = isFarOut(state.times, now, schedule) ? TIMETABLE : FLIGHT;
     state = observe(now);
-    const calls = [asked, ...inbound(state, now)];
+    const calls = [asked, ...inbound(state, now), ...groundCalls(state, now, schedule)];
     const costUsd = round(calls.reduce((sum, call) => sum + priceOf(call.endpoint, 1), 0));
     polls.push({ at: now, band: plan.band, reason: plan.reason, calls, costUsd });
     plan = nextPoll({ ...state, now, lastPolledAt: now }, schedule);

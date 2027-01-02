@@ -33,6 +33,22 @@ export const FAKE_AIRPORTS: Record<string, FakeAirport> = {
   LPPT: airport('LIS', 'Europe/Lisbon', 38.7813, -9.1359, 'Lisbon'),
 };
 
+/** The runways the made-up flights take off from and land on: real ones, always the same. */
+const FAKE_RUNWAYS: Record<string, { off: string; on: string }> = {
+  KSFO: { off: '1R', on: '28R' },
+  KLAX: { off: '25R', on: '24R' },
+  KOAK: { off: '30', on: '30' },
+  KSEA: { off: '16L', on: '16R' },
+  KEWR: { off: '22R', on: '22L' },
+  KJFK: { off: '31L', on: '22L' },
+  YMML: { off: '34', on: '16' },
+  EGLL: { off: '27R', on: '27L' },
+};
+
+/** An airport's made-up runways; none where there are none, as a provider may say nothing. */
+export const fakeRunways = (icao: string): { off: string | null; on: string | null } =>
+  FAKE_RUNWAYS[icao] ?? { off: null, on: null };
+
 /** Where a diverted fake flight goes instead. */
 export const DIVERSION_AIRPORT = 'KOAK';
 /** How late a delayed one is, known 3 hours before. */

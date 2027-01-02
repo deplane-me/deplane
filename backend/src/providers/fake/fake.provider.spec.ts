@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 import type { CallContext } from '../provider.js';
 import type { CallLedger, CallSpec } from '../usage/ledger.js';
 import { FakeProvider } from './fake.provider.js';
@@ -54,6 +56,23 @@ describe('the fake provider', () => {
     expect(
       legs.map((leg) => `${leg.observation.airlineIcao}${leg.observation.flightNumber}`),
     ).toEqual(['UAL60', 'UAL1176', 'UAL1175']);
+  });
+
+  it('has where a plane is while it taxis, and nothing in the air or for a flight it doesn’t know', async () => {
+    const parked = fake('2026-11-27T20:00:00Z');
+    const [leg] = await parked.provider.byNumber('UAL', '60', '2026-11-27', search);
+    const id = z.string().parse(leg?.observation.externalId);
+    const out = z.date().parse(leg?.observation.times.scheduledOut).getTime();
+    // Somewhere in the two hours from its gate time it taxis, then flies.
+    const counts: number[] = [];
+    for (let minutes = 0; minutes <= 120; minutes += 2) {
+      const { provider } = fake(new Date(out + minutes * 60_000).toISOString());
+      counts.push((await provider.groundTrack(id, search)).length);
+    }
+    expect(Math.max(...counts)).toBeGreaterThan(20);
+    expect(await parked.provider.groundTrack(id, search)).toEqual([]);
+    expect(await parked.provider.groundTrack('nobody', search)).toEqual([]);
+    expect(parked.asked.at(-1)?.endpoint).toBe('/flights/{id}/track');
   });
 
   it('knows its own airports, and no airlines beyond the seed', async () => {

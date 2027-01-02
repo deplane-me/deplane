@@ -140,6 +140,7 @@ export function nextState(
     arrGate: kept(observation.arrivalGate, arriving?.arrGate),
     arrTerminal: kept(observation.arrivalTerminal, arriving?.arrTerminal),
     baggage: kept(observation.baggage, arriving?.baggage),
+    arrRunway: kept(observation.arrivalRunway, arriving?.arrRunway),
     aircraftRegistration: observation.registration,
     aircraftTypeCode: observation.aircraftType,
     ...seatsKept(observation, state),

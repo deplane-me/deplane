@@ -32,6 +32,7 @@ export class ArrivalResolver {
       terminal: flight.arrTerminal,
       gate: flight.arrGate,
       baggage: flight.baggage,
+      runway: flight.arrRunway,
       scheduledOn: times.scheduledOn,
       estimatedOn: times.estimatedOn,
       actualOn: times.actualOn,

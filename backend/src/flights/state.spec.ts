@@ -22,6 +22,8 @@ const observation = (overrides: Partial<Observation> = {}): Observation => ({
   arrivalGate: null,
   arrivalTerminal: null,
   baggage: null,
+  departureRunway: null,
+  arrivalRunway: null,
   registration: 'N27965',
   aircraftType: 'B789',
   seats: null,
@@ -86,7 +88,13 @@ describe('nextState', () => {
 
   it('keeps a gate, terminal or belt the provider stops giving, and takes a new one', () => {
     const before = stored(
-      observation({ arrivalGate: '92', arrivalTerminal: 'C', baggage: '4', departureGate: 'G98' }),
+      observation({
+        arrivalGate: '92',
+        arrivalTerminal: 'C',
+        baggage: '4',
+        arrivalRunway: '16',
+        departureGate: 'G98',
+      }),
     );
     const dropped = observation({
       departureGate: null,
@@ -101,6 +109,7 @@ describe('nextState', () => {
       arrGate: '92',
       arrTerminal: 'C',
       baggage: '4',
+      arrRunway: '16',
     });
     const moved = observation({ arrivalGate: '94' });
     expect(nextState(before, placed(moved), moved, null, NOW)).toMatchObject({
@@ -178,13 +187,21 @@ describe('nextState', () => {
   });
 
   it('keeps no arrival gate, terminal or belt through a diversion: they were the other airport’s', () => {
-    const before = stored(observation({ arrivalGate: '92', arrivalTerminal: 'C', baggage: '4' }));
+    const before = stored(
+      observation({
+        arrivalGate: '92',
+        arrivalTerminal: 'C',
+        baggage: '4',
+        arrivalRunway: '16',
+      }),
+    );
     const diverted = observation({ diverted: true });
     expect(nextState(before, placed(diverted, 'YSSY'), diverted, null, NOW)).toMatchObject({
       depGate: 'G98',
       arrGate: null,
       arrTerminal: null,
       baggage: null,
+      arrRunway: null,
     });
   });
 

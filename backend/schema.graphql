@@ -61,6 +61,11 @@ type LayoutArea {
 
 type LayoutLine {
   id: String!
+
+  """
+  Added: its name as OpenStreetMap has it: a runway's both ends (04L/22R), a taxiway's letter (A). Null when it isn't tagged.
+  """
+  ref: String
   points: [[Float!]!]!
   widthMeters: Float
 }
@@ -225,6 +230,11 @@ type Flight {
   """
   position: Position
 
+  """
+  Added: where it has been seen on the ground since it left the gate (or landed), oldest first, as its last poll found it, about every 5 minutes. Empty when it isn’t taxiing, or hasn’t been seen: not every airport has coverage. Each has its own time, so the last may be minutes old; asks the provider nothing.
+  """
+  groundTrack: [Position!]!
+
   """The flight the same aircraft flies in on, while this one hasn’t left."""
   inbound: Flight
 
@@ -359,6 +369,11 @@ type Departure {
   Added: the usual terminal found on the airport's layout, as terminalPlace finds a terminal. Null when usualTerminal is, or nothing matches.
   """
   likelyTerminalPlace: TerminalPlace
+
+  """
+  Added: the runway this flight number usually uses here, from its last 10 days (FlightAware's style: 4L, 26R). Which one it gets depends on the wind, so a guess. Null when there's no clear usual one.
+  """
+  usualRunway: String
 }
 
 """
@@ -368,6 +383,11 @@ type Arrival {
   terminal: String
   gate: String
   baggage: String
+
+  """
+  Added: the runway it landed on, in FlightAware's style (4L, 26R), once known.
+  """
+  runway: String
   scheduledOn: DateTime
   estimatedOn: DateTime
   actualOn: DateTime
@@ -399,6 +419,11 @@ type Arrival {
   Added: the usual terminal found on the airport's layout, as terminalPlace finds a terminal. Null when usualTerminal is, or nothing matches.
   """
   likelyTerminalPlace: TerminalPlace
+
+  """
+  Added: the runway this flight number usually uses here, from its last 10 days (FlightAware's style: 4L, 26R). Which one it gets depends on the wind, so a guess. Null when there's no clear usual one.
+  """
+  usualRunway: String
 }
 
 type Position {

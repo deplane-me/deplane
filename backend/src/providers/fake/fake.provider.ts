@@ -1,9 +1,23 @@
 import { addDays, days, windowOverlaps } from '../../time.js';
 import type { Observed } from '../observation.js';
-import type { AirlineInfo, AirportInfo, CallContext, FlightProvider, LegRef } from '../provider.js';
+import type {
+  AirlineInfo,
+  AirportInfo,
+  CallContext,
+  FlightProvider,
+  LegRef,
+  Position,
+} from '../provider.js';
 import type { CallAbout, CallLedger } from '../usage/ledger.js';
 import type { Endpoint } from '../usage/prices.js';
-import { type FakeFlight, flightsAround, flightsOn, observe, timetableOf } from './catalog.js';
+import {
+  type FakeFlight,
+  flightsAround,
+  flightsOn,
+  observe,
+  taxiingOf,
+  timetableOf,
+} from './catalog.js';
 import { synthesized, synthesizedById, synthesizedFlying } from './synthesized.js';
 import { FAKE_AIRPORTS, ident } from './templates.js';
 
@@ -125,6 +139,16 @@ export class FakeProvider implements FlightProvider {
       // A made-up one (synthesized.ts), as far back and ahead as live data reaches.
       const made = synthesizedById(externalId);
       return this.observed(made !== undefined && this.coversLive(made.localDate) ? [made] : []);
+    });
+  }
+
+  /** Where it has been seen taxiing by now (taxi.ts): out, then in, where it really lands. */
+  groundTrack(externalId: string, context: CallContext): Promise<Position[]> {
+    return this.call('/flights/{id}/track', context, { ident: externalId }, () => {
+      const flight =
+        flightsAround(this.now()).find((item) => item.externalId === externalId) ??
+        synthesizedById(externalId);
+      return flight === undefined ? [] : taxiingOf(flight, this.now());
     });
   }
 
