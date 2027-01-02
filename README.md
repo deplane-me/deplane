@@ -125,9 +125,12 @@ known gaps.
 Each server uses its owner's own AeroAPI key, so the owner is FlightAware's
 licensee; Deplane's authors never receive anyone's flight data. FlightAware's
 raw data is cleared automatically 25 days after it's received (the license
-allows 30), keeping only each user's own flight record and numbers Deplane
-works out from it. `FLIGHTAWARE_RETENTION_DAYS` sets the 25 (at most 30), and
-`cli flightaware purge` clears it all at once. The details, table by table:
+allows 30), keeping each user's own log of the flights they saved (times,
+gates, aircraft and seats included) and numbers Deplane works out from it.
+Keeping those is Deplane's reading of the license, not FlightAware's.
+`FLIGHTAWARE_RETENTION_DAYS` sets the 25 (at most 30), and
+`cli flightaware purge` clears it all at once, the logs' gates, aircraft and
+seats too. The details, table by table:
 [docs/flightaware-data.md](docs/flightaware-data.md). The clean-up is a good-faith measure, not legal advice:
 each server's operator is the licensee, responsible for their own use.
 

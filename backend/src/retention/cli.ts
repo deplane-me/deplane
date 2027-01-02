@@ -24,6 +24,7 @@ const USAGE = `Usage:
   cli flightaware sweep [--dry-run]               clear what's past FLIGHTAWARE_RETENTION_DAYS now (the daily job's work)
   cli flightaware purge [--flights] [--dry-run|--yes]
                                                   clear all of FlightAware's raw data now, however recent,
+                                                  and saved flights' gates, aircraft and seats,
                                                   for a server that stops using FlightAware;
                                                   --flights deletes every live flight as well
   (docs/flightaware-data.md)`;
@@ -36,7 +37,7 @@ function printed(report: RetentionReport): string {
   const heading =
     report.run === 'sweep'
       ? `FlightAware data received before ${report.before.toISOString()} (${String(report.retentionDays)} days)`
-      : `All of FlightAware's raw data${report.run === 'purge-flights' ? ', and every live flight' : ''}`;
+      : `All of FlightAware's raw data, and saved flights' gates, aircraft and seats${report.run === 'purge-flights' ? ', and every live flight' : ''}`;
   return [
     `${heading}${report.dryRun ? ', dry run: nothing was changed' : ''}:`,
     ...lines,
@@ -67,7 +68,7 @@ export async function runFlightAwareCommand(args: string[]): Promise<number> {
   }
   if (verb === 'purge' && !dryRun && !values.yes) {
     console.error(
-      `A purge clears FlightAware's raw data at once${values.flights ? ', and deletes every live flight' : ''}, and can't be undone.\n` +
+      `A purge clears FlightAware's raw data at once, and saved flights' gates, aircraft and seats${values.flights ? ', and deletes every live flight' : ''}, and can't be undone.\n` +
         'Run it with --dry-run to see what it would clear, or --yes to do it. Remove the FlightAware key first (Settings › FlightAware), or the next poll fetches more.',
     );
     return 2;

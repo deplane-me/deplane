@@ -106,7 +106,7 @@ describe('the retention rules', () => {
     expect(reducedObservation('text')).toBe('text');
   });
 
-  it('clears the changes that told FlightAware’s values, not the times or phase', () => {
+  it('tells the changes that hold FlightAware’s values from the times and phase', () => {
     expect(RAW_CHANGE_FIELDS).toContain('departure.gate');
     expect(RAW_CHANGE_FIELDS).toContain('aircraft.registration');
     expect(RAW_CHANGE_FIELDS).not.toContain('phase');

@@ -39,19 +39,32 @@ const RAW_KEPT = sql`select 1 from flight_observations where data_source = 'live
 describe('FlightAware’s raw data past its time (e2e, against a stub)', () => {
   const x = retained(port);
 
-  it('keeps everything 25 days from when it came, then clears the raw data and keeps the flight’s record', async () => {
-    // There to be cleared: the stub's answers give seat counts.
-    expect(
-      await x.one(sql`select seats_economy from flight_state where data_source = 'live'`),
-    ).toEqual({ seats_economy: 209 });
+  it('keeps everything 25 days from when it came, then clears the raw data and keeps the saved flight’s log', async () => {
+    const LOG = sql`select dep_gate, dep_terminal, arr_gate, arr_terminal, baggage, aircraft_registration,
+      aircraft_type_code, seats_first, seats_business, seats_economy, reported, phase, progress_percent
+      from flight_state where data_source = 'live'`;
+    const CHANGES = sql`select field, text from flight_changes where data_source = 'live' order by id`;
+    const [log, changes] = [await x.one(LOG), await x.rows(CHANGES)];
+    expect(log).toMatchObject({
+      dep_gate: 'G94',
+      dep_terminal: '3',
+      aircraft_registration: 'N27965',
+      aircraft_type_code: 'B789',
+      seats_economy: 209,
+      reported: { 'departure.gate': 'G94' },
+    });
+    expect(changes.map((change) => change.field)).toContain('departure.gate');
     // The add's answer is 25 days old to the second: not yet past.
     x.at(ADDED + days(25) - 1000);
-    expect((await x.retention.sweep()).counts).toMatchObject({ observations: 0, flightState: 0 });
+    expect((await x.retention.sweep()).counts).toMatchObject({
+      observations: 0,
+      flightStatuses: 0,
+    });
     // A second later it is; the poll's, 17 hours newer, isn't.
     x.at(ADDED + days(25) + 1000);
     expect((await x.retention.sweep()).counts).toMatchObject({
       observations: 1,
-      flightState: 0,
+      flightStatuses: 0,
       codeshares: 0,
       providerRefs: 0,
     });
@@ -61,8 +74,9 @@ describe('FlightAware’s raw data past its time (e2e, against a stub)', () => {
     const report = await x.retention.sweep();
     expect(report.counts).toMatchObject({
       observations: 1,
-      flightState: 1,
-      flightChanges: 1,
+      flightStatuses: 1,
+      flightState: 0,
+      flightChanges: 0,
       codeshares: 1,
       providerRefs: 1,
       aircraft: 1,
@@ -93,30 +107,14 @@ describe('FlightAware’s raw data past its time (e2e, against a stub)', () => {
       times: { actualOut: '2026-11-28T07:01:00.000Z', actualOff: '2026-11-28T07:18:00.000Z' },
     });
 
-    expect(await x.one(sql`select * from flight_state where data_source = 'live'`)).toMatchObject({
-      dep_gate: null,
-      dep_terminal: null,
-      arr_gate: null,
-      baggage: null,
-      aircraft_registration: null,
-      aircraft_type_code: null,
-      seats_first: null,
-      seats_business: null,
-      seats_economy: null,
-      inbound_external_id: null,
-      provider_status: null,
-      phase: 'en_route',
-      progress_percent: 40,
-    });
+    // The log is as it was: gates, terminals, belt, aircraft and seats, and what changed.
+    expect(await x.one(LOG)).toEqual(log);
+    expect(await x.rows(CHANGES)).toEqual(changes);
     expect(
       await x.one(
-        sql`select reported ? 'departure.gate' as gate, reported ->> 'departure.actualOff' as off from flight_state`,
+        sql`select inbound_external_id, provider_status from flight_state where data_source = 'live'`,
       ),
-    ).toEqual({ gate: false, off: '2026-11-28T07:18:00.000Z' });
-
-    expect(
-      await x.rows(sql`select field from flight_changes where data_source = 'live' order by id`),
-    ).toEqual([{ field: 'departure.actualOut' }, { field: 'departure.actualOff' }]);
+    ).toEqual({ inbound_external_id: null, provider_status: null });
     expect(
       await x.rows(
         sql`select airline_icao, is_operating from flight_designators where data_source = 'live'`,
@@ -137,25 +135,48 @@ describe('FlightAware’s raw data past its time (e2e, against a stub)', () => {
       ),
     ).toEqual({ run: 'sweep', days: 25 });
 
-    // The flight still reads, with its times and what happened, and without what was FlightAware's.
+    // The flight still reads, with its gates, aircraft and what happened.
     const { data, errors } = await x.t.gql<{ flight: unknown }>(
-      `{ flight(id: "${FLIGHT}") { phase departure { gate terminal scheduledOut actualOut } aircraft { registration typeCode } codeshares changes { text } } }`,
+      `{ flight(id: "${FLIGHT}") { phase departure { gate terminal scheduledOut actualOut } aircraft { registration typeCode seats { economy } } codeshares changes { text } } }`,
     );
     expect(errors).toBeUndefined();
     expect(data.flight).toEqual({
       phase: 'EN_ROUTE',
       departure: {
-        gate: null,
-        terminal: null,
+        gate: 'G94',
+        terminal: '3',
         scheduledOut: '2026-11-28T06:55:00Z',
         actualOut: '2026-11-28T07:01:00Z',
       },
-      aircraft: null,
+      aircraft: { registration: 'N27965', typeCode: 'B789', seats: { economy: 209 } },
       codeshares: [],
-      changes: [{ text: 'Took off at 11:18 PM' }, { text: 'Left the gate at 11:01 PM' }],
+      changes: [
+        { text: 'Took off at 11:18 PM' },
+        { text: 'Left the gate at 11:01 PM' },
+        { text: 'Gate changed from G98 to G94' },
+      ],
     });
 
     // Run again, it finds nothing.
+    expect((await x.retention.sweep()).total).toBe(0);
+  });
+
+  it('keeps the log of a flight somebody has saved, and not of one nobody has', async () => {
+    await x.run(sql`delete from saved_flights where data_source = 'live'`);
+    x.at(POLLED + days(25) - minutes(1));
+    expect((await x.retention.sweep()).counts).toMatchObject({ flightState: 0 });
+    x.at(POLLED + days(25) + minutes(1));
+    expect((await x.retention.sweep()).counts).toMatchObject({ flightState: 1, flightChanges: 1 });
+    expect(
+      await x.one(sql`select dep_gate, aircraft_registration, seats_economy, reported ? 'departure.gate' as told, phase
+        from flight_state where data_source = 'live'`),
+    ).toEqual({
+      dep_gate: null,
+      aircraft_registration: null,
+      seats_economy: null,
+      told: false,
+      phase: 'en_route',
+    });
     expect((await x.retention.sweep()).total).toBe(0);
   });
 

@@ -514,13 +514,16 @@ The server is yours and so is the AeroAPI key, so you're FlightAware's
 licensee. AeroAPI's licenses allow its raw data to be stored 30 days from
 when it's received; a daily job (and one at each start) clears it after
 `FLIGHTAWARE_RETENTION_DAYS`, 25 by default and at most 30, and keeps each
-user's own flight record: which flight, its times and phase, and numbers
-worked out from them. Gates, terminals, the belt, tail numbers, aircraft
-types, codeshares and AeroAPI's answers as they came go.
+user's own log of the flights they saved: which flight, its times and phase,
+its gates, terminals and belt, its tail number, aircraft type and seats, and
+numbers worked out from them. AeroAPI's answers as they came, its flight ids
+and status words, and codeshares go. Keeping gates, aircraft and seats is
+Deplane's reading of the licenses, not FlightAware's.
 Keep database backups and collected logs no longer than 30 days as well.
 
 `node dist/cli.js flightaware purge --dry-run` says what a purge would
-clear; `--yes` clears all of it now, for a server that stops using
+clear; `--yes` clears all of it now, the logs' gates, aircraft and seats
+too, for a server that stops using
 FlightAware (remove the key first), and `--flights --yes` deletes every live
 flight too. docs/flightaware-data.md has the details, table by table, and
 the license terms.

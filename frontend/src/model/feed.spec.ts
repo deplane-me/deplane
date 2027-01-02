@@ -107,10 +107,17 @@ describe('the activity feed', () => {
     expect(
       run({
         by: 'daily',
-        counts: { observations: 12, flightState: 1, codeshares: 0, airportsExpired: 2, odd: 3 },
+        counts: {
+          observations: 12,
+          flightStatuses: 4,
+          flightState: 1,
+          codeshares: 0,
+          airportsExpired: 2,
+          odd: 3,
+        },
       }),
     ).toEqual([
-      'FlightAware clean-up cleared 12 answers’ raw data, 1 flight’s gates, belt and aircraft, 2 airports reduced to their codes, 3 odd',
+      'FlightAware clean-up cleared 12 answers’ raw data, 4 flights’ FlightAware statuses, 1 flight’s gates, belt and aircraft, 2 airports reduced to their codes, 3 odd',
       'daily',
       'neutral',
     ]);

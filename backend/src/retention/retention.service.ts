@@ -42,8 +42,9 @@ export function describeCounts(counts: Counts): string {
  * Keeps FlightAware's raw data no longer than FLIGHTAWARE_RETENTION_DAYS
  * (25 by default; the licenses allow 30) from when it was received:
  * docs/flightaware-data.md. `sweep` is the daily job's (jobs/, once at
- * startup too), `purge` the CLI's (`cli flightaware purge`), for a server
- * that stops using FlightAware. Each logs and records (an audit event,
+ * startup too), and leaves saved flights their gates, aircraft and the like,
+ * as their users' flight log. `purge` is the CLI's (`cli flightaware
+ * purge`), for a server that stops using FlightAware, and clears those too. Each logs and records (an audit event,
  * counts only) what it cleared. A dry run works it all out in a transaction
  * it rolls back, and asks FlightAware nothing.
  */
@@ -72,13 +73,14 @@ export class RetentionService {
     return this.run(
       { run: 'sweep', by: options.by ?? 'cli', dryRun: options.dryRun ?? false },
       before,
-      (db) => sweep(db, { before, now, refresh }),
+      (db) => sweep(db, { before, now, refresh, keepLog: true }),
     );
   }
 
   /**
-   * Everything of FlightAware's raw data, whenever received, now: for a
-   * server that stops using FlightAware (FlightAware's Terms §3.4.iv). With
+   * Everything of FlightAware's raw data, whenever received, now, and the
+   * details the sweep leaves in users' flight logs: for a server that stops
+   * using FlightAware (FlightAware's Terms §3.4.iv). With
    * `flights`, every live flight too, its times and history included.
    */
   purge(options: { flights?: boolean; dryRun?: boolean } = {}): Promise<RetentionReport> {
@@ -90,7 +92,7 @@ export class RetentionService {
       { run: flights ? 'purge-flights' : 'purge', by: 'cli', dryRun: options.dryRun ?? false },
       before,
       async (db) => {
-        const counts = await sweep(db, { before, now });
+        const counts = await sweep(db, { before, now, keepLog: false });
         return flights ? { ...counts, ...(await deleteLiveFlights(db)) } : counts;
       },
     );

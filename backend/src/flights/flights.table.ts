@@ -171,7 +171,12 @@ export const flightObservations = pgTable(
   ],
 );
 
-/** A leg now: one row per leg, written only with its version (optimistic). */
+/**
+ * A leg now: one row per leg, written only with its version (optimistic).
+ * Saved, it's in its user's flight log, and the retention job leaves it its
+ * gates, terminals, belt, aircraft and seats; on a leg nobody has saved they
+ * go after FLIGHTAWARE_RETENTION_DAYS (retention/clear.ts).
+ */
 export const flightState = pgTable(
   'flight_state',
   {

@@ -30,6 +30,13 @@ describe('a flight’s plane (e2e, fake provider)', () => {
     return data.flight.samePlane;
   };
 
+  const departure = async (id: string) => {
+    const { data } = await t.gql<{ flight: { departure: { scheduledOut: string } } }>(
+      `{ flight(id: "${id}") { departure { scheduledOut } } }`,
+    );
+    return data.flight.departure.scheduledOut;
+  };
+
   beforeEach(async () => {
     t = await startApp();
     await add(TO_MELBOURNE);
@@ -89,21 +96,22 @@ describe('a flight’s plane (e2e, fake provider)', () => {
   });
 
   it('is the caller’s first time on it, or not, by the flights they saved that left', async () => {
-    // As far back as tail numbers are kept: 25 days.
-    expect(await samePlane(TO_MELBOURNE)).toEqual({
-      flights: [],
-      since: '2026-11-02T20:00:00Z',
-    });
+    // None flown yet: since this flight itself.
+    const melbourne = { flights: [], since: await departure(TO_MELBOURNE) };
+    expect(await samePlane(TO_MELBOURNE)).toEqual(melbourne);
 
     // Saved, but not flown yet.
     await add(LA_TO_SF);
-    expect((await samePlane(TO_MELBOURNE))?.flights).toEqual([]);
+    expect(await samePlane(TO_MELBOURNE)).toEqual(melbourne);
 
     t.clock.set('2026-11-28T04:00:00Z');
     await t.poll();
-    expect((await samePlane(TO_MELBOURNE))?.flights).toEqual([{ id: LA_TO_SF }]);
+    // Flown: since the earliest flown.
+    const since = await departure(LA_TO_SF);
+    expect(since).not.toBe(melbourne.since);
+    expect(await samePlane(TO_MELBOURNE)).toEqual({ flights: [{ id: LA_TO_SF }], since });
     // The earlier one doesn't count the later.
-    expect((await samePlane(LA_TO_SF))?.flights).toEqual([]);
+    expect(await samePlane(LA_TO_SF)).toEqual({ flights: [], since });
   });
 
   it('leaves out friends’ flights, and says nothing on one', async () => {
@@ -115,7 +123,10 @@ describe('a flight’s plane (e2e, fake provider)', () => {
       .db.execute(
         sql`update saved_flights set for_friend = true where leg_id = (select id from flight_legs where flight_number = '1176')`,
       );
-    expect((await samePlane(TO_MELBOURNE))?.flights).toEqual([]);
+    expect(await samePlane(TO_MELBOURNE)).toEqual({
+      flights: [],
+      since: await departure(TO_MELBOURNE),
+    });
     expect(await samePlane(LA_TO_SF)).toBeNull();
   });
 });

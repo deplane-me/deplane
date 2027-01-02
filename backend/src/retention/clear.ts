@@ -1,11 +1,14 @@
+import { LIVE } from '../data-source.js';
+import { savedLegs } from '../sourced/gate.js';
 import type { Counts, Writer } from './batch.js';
 import {
   clearAircraft,
   clearChanges,
   clearCodeshares,
+  clearLogDetails,
   clearObservations,
   clearRefs,
-  clearState,
+  clearStatuses,
   clearUsualTerminals,
 } from './flight-steps.js';
 import {
@@ -36,6 +39,12 @@ export interface Sweep {
   /** The time written on what's refreshed or reduced. */
   now: Date;
   /**
+   * Whether the flights somebody has saved keep their gates, terminals, belt,
+   * tail number, type and seats, as part of that user's flight log: the
+   * sweep's do, a purge's don't. A flight nobody has saved never keeps them.
+   */
+  keepLog: boolean;
+  /**
    * An airport or airline that a flight still being tracked needs: asked of
    * FlightAware again (a new receipt, with its own clock), else reduced. Not
    * given (a purge, a dry run), nothing is asked: it's reduced.
@@ -46,10 +55,12 @@ export interface Sweep {
 /** Every step of a sweep, in order, and how many rows each did. */
 export async function sweep(db: Writer, options: Sweep): Promise<Counts> {
   const { before } = options;
+  const kept = options.keepLog ? await savedLegs(db, LIVE) : [];
   return {
     observations: await clearObservations(db, before),
-    flightState: await clearState(db, before),
-    flightChanges: await clearChanges(db, before),
+    flightStatuses: await clearStatuses(db, before),
+    flightState: await clearLogDetails(db, before, kept),
+    flightChanges: await clearChanges(db, before, kept),
     codeshares: await clearCodeshares(db, before),
     providerRefs: await clearRefs(db, before),
     aircraft: await clearAircraft(db, before),

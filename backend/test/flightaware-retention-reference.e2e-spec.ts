@@ -165,6 +165,38 @@ describe('FlightAware’s airports and airlines past their time, and the purge (
     expect(data.myFlights.flights).toEqual([]);
   });
 
+  it('purges the details a sweep left in a saved flight’s log', async () => {
+    x.at(POLLED + days(25) + minutes(1));
+    expect((await x.retention.sweep()).counts).toMatchObject({ flightState: 0, flightChanges: 0 });
+    expect((await x.retention.purge()).counts).toMatchObject({ flightState: 1, flightChanges: 1 });
+    expect(
+      await x.one(sql`select dep_gate, dep_terminal, arr_gate, arr_terminal, baggage, aircraft_registration,
+        aircraft_type_code, seats_first, seats_business, seats_economy, inbound_external_id, provider_status
+        from flight_state where data_source = 'live'`),
+    ).toEqual({
+      dep_gate: null,
+      dep_terminal: null,
+      arr_gate: null,
+      arr_terminal: null,
+      baggage: null,
+      aircraft_registration: null,
+      aircraft_type_code: null,
+      seats_first: null,
+      seats_business: null,
+      seats_economy: null,
+      inbound_external_id: null,
+      provider_status: null,
+    });
+    expect(
+      await x.one(sql`select reported ? 'departure.gate' as gate, reported ? 'aircraft.registration' as tail,
+        reported ->> 'departure.actualOff' as off from flight_state where data_source = 'live'`),
+    ).toEqual({ gate: false, tail: false, off: '2026-11-28T07:18:00.000Z' });
+    expect(
+      await x.rows(sql`select field from flight_changes where data_source = 'live' order by id`),
+    ).toEqual([{ field: 'departure.actualOut' }, { field: 'departure.actualOff' }]);
+    expect((await x.retention.purge()).counts).toMatchObject({ flightState: 0, flightChanges: 0 });
+  });
+
   it('runs from the CLI: a purge needs --yes, a dry run changes nothing', async () => {
     const out: string[] = [];
     const err: string[] = [];

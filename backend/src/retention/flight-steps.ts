@@ -46,8 +46,43 @@ export function clearObservations(db: Writer, before: Date): Promise<number> {
   );
 }
 
-/** The state's columns that hold FlightAware's values as they came. */
-const RAW_STATE = [
+/**
+ * A leg's state, last written from an answer before `before`: the inbound
+ * flight's fa_flight_id and FlightAware's status words go, from every leg.
+ */
+export function clearStatuses(db: Writer, before: Date): Promise<number> {
+  const live = sourced(db, LIVE);
+  return inBatches(
+    (limit) =>
+      live
+        .select({ legId: flightState.legId })
+        .from(flightState)
+        .where(
+          and(
+            lt(flightState.observedAt, before),
+            or(isNotNull(flightState.inboundExternalId), isNotNull(flightState.providerStatus)),
+          ),
+        )
+        .limit(limit),
+    (rows) =>
+      live
+        .update(flightState)
+        .set({
+          inboundExternalId: null,
+          providerStatus: null,
+          version: sql`${flightState.version} + 1`,
+        })
+        .where(
+          inArray(
+            flightState.legId,
+            rows.map((row) => row.legId),
+          ),
+        ),
+  );
+}
+
+/** The state's columns that are part of a saved flight's log, but FlightAware's values as it gave them. */
+const LOG_DETAILS = [
   flightState.depGate,
   flightState.depTerminal,
   flightState.arrGate,
@@ -58,17 +93,19 @@ const RAW_STATE = [
   flightState.seatsFirst,
   flightState.seatsBusiness,
   flightState.seatsEconomy,
-  flightState.inboundExternalId,
-  flightState.providerStatus,
 ];
 
 /**
- * A leg's state, last written from an answer before `before`: its gates,
- * terminals, belt, tail number, aircraft type, seat counts, the inbound
- * flight's fa_flight_id and FlightAware's status words go, and so do their last
- * reported values. The times, phase, airports, distance and progress stay.
+ * The rest of that state: its gates, terminals, belt, tail number, aircraft
+ * type and seat counts go, and so do their last reported values, but not from
+ * the legs in `kept` (clear.ts). The times, phase, airports, distance and
+ * progress stay on every leg.
  */
-export function clearState(db: Writer, before: Date): Promise<number> {
+export function clearLogDetails(
+  db: Writer,
+  before: Date,
+  kept: readonly string[],
+): Promise<number> {
   const live = sourced(db, LIVE);
   const raw = textArray(RAW_CHANGE_FIELDS);
   return inBatches(
@@ -79,8 +116,9 @@ export function clearState(db: Writer, before: Date): Promise<number> {
         .where(
           and(
             lt(flightState.observedAt, before),
+            notInArray(flightState.legId, [...kept]),
             or(
-              ...RAW_STATE.map((column) => isNotNull(column)),
+              ...LOG_DETAILS.map((column) => isNotNull(column)),
               sql`jsonb_exists_any(${flightState.reported}, ${raw})`,
             ),
           ),
@@ -100,8 +138,6 @@ export function clearState(db: Writer, before: Date): Promise<number> {
           seatsFirst: null,
           seatsBusiness: null,
           seatsEconomy: null,
-          inboundExternalId: null,
-          providerStatus: null,
           reported: sql`${flightState.reported} - ${raw}`,
           version: sql`${flightState.version} + 1`,
         })
@@ -114,8 +150,8 @@ export function clearState(db: Writer, before: Date): Promise<number> {
   );
 }
 
-/** The changes that told a gate, terminal, belt, tail number or aircraft type: the value was FlightAware's. */
-export function clearChanges(db: Writer, before: Date): Promise<number> {
+/** The changes that told a gate, terminal, belt, tail number or aircraft type, but not those of the legs in `kept`. */
+export function clearChanges(db: Writer, before: Date, kept: readonly string[]): Promise<number> {
   const live = sourced(db, LIVE);
   return inBatches(
     (limit) =>
@@ -125,6 +161,7 @@ export function clearChanges(db: Writer, before: Date): Promise<number> {
         .where(
           and(
             lt(flightChanges.createdAt, before),
+            notInArray(flightChanges.legId, [...kept]),
             inArray(flightChanges.field, [...RAW_CHANGE_FIELDS]),
           ),
         )
