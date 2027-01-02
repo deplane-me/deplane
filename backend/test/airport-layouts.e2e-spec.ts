@@ -28,8 +28,8 @@ const QUERY = `query($on: LocalDate!) {
       gates { id ref terminal coordinates { latitude longitude } }
       jetBridges { id points widthMeters }
       aprons { id name hasGates }
-      runways { id widthMeters }
-      taxiways { id widthMeters }
+      runways { id ref widthMeters }
+      taxiways { id ref widthMeters }
       doors { id terminal coordinates { latitude longitude } }
       stations { id name network coordinates { latitude longitude } }
       taxis { id name coordinates { latitude longitude } }
@@ -118,10 +118,10 @@ describe('airport layouts (e2e)', () => {
       dataAsOf: '2026-06-15T12:00:00Z',
       fetchedAt: FETCHED_AT.replace('.000Z', 'Z'),
       aprons: [{ id: 'way/5001', name: 'Apron A', hasGates: false }],
-      runways: [{ id: 'way/6001', widthMeters: 61 }],
+      runways: [{ id: 'way/6001', ref: '4L/22R', widthMeters: 61 }],
       taxiways: [
-        { id: 'way/6002', widthMeters: 23 },
-        { id: 'way/6003', widthMeters: null },
+        { id: 'way/6002', ref: 'A', widthMeters: 23 },
+        { id: 'way/6003', ref: 'B', widthMeters: null },
       ],
       // The street side: not the door onto the apron.
       doors: [

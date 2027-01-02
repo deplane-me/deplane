@@ -131,9 +131,8 @@ export class UsualTerminalService {
       await scoped
         .update(usualTerminals)
         .set({
-          status: found.departure === null && found.arrival === null ? 'none' : 'found',
-          departure: found.departure,
-          arrival: found.arrival,
+          status: Object.values(found).every((value) => value === null) ? 'none' : 'found',
+          ...found,
           legs: legs.length,
           receivedAt: now,
         })

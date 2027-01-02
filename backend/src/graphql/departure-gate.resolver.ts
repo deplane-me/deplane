@@ -9,7 +9,9 @@ import { GatePlace, TerminalPlace } from './models/layout.js';
 import {
   LIKELY_TERMINAL_PLACE,
   likelyTerminalPlaceOf,
+  USUAL_RUNWAY,
   USUAL_TERMINAL,
+  usualRunwayOf,
   usualTerminalOf,
 } from './usual-views.js';
 
@@ -42,5 +44,10 @@ export class DepartureGateResolver {
       usual: this.usual,
       layouts: this.layouts,
     });
+  }
+
+  @ResolveField(() => String, USUAL_RUNWAY)
+  usualRunway(@Parent() departure: Departure, @Context() context: GraphqlContext) {
+    return usualRunwayOf(departure, 'departureRunway', context, this.usual);
   }
 }

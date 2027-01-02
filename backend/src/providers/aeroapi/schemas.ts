@@ -45,6 +45,8 @@ export const FlightSchema = z.object({
   seats_cabin_business: whole,
   seats_cabin_coach: whole,
   baggage_claim: text,
+  actual_runway_off: text,
+  actual_runway_on: text,
   gate_origin: text,
   gate_destination: text,
   terminal_origin: text,

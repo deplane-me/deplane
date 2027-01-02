@@ -98,6 +98,7 @@ describe('FlightAware’s raw data past its time (e2e, against a stub)', () => {
       dep_terminal: null,
       arr_gate: null,
       baggage: null,
+      arr_runway: null,
       aircraft_registration: null,
       aircraft_type_code: null,
       seats_first: null,
@@ -203,10 +204,17 @@ describe('FlightAware’s raw data past its time (e2e, against a stub)', () => {
   it('clears a flight’s usual terminals 25 days after they came, or once it isn’t polled any more', async () => {
     const leg = await x.one(sql`select id from flight_legs where data_source = 'live'`);
     const found = (at: number) =>
-      x.run(sql`insert into usual_terminals (leg_id, data_source, status, why, decided_at, departure, arrival, legs, received_at)
-        values (${leg?.id}, 'live', 'found', 'a test', ${new Date(at)}, '3', 'I', 9, ${new Date(at)})
-        on conflict (leg_id, data_source) do update set status = 'found', departure = '3', arrival = 'I', received_at = ${new Date(at)}`);
-    const usual = sql`select status, departure, arrival from usual_terminals where data_source = 'live'`;
+      x.run(sql`insert into usual_terminals (leg_id, data_source, status, why, decided_at, departure, arrival, departure_runway, arrival_runway, legs, received_at)
+        values (${leg?.id}, 'live', 'found', 'a test', ${new Date(at)}, '3', 'I', '1R', '4L', 9, ${new Date(at)})
+        on conflict (leg_id, data_source) do update set status = 'found', departure = '3', arrival = 'I', departure_runway = '1R', arrival_runway = '4L', received_at = ${new Date(at)}`);
+    const usual = sql`select status, departure, arrival, departure_runway, arrival_runway from usual_terminals where data_source = 'live'`;
+    const cleared = {
+      status: 'found',
+      departure: null,
+      arrival: null,
+      departure_runway: null,
+      arrival_runway: null,
+    };
 
     // Fresh, and the flight still polled: kept.
     await found(POLLED);
@@ -215,7 +223,7 @@ describe('FlightAware’s raw data past its time (e2e, against a stub)', () => {
     // The flight done (no next poll): cleared at once; the row stays, so it's never looked for again.
     await x.run(sql`update tracking set next_poll_at = null where data_source = 'live'`);
     expect((await x.retention.sweep()).counts).toMatchObject({ usualTerminals: 1 });
-    expect(await x.rows(usual)).toEqual([{ status: 'found', departure: null, arrival: null }]);
+    expect(await x.rows(usual)).toEqual([cleared]);
 
     // Still polled, but 25 days old: cleared.
     await x.run(
@@ -226,7 +234,7 @@ describe('FlightAware’s raw data past its time (e2e, against a stub)', () => {
     expect((await x.retention.sweep()).counts).toMatchObject({ usualTerminals: 0 });
     x.at(POLLED + days(25) + minutes(1));
     expect((await x.retention.sweep()).counts).toMatchObject({ usualTerminals: 1 });
-    expect(await x.rows(usual)).toEqual([{ status: 'found', departure: null, arrival: null }]);
+    expect(await x.rows(usual)).toEqual([cleared]);
   });
 
   it('deletes where a flight was seen taxiing 25 days after it came', async () => {

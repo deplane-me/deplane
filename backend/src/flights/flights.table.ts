@@ -200,6 +200,8 @@ export const flightState = pgTable(
     arrGate: text(),
     arrTerminal: text(),
     baggage: text(),
+    /** The runway it landed on, as the provider names runways: 4L, 26R. */
+    arrRunway: text(),
     aircraftRegistration: text(),
     aircraftTypeCode: text(),
     /** The airline's seats per cabin (state.ts' seatsKept); all null when not given. */

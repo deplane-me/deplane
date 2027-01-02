@@ -360,7 +360,8 @@ Before FlightAware gives a flight's terminal, `usualTerminal` says the one its
 number usually uses (`backend/src/flights/usual-terminal.ts`, a pure function
 over its recent legs: the most common among those between the same airports,
 two at least, a tie to the most recent), and `likelyTerminalPlace` finds it
-on the layout as `terminalPlace` would. It costs a provider call, so it's
+on the layout as `terminalPlace` would. `usualRunway` comes from the same legs
+by the same rule. It costs a provider call, so it's
 decided once per saved leg, on saving (and for a leg saved before decisions
 were made on saving, when a worker starts: every leg still polled with no
 row, `undecidedLegs` across data sources, the looks queued a minute apart;

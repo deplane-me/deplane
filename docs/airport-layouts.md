@@ -17,7 +17,7 @@ daily for every saved flight still polled (so flights saved before a server
 had this get theirs too; `backend/src/airport-layouts/layout-queue.service.ts`).
 An airport is queued only if it has no layout yet, its last fetch, kept or
 not, is 30 days old, or it was fetched before layouts had a street side
-("The street side", below); and not again within a day of being queued (its
+("The street side", below) or their runways had names; and not again within a day of being queued (its
 job is waiting, or ran out of tries). Never on a read.
 
 A busy server (a public Preview Server, where anyone saves made-up flights)
@@ -110,7 +110,8 @@ beside it):
 - **Stands** (`parking_position` with a `ref`, a node or a way's first point):
   kept only to place a gate no gate has (below), never drawn.
 - **Jet bridges, runways, taxiways** as lines, with `width` in metres when
-  it's tagged in metres; **aprons** as areas.
+  it's tagged in metres, and their `ref` (a runway's 04L/22R, both its ends; a
+  taxiway's letter), null when it has none; **aprons** as areas.
 - Every point is `[longitude, latitude]`, to 6 decimals.
 
 `dataAsOf` is the newest OpenStreetMap edit among the features kept.
@@ -226,6 +227,14 @@ came, or when the flight isn't polled any more (docs/flightaware-data.md).
 On a Preview Server, and in Preview, the made-up flights fly the same
 terminals every day, so a flight saved more than two days ahead shows its
 usual terminal, for nothing.
+
+The same look gives the usual runways: `usualRunway` on `departure` (the one
+it takes off from) and `arrival` (the one it lands on), by the same rule, in
+FlightAware's style (24L, 4R; OpenStreetMap may write 04R). They cost nothing
+more. Unlike the terminals they're still given once the real terminal is
+known: FlightAware names a runway only when it's been used. A flight that had
+no look has none. The one it did land on is `arrival.runway`. Runways follow
+the wind, so a usual one is a guess, and is to be shown as one.
 
 ## Refreshing
 

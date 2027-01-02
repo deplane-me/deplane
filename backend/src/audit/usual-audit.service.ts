@@ -55,13 +55,21 @@ export class UsualAudit {
   /** The look's result. */
   async looked(
     leg: Leg,
-    result: { departure: string | null; arrival: string | null; legs: number },
+    result: {
+      departure: string | null;
+      arrival: string | null;
+      departureRunway: string | null;
+      arrivalRunway: string | null;
+      legs: number;
+    },
   ): Promise<void> {
     const calls = currentScope()?.calls ?? [];
     const costUsd = calls.reduce((sum, call) => sum + call.costUsd, 0);
     const found = [
       result.departure === null ? null : `departure ${result.departure}`,
       result.arrival === null ? null : `arrival ${result.arrival}`,
+      result.departureRunway === null ? null : `takeoff runway ${result.departureRunway}`,
+      result.arrivalRunway === null ? null : `landing runway ${result.arrivalRunway}`,
     ].filter((part) => part !== null);
     await this.trail.record({
       kind: 'usual.looked',

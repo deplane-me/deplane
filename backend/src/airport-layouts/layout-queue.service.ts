@@ -86,13 +86,20 @@ export class LayoutQueue {
 
   /**
    * Those with no layout row, one 30 days old or one fetched before layouts
-   * had a street side (street.ts), not queued in the last day.
+   * had a street side (street.ts) or its runways' names, not queued in the
+   * last day.
    */
   private async dueOf(wanted: string[], now: Date): Promise<string[]> {
     const fetched = await this.database.db
       .select({ icao: airportLayouts.icao, at: airportLayouts.fetchedAt })
       .from(airportLayouts)
-      .where(and(inArray(airportLayouts.icao, wanted), sql`${airportLayouts.layout} ? 'doors'`));
+      .where(
+        and(
+          inArray(airportLayouts.icao, wanted),
+          sql`${airportLayouts.layout} ? 'doors'`,
+          sql`not jsonb_path_exists(${airportLayouts.layout}, '$.runways[*] ? (!exists(@.ref))')`,
+        ),
+      );
     const requested = await this.database.db
       .select({ icao: airportLayoutRequests.icao, at: airportLayoutRequests.queuedAt })
       .from(airportLayoutRequests)

@@ -66,6 +66,10 @@ describe('normalizeLayout', () => {
     expect(layout.jetBridges.map((line) => line.id)).toEqual(['way/4001']);
     expect(layout.aprons.map((area) => [area.id, area.name])).toEqual([['way/5001', 'Apron A']]);
     expect(layout.runways.map((line) => line.widthMeters)).toEqual([61]);
+    expect(layout.runways.map((line) => line.ref)).toEqual(['4L/22R']);
+    expect(layout.taxiways.map((line) => line.ref)).toEqual(['A', 'B']);
+    // Untagged is null, not left out: a layout without the key is one stored before it had names.
+    expect(layout.jetBridges.map((line) => line.ref)).toEqual([null]);
     expect(layout.taxiways.map((line) => line.widthMeters)).toEqual([23, null]);
   });
 

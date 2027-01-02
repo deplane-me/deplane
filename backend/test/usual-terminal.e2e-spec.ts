@@ -18,8 +18,8 @@ import { OVERPASS_FIXTURE } from './support/overpass-fixture.js';
 const AHEAD = '2026-11-30';
 const SOON = '2026-11-28';
 
-const ENDS = `departure { terminal usualTerminal likelyTerminalPlace { name names match } }
-  arrival { terminal usualTerminal likelyTerminalPlace { name } }`;
+const ENDS = `departure { terminal usualTerminal usualRunway likelyTerminalPlace { name names match } }
+  arrival { runway terminal usualTerminal usualRunway likelyTerminalPlace { name } }`;
 
 interface Ends {
   departure: Record<string, unknown>;
@@ -67,8 +67,19 @@ describe('the usual terminal (e2e, fake provider)', () => {
   it('looks once, days ahead, and shows the usual terminals until the real ones come', async () => {
     const id = await add(AHEAD);
     expect(await ends(id)).toEqual({
-      departure: { terminal: null, usualTerminal: null, likelyTerminalPlace: null },
-      arrival: { terminal: null, usualTerminal: null, likelyTerminalPlace: null },
+      departure: {
+        terminal: null,
+        usualTerminal: null,
+        usualRunway: null,
+        likelyTerminalPlace: null,
+      },
+      arrival: {
+        terminal: null,
+        usualTerminal: null,
+        runway: null,
+        usualRunway: null,
+        likelyTerminalPlace: null,
+      },
     });
     const before = await t.calls();
     await t.poll();
@@ -89,7 +100,7 @@ describe('the usual terminal (e2e, fake provider)', () => {
     expect(calls.rows).toEqual([{ endpoint: '/flights/{ident}', purpose: 'track', pages: 1 }]);
     expect(await t.calls()).toBe(before + 1);
     expect((await decisions()).at(-1)?.summary).toMatch(
-      /^Usual terminals from \d+ recent leg\(s\): departure 4, arrival 3 \(1 call\(s\), \$0\.0050\)$/u,
+      /^Usual terminals from \d+ recent leg\(s\): departure 4, arrival 3, takeoff runway 31L, landing runway 24R \(1 call\(s\), \$0\.0050\)$/u,
     );
 
     const reads = await t.calls();
@@ -97,10 +108,21 @@ describe('the usual terminal (e2e, fake provider)', () => {
       departure: {
         terminal: null,
         usualTerminal: '4',
-        likelyTerminalPlace: { name: 'Terminal 4', names: ['Terminal 4'], match: 'NUMBERED' },
+        usualRunway: '31L',
+        likelyTerminalPlace: {
+          name: 'Terminal 4',
+          names: ['Terminal 4'],
+          match: 'NUMBERED',
+        },
       },
       // Los Angeles has no layout here: the usual terminal, but no place for it.
-      arrival: { terminal: null, usualTerminal: '3', likelyTerminalPlace: null },
+      arrival: {
+        terminal: null,
+        usualTerminal: '3',
+        runway: null,
+        usualRunway: '24R',
+        likelyTerminalPlace: null,
+      },
     });
     expect(await t.calls()).toBe(reads);
 
@@ -110,12 +132,23 @@ describe('the usual terminal (e2e, fake provider)', () => {
     expect(await look()).toBe(0);
     expect((await decisions()).filter((event) => event.kind === 'usual.decided')).toHaveLength(1);
 
-    // The real terminals came (48 hours out): the usual ones go.
+    // The real terminals came (48 hours out): the usual ones go. The runways stay: the real one isn’t known until it’s used.
     t.clock.set('2026-11-28T14:00:00Z');
     await t.poll();
     expect(await ends(id)).toEqual({
-      departure: { terminal: '4', usualTerminal: null, likelyTerminalPlace: null },
-      arrival: { terminal: '3', usualTerminal: null, likelyTerminalPlace: null },
+      departure: {
+        terminal: '4',
+        usualTerminal: null,
+        usualRunway: '31L',
+        likelyTerminalPlace: null,
+      },
+      arrival: {
+        terminal: '3',
+        usualTerminal: null,
+        runway: null,
+        usualRunway: '24R',
+        likelyTerminalPlace: null,
+      },
     });
   });
 
@@ -167,9 +200,9 @@ describe('the usual terminal (e2e, fake provider)', () => {
     t.clock.advance(60_000);
     expect(await look()).toBe(1);
     expect(await look()).toBe(0);
-    const { data } = await t.gql<{ auditWindow: { findings: { check: string }[] } }>(
-      `{ auditWindow(since: "2026-11-27T00:00:00Z") { findings { check } } }`,
-    );
+    const { data } = await t.gql<{
+      auditWindow: { findings: { check: string }[] };
+    }>(`{ auditWindow(since: "2026-11-27T00:00:00Z") { findings { check } } }`);
     expect(data.auditWindow.findings.filter((found) => found.check === 'usual-once')).toEqual([]);
     expect((await ends(decided)).departure).toMatchObject({ usualTerminal: null });
   });

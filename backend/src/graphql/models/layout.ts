@@ -38,6 +38,13 @@ export class LayoutLine {
   @Field()
   id: string;
 
+  @Field(() => String, {
+    nullable: true,
+    description:
+      "Added: its name as OpenStreetMap has it: a runway's both ends (04L/22R), a taxiway's letter (A). Null when it isn't tagged.",
+  })
+  ref: string | null;
+
   @Field(() => [[Float]])
   points: number[][];
 

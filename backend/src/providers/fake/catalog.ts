@@ -8,6 +8,7 @@ import {
   DELAY_MINUTES,
   DIVERSION_AIRPORT,
   fakeAirport,
+  fakeRunways,
   ident,
   type Template,
   TEMPLATES,
@@ -175,6 +176,8 @@ export function observe(flight: FakeFlight, now: Date): Observation {
     diverted: moment.ends.diverted,
     times,
     ...gatesOf(flight, moment, times),
+    departureRunway: times.actualOff === null ? null : fakeRunways(template.origin).off,
+    arrivalRunway: times.actualOn === null ? null : fakeRunways(destinationIcao).on,
     registration: soon ? template.registration : null,
     aircraftType: template.aircraft,
     // Always given, unlike AeroAPI's (its timetable only), so the fake shows them.

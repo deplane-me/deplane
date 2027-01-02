@@ -36,6 +36,7 @@ export interface FlightRecord {
   arrGate: string | null;
   arrTerminal: string | null;
   baggage: string | null;
+  arrRunway: string | null;
   progressPercent: number | null;
   inboundLegId: string | null;
   externalId: string | null;
@@ -97,6 +98,7 @@ export function fromState(
     arrGate: state.arrGate,
     arrTerminal: state.arrTerminal,
     baggage: state.baggage,
+    arrRunway: state.arrRunway,
     progressPercent: state.progressPercent,
     inboundLegId: state.inboundLegId,
     externalId: extra.externalId,
@@ -136,6 +138,7 @@ export function fromPlaced(placed: Placed, observedAt: Date): FlightRecord {
     arrGate: observation.arrivalGate,
     arrTerminal: observation.arrivalTerminal,
     baggage: observation.baggage,
+    arrRunway: observation.arrivalRunway,
     progressPercent: observation.progressPercent,
     inboundLegId: null,
     externalId: observation.externalId,
