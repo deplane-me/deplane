@@ -8,13 +8,17 @@ or FlightAware, can check it.
 In short: each server owner is the licensee, on their own AeroAPI key. A
 server fetches data only for the flights its users save. FlightAware's raw
 data is cleared automatically 25 days after it was received (the licenses
-allow 30). What stays is each user's own record of their flights, in
-Deplane's own fields, and numbers Deplane works out from it.
+allow 30). What stays is each user's own log of the flights they saved, in
+Deplane's own fields, and numbers Deplane works out from it. That log
+includes each flight's gates, terminals, belt, tail number, aircraft type and
+seat counts, which are values as FlightAware gave them: a closer call,
+explained under [What's kept, and why](#whats-kept-and-why).
 
 > **A good-faith measure, not legal advice.** The clean-up described here is
 > Deplane's good-faith effort to help a server stay within AeroAPI's license
 > terms: those terms allow raw AeroAPI data to be kept up to 30 days from
-> receipt, and Deplane clears it at 25. It is not legal advice, and it isn't
+> receipt, and Deplane clears it at 25, apart from the few details it keeps
+> in each user's flight log (below). It is not legal advice, and it isn't
 > a promise that any particular use complies. Each server's operator holds
 > their own AeroAPI key and is FlightAware's licensee, responsible for how
 > their server, its users and its backups use FlightAware's data under the
@@ -106,36 +110,43 @@ database and aren't touched.
 Each value's clock starts when it was received. An answer that's received
 again (each poll fetches the flight again) starts a new clock for what it
 carries; a value that stops being sent keeps the time of the last answer
-that had it. 25 days after that, the retention job clears it. The default
-leaves five days' margin under the licenses' 30, so a day or two when the
-job can't run (the server switched off) still keeps nothing past 30.
+that had it. 25 days after that, the retention job clears what the table
+says goes. The default leaves five days' margin under the licenses' 30, so a
+day or two when the job can't run (the server switched off) still keeps none
+of that past 30.
 
-| Table (column)                                                                            | What it holds                                                                                            | Kept                                                                                                         |
-| ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `flight_observations.payload`                                                             | Each answer about a saved flight, as AeroAPI sent it                                                     | 25 days from `observed_at`, then set to null                                                                 |
-| `flight_observations.normalized`                                                          | Deplane's reading of that answer                                                                         | The flight, its airports' codes and its times are kept; everything in the next rows is cleared at 25 days    |
-| `flight_state`: `dep_gate`, `dep_terminal`, `arr_gate`, `arr_terminal`, `baggage`         | Gates, terminals and the baggage belt                                                                    | 25 days from the last answer that wrote the state (`observed_at`), then null                                 |
-| `flight_state`: `aircraft_registration`, `aircraft_type_code`                             | The tail number and the aircraft type                                                                    | As above                                                                                                     |
-| `flight_state`: `seats_first`, `seats_business`, `seats_economy`                          | The seat counts per cabin                                                                                | As above                                                                                                     |
-| `flight_state`: `inbound_external_id`, `provider_status`                                  | The inbound flight's `fa_flight_id`; FlightAware's status words                                          | As above                                                                                                     |
-| `flight_state.reported`                                                                   | The values last told to the user, field by field                                                         | The gate, terminal, belt, tail and type entries go with the columns above                                    |
-| `flight_changes` (gate, terminal, belt, tail, type)                                       | "Gate changed from G98 to G94" and the like                                                              | Deleted 25 days from `created_at`. Changes to times, the phase and a diversion are kept                      |
-| `flight_designators` (codeshares)                                                         | The other airlines' numbers FlightAware lists for the flight                                             | Deleted 25 days from `received_at`, the last answer that listed it. The flight's own number is kept          |
-| `provider_refs`                                                                           | FlightAware's `fa_flight_id` for the flight                                                              | Deleted 25 days from `received_at`                                                                           |
-| `aircraft`                                                                                | Tail numbers and their types                                                                             | Deleted 25 days from `updated_at`                                                                            |
-| `usual_terminals`: `departure`, `arrival`                                                 | The terminals a saved flight's number usually uses, from its last 10 days (one look per flight)          | Set to null 25 days from `received_at`, or once the flight isn't polled any more (finished, or taken off)    |
-| `flight_positions`                                                                        | Positions (none are fetched any more; older servers have some)                                           | Deleted 25 days from `fetched_at`                                                                            |
-| `search_cache`                                                                            | Search answers                                                                                           | Deleted 6 hours after they were fetched (each minute's tidy); the job is a backstop at 25 days               |
-| `push_outbox`                                                                             | Notifications to send, with their text                                                                   | Deleted a week after they're sent; the job is a backstop at 25 days                                          |
-| `live_activities.last_state`                                                              | What a Live Activity last showed                                                                         | Set to null 25 days from its last update                                                                     |
-| `audit_events` (polls, provider calls with their answers, ingests, pushes, phone reports) | The server's own log of what it fetched, decided and sent                                                | Deleted 25 days from `at`                                                                                    |
-| `audit_events` (pairing, invites, members, settings, devices, saves, APNs answers)        | Events with no flight data in them                                                                       | The trail's own 90 days                                                                                      |
-| `provider_calls`                                                                          | The ledger: each call's endpoint, purpose, cost and status                                               | Kept (its own accounting); a failed call's message, which can quote FlightAware's answer, cleared at 25 days |
-| `airports`, `airlines` with source `aeroapi`                                              | One filled in from `/airports/{id}` or `/operators/{id}`                                                 | Refreshed or reduced at 25 days from `updated_at` (next section)                                             |
-| `flight_legs`, `flight_state` times and phase, `saved_flights`                            | Which flight it is (airline, number, origin, date), its scheduled, estimated and actual times, its phase | Kept: the user's flight record (below)                                                                       |
-| `layout_match_stats`                                                                      | Counts of how gates and terminals matched airports' layouts; for a miss, the value's shape (`A-99`)      | Not FlightAware's data: counts and shapes only, never a gate or terminal. Kept 180 days                      |
+"Saved" in the table means at least one user has the flight saved. A flight
+nobody has saved is one a user removed, or one the server fetched for a
+saved flight's sake, such as the one bringing its aircraft in.
 
-Clearing a field leaves the flight readable. The API's fields for gates,
+| Table (column)                                                                            | What it holds                                                                                            | Kept                                                                                                                                               |
+| ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `flight_observations.payload`                                                             | Each answer about a saved flight, as AeroAPI sent it                                                     | 25 days from `observed_at`, then set to null                                                                                                       |
+| `flight_observations.normalized`                                                          | Deplane's reading of that answer                                                                         | The flight, its airports' codes and its times are kept; its gates, aircraft, ids, codeshares and status words are cleared at 25 days, saved or not |
+| `flight_state`: `dep_gate`, `dep_terminal`, `arr_gate`, `arr_terminal`, `baggage`         | Gates, terminals and the baggage belt                                                                    | Saved: kept, as the user's flight log (below). Not saved: 25 days from the last answer that wrote the state (`observed_at`), then null             |
+| `flight_state`: `aircraft_registration`, `aircraft_type_code`                             | The tail number and the aircraft type                                                                    | As above                                                                                                                                           |
+| `flight_state`: `seats_first`, `seats_business`, `seats_economy`                          | The seat counts per cabin                                                                                | As above                                                                                                                                           |
+| `flight_state`: `inbound_external_id`, `provider_status`                                  | The inbound flight's `fa_flight_id`; FlightAware's status words                                          | 25 days from `observed_at`, then null, saved or not                                                                                                |
+| `flight_state.reported`                                                                   | The values last told to the user, field by field                                                         | The gate, terminal, belt, tail and type entries are kept, or go, with those columns                                                                |
+| `flight_changes` (gate, terminal, belt, tail, type)                                       | "Gate changed from G98 to G94" and the like                                                              | Saved: kept. Not saved: deleted 25 days from `created_at`. Changes to times, the phase and a diversion are always kept                             |
+| `flight_designators` (codeshares)                                                         | The other airlines' numbers FlightAware lists for the flight                                             | Deleted 25 days from `received_at`, the last answer that listed it. The flight's own number is kept                                                |
+| `provider_refs`                                                                           | FlightAware's `fa_flight_id` for the flight                                                              | Deleted 25 days from `received_at`                                                                                                                 |
+| `aircraft`                                                                                | Tail numbers and their types                                                                             | Deleted 25 days from `updated_at`                                                                                                                  |
+| `usual_terminals`: `departure`, `arrival`                                                 | The terminals a saved flight's number usually uses, from its last 10 days (one look per flight)          | Set to null 25 days from `received_at`, or once the flight isn't polled any more (finished, or taken off)                                          |
+| `flight_positions`                                                                        | Positions (none are fetched any more; older servers have some)                                           | Deleted 25 days from `fetched_at`                                                                                                                  |
+| `search_cache`                                                                            | Search answers                                                                                           | Deleted 6 hours after they were fetched (each minute's tidy); the job is a backstop at 25 days                                                     |
+| `push_outbox`                                                                             | Notifications to send, with their text                                                                   | Deleted a week after they're sent; the job is a backstop at 25 days                                                                                |
+| `live_activities.last_state`                                                              | What a Live Activity last showed                                                                         | Set to null 25 days from its last update                                                                                                           |
+| `audit_events` (polls, provider calls with their answers, ingests, pushes, phone reports) | The server's own log of what it fetched, decided and sent                                                | Deleted 25 days from `at`                                                                                                                          |
+| `audit_events` (pairing, invites, members, settings, devices, saves, APNs answers)        | Events with no flight data in them                                                                       | The trail's own 90 days                                                                                                                            |
+| `provider_calls`                                                                          | The ledger: each call's endpoint, purpose, cost and status                                               | Kept (its own accounting); a failed call's message, which can quote FlightAware's answer, cleared at 25 days                                       |
+| `airports`, `airlines` with source `aeroapi`                                              | One filled in from `/airports/{id}` or `/operators/{id}`                                                 | Refreshed or reduced at 25 days from `updated_at` (next section)                                                                                   |
+| `flight_legs`, `flight_state` times and phase, `saved_flights`                            | Which flight it is (airline, number, origin, date), its scheduled, estimated and actual times, its phase | Kept: the user's flight log (below)                                                                                                                |
+| `layout_match_stats`                                                                      | Counts of how gates and terminals matched airports' layouts; for a miss, the value's shape (`A-99`)      | Not FlightAware's data: counts and shapes only, never a gate or terminal. Kept 180 days                                                            |
+
+A saved flight reads the same after the clean-up, but for its codeshares.
+Where the gates and the rest are cleared too (a purge, or a flight nobody has
+saved), the flight is still readable: the API's fields for gates,
 terminals, the belt, the aircraft and codeshares are all optional, and the
 web UI and the iPhone app show a flight without them, as they do before
 FlightAware has given them. The route map is drawn as a great circle between
@@ -177,9 +188,11 @@ more than 30.
   (`scripts/build-aircraft.ts`), found by the tail number a flight has.
 
 Whether a user has been on a plane before (`Flight.samePlane`) is looked up
-in the flights they saved when it's asked for, and never stored. A tail
-number is cleared from a flight at 25 days, so that's as far back as it
-looks, and the answer says since when.
+in the flights they saved when it's asked for, and never stored. It looks at
+every flight in their log that left and has a tail number, and the answer
+says when the earliest of those was. Servers up to 0.3.1 cleared tail
+numbers at 25 days; a flight cleared then stays cleared, and isn't fetched
+again.
 
 When a flight names an airport or airline that isn't bundled, the server
 asks AeroAPI for it once and stores the answer with source `aeroapi`. Those
@@ -208,11 +221,13 @@ draw no route or pin for it.
 Deplane keeps each user's record of the flights they saved: which flight it
 was (airline, number, origin, date, destination), its scheduled, estimated
 and actual times at the gate and on the runway, its phase (scheduled, in the
-air, landed, arrived, cancelled, diverted, and where it diverted to), and
-what Deplane works out from those: minutes late, block and air time, the
+air, landed, arrived, cancelled, diverted, and where it diverted to), its
+gates, terminals and baggage belt, the plane (tail number, aircraft type and
+seats per cabin), and what Deplane works out from those: minutes late, block
+and air time, the
 distance, progress, the flight number's record over past days
-(`backend/src/flights/history.ts`), and the change log's entries about times
-and the phase.
+(`backend/src/flights/history.ts`), and the change log: the times, the phase,
+and the gates, terminals, belt and aircraft as they changed.
 
 Numbers worked out from FlightAware's data, such as how late a flight was,
 are new data points derived from it, which the licenses allow and let be
@@ -220,8 +235,27 @@ stored indefinitely. The times and the phase are a closer call, and this is
 Deplane's reading, not FlightAware's: they are the user's own flight log,
 held in Deplane's own fields and model (`flight_state`'s columns, Deplane's
 own phases), not in the form AeroAPI sent them, which is cleared at 25 days.
-An owner who reads the license more strictly can delete flights (Remove, in
-the apps), or every flight at once with `cli flightaware purge --flights`.
+
+The tail number, aircraft type, gates, terminals, belt and seat counts are a
+closer call than the times. The licenses bar keeping AeroAPI data "in raw
+format as received" past 30 days, and let derived works be kept. These are
+single values, each as FlightAware gave it: Deplane derives nothing from them
+by storing them. Deplane keeps them only for a flight somebody has saved, as
+part of that user's log, the way a paper logbook has the plane and the gate;
+the answers they came in are cleared at 25 days. That is Deplane's reading of
+the license, not FlightAware's, and FlightAware hasn't confirmed it.
+
+An owner who reads the license more strictly can:
+
+- **Remove a flight** (in the apps or the web UI). Once no user has it saved,
+  the next daily run clears its gates, terminals, belt, aircraft and seats,
+  if they're past 25 days by then. Its times and phase stay in the database,
+  though no one's log shows it.
+- **Run `cli flightaware purge`**, which clears those details from every
+  flight and keeps the times. It clears what's there when it's run, so flights
+  saved afterwards need it run again.
+- **Run `cli flightaware purge --flights`**, which deletes every live flight,
+  times and all.
 
 ## The audit trail
 
@@ -240,15 +274,17 @@ The server also writes each audit event's one-line summary to its log
 ## When a server stops using FlightAware
 
 Removing the key (Settings › FlightAware › Remove Key) stops new calls, and
-the job goes on clearing what was stored on its schedule: everything raw is
-gone 25 days after the last answer.
+the job goes on clearing what was stored on its schedule: the answers and the
+rest of the raw data are gone 25 days after the last answer. The job doesn't
+clear the gates, terminals, belt, aircraft and seats in users' flight logs.
+The purge does.
 
-To clear it all at once (FlightAware's Terms §3.4.iv, when a subscription
-ends):
+To clear it all at once, those details included (FlightAware's Terms
+§3.4.iv, when a subscription ends):
 
 ```sh
 node dist/cli.js flightaware purge --dry-run    # what it would clear; changes nothing
-node dist/cli.js flightaware purge --yes        # all raw FlightAware data, now
+node dist/cli.js flightaware purge --yes        # all raw FlightAware data, and the logs' gates, aircraft and seats, now
 node dist/cli.js flightaware purge --flights --yes   # and every live flight, times and all
 ```
 
@@ -295,7 +331,7 @@ These aren't about storage, but they're in the same licenses:
 | What                                                                          | Where                                                                             |
 | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | What's raw and what's kept, as data and plain functions                       | `backend/src/retention/rules.ts`, tested in `backend/src/retention/rules.spec.ts` |
-| The sweep's steps, in order                                                   | `backend/src/retention/clear.ts`                                                  |
+| The sweep's steps, in order, and what a purge clears besides (`keepLog`)      | `backend/src/retention/clear.ts`                                                  |
 | Each table's step                                                             | `backend/src/retention/flight-steps.ts`, `backend/src/retention/other-steps.ts`   |
 | Airports and airlines from AeroAPI                                            | `backend/src/retention/reference.ts`                                              |
 | The service: the sweep, the purge, dry runs, the record                       | `backend/src/retention/retention.service.ts`                                      |

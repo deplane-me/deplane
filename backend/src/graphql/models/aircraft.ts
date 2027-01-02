@@ -261,7 +261,8 @@ export class SamePlane {
   flights: Flight[];
 
   @Field(() => Date, {
-    description: 'How far back it can look: tail numbers are cleared from flights before this.',
+    description:
+      'How far back it can look: when the caller’s earliest flown flight with a known tail number was due to leave, or this flight if there’s none.',
   })
   since: Date;
 }

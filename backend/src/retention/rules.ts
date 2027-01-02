@@ -25,9 +25,11 @@ export const cutoffOf = (now: Date, retentionDays: number): Date =>
 
 /**
  * A leg's changes (flight_changes.field, flight_state.reported's keys) that
- * hold FlightAware's values as they came: gates, terminals, the belt, the
- * tail number and the aircraft type. Times, the phase and a diversion's
- * airport are the flight's own record, and stay.
+ * hold FlightAware's values as it gave them: gates, terminals, the belt, the
+ * tail number and the aircraft type. A saved flight keeps them, as part of
+ * its user's flight log; they go from a flight nobody has saved, and from
+ * every flight in a purge (clear.ts, `keepLog`). Times, the phase and a
+ * diversion's airport stay on both.
  */
 export const RAW_CHANGE_FIELDS = [
   'departure.gate',

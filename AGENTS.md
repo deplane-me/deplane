@@ -122,7 +122,9 @@ what isn't verified yet and the known gaps.
   FlightAware's pricing page) and a `Purpose`: `track` spends the saved
   flights' share, anything else stops at the search share.
 - FlightAware's raw data is kept no longer than `FLIGHTAWARE_RETENTION_DAYS`
-  (25; their licenses allow 30): docs/flightaware-data.md. A new table or
+  (25; their licenses allow 30), but for the gates, terminals, belt, tail
+  number, type and seats of a flight somebody has saved, which are their
+  flight log and go only in a purge: docs/flightaware-data.md. A new table or
   column holding a value from AeroAPI needs a time it was received and a
   step in `backend/src/retention/` (`clear.ts` runs them; a test in
   `backend/test/flightaware-retention.e2e-spec.ts`), and a row in that doc's

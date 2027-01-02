@@ -21,6 +21,7 @@ export interface RetentionLine {
  */
 const CLEARED: Record<string, [string, string]> = {
   observations: ['answer’s raw data', 'answers’ raw data'],
+  flightStatuses: ['flight’s FlightAware status', 'flights’ FlightAware statuses'],
   flightState: ['flight’s gates, belt and aircraft', 'flights’ gates, belts and aircraft'],
   flightChanges: ['gate, belt or aircraft change', 'gate, belt or aircraft changes'],
   codeshares: ['codeshare', 'codeshares'],
