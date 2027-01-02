@@ -15,6 +15,7 @@
 const PRICES_USD = {
   '/flights/{ident}': 0.005,
   '/flights/{id}/position': 0.01,
+  '/flights/{id}/track': 0.012,
   '/schedules/{date_start}/{date_end}': 0.02,
   // Neither is called any more (airports' weather was dropped 2026-11-29,
   // airports' conditions, their delays, removed after being switched off on

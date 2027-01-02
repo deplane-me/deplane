@@ -3,7 +3,12 @@ import { Test } from '@nestjs/testing';
 import { PollAudit } from '../audit/poll-audit.service.js';
 import { Clock } from '../clock.js';
 import { FlightsError } from '../errors.js';
-import { FlightFollowUps, InboundService, LegPoller } from './polling.providers.js';
+import {
+  FlightFollowUps,
+  GroundTrackService,
+  InboundService,
+  LegPoller,
+} from './polling.providers.js';
 import { RefreshService } from './refresh.service.js';
 import { FlightStore } from './store.js';
 import { TrackingService } from './tracking.service.js';
@@ -45,6 +50,7 @@ async function legPoller(refresh: () => Promise<boolean>) {
       { provide: FlightStore, useValue: { record } },
       { provide: RefreshService, useValue: { refresh } },
       { provide: InboundService, useValue: { follow: () => Promise.resolve() } },
+      { provide: GroundTrackService, useValue: { follow: () => Promise.resolve() } },
       { provide: TrackingService, useValue: tracker },
       { provide: PollAudit, useValue: audit },
     ],

@@ -645,6 +645,7 @@ a page of up to 15 records; its prices are in
 | Endpoint                              | Per result set | Used for                                              |
 | ------------------------------------- | -------------- | ----------------------------------------------------- |
 | `/flights/{ident}`                    | $0.005         | a number's legs near the day, polling, a tail's day   |
+| `/flights/{id}/track`                 | $0.012         | where a plane is while it taxis, at its polls         |
 | `/flights/{id}/position`              | $0.010         | nothing now (the app estimates it from the times)     |
 | `/schedules/{date_start}/{date_end}`  | $0.020         | far-out flights, routes, codeshares                   |
 | `/airports/{id}/delays`               | $0.010         | nothing since 2026-12-07 (priced for the audit trail) |
@@ -701,6 +702,14 @@ The halfway look is for the landing estimate, which moves most in the air:
 the approach looks are planned from it, so a landing 40 minutes early still
 gets them. Each poll is $0.005 (a `/flights` page).
 
+A poll that finds the plane taxiing, out or in, also asks where it is, for
+its airport's map: one `/flights/{id}/track` ($0.012), which has a point
+about every 15 seconds where the airport has coverage, and none where it
+hasn't (`backend/src/flights/ground-track.service.ts`). `Flight.groundTrack`
+gives what the last one found. It's a `position` call, so it stops at 80% of
+the caps, as searches do, and never fails or delays the poll itself. In the
+air nothing is asked: the app works the place out from the times.
+
 From 6 hours before departure the poll also
 follows the inbound plane: the aircraft's day once (the inbound flight and
 its earlier legs), then the inbound flight alone at each poll until it's at
@@ -721,15 +730,16 @@ saved days ahead):
 
 | Flight, saved                | Polls | Calls | Cost   |
 | ---------------------------- | ----- | ----- | ------ |
-| 3 h, 10 days out             | 29    | 36    | $0.195 |
-| 3 h, 60 days or a year out   | 30    | 37    | $0.215 |
-| 3 h, 3 hours before          | 23    | 26    | $0.13  |
-| 12 h (or 5.5 h), 10 days out | 30    | 37    | $0.20  |
+| 3 h, 10 days out             | 29    | 41    | $0.255 |
+| 3 h, 60 days or a year out   | 30    | 42    | $0.275 |
+| 3 h, 3 hours before          | 23    | 31    | $0.19  |
+| 12 h (or 5.5 h), 10 days out | 30    | 42    | $0.26  |
 
 The 3-hour one saved 10 days out: the timetable once ($0.02), 28 looks at the
-flight ($0.14), and its plane's day and inbound flight ($0.035). Opening
-it, however often, costs nothing. At $5 a month that's about 20 tracked
-flights with room for searching.
+flight ($0.14), its plane's day and inbound flight ($0.035), and five looks
+at where it is on the ground ($0.06; a longer taxi has more). Opening it,
+however often, costs nothing. At $5 a month that's about 15 tracked flights
+with room for searching.
 
 AeroAPI's Personal plan includes $5 of free use every month, or $10 for
 ADS-B feeders ([FlightAware's AeroAPI

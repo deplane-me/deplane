@@ -49,6 +49,44 @@ describe('the AeroAPI adapter', () => {
     expect(await aero.airline('ZZZ', context)).toBeNull();
   });
 
+  it('reads a track, in feet and miles an hour, and none for a flight it lacks', async () => {
+    const aero = provider({
+      '/flights/X-1/track': {
+        positions: [
+          {
+            timestamp: '2026-11-27T19:50:00Z',
+            latitude: 40.64,
+            longitude: -73.78,
+            altitude: 0,
+            groundspeed: 10,
+            heading: 220,
+            update_type: 'X',
+          },
+          { timestamp: '2026-11-27T20:10:00Z', latitude: 40.7, longitude: -73.7, altitude: 32 },
+        ],
+      },
+    });
+    expect(await aero.groundTrack('X-1', context)).toEqual([
+      {
+        at: new Date('2026-11-27T19:50:00Z'),
+        latitude: 40.64,
+        longitude: -73.78,
+        altitudeFeet: 0,
+        groundSpeedMph: 12,
+        heading: 220,
+      },
+      {
+        at: new Date('2026-11-27T20:10:00Z'),
+        latitude: 40.7,
+        longitude: -73.7,
+        altitudeFeet: 3200,
+        groundSpeedMph: null,
+        heading: null,
+      },
+    ]);
+    expect(await aero.groundTrack('X-2', context)).toEqual([]);
+  });
+
   it('reads an airport', async () => {
     const aero = provider({
       '/airports/KOAK': {

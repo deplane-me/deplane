@@ -16,10 +16,12 @@ import type { Flight } from './model.js';
 import type { AeroFlightRecord } from './record.js';
 import { airportInfo, operator } from './reference.js';
 import { DAY, parseInstant } from './time.js';
+import { track } from './track.js';
 
 // AeroAPI v4's endpoints that the backend calls, answered from the database
 // at the caller's `now`, in AeroAPI's shapes and with its limits and errors
-// (answers.ts; airports and operators are reference.ts's).
+// (answers.ts; airports and operators are reference.ts's, a flight's track
+// track.ts's).
 
 const LIVE_BACK = 10 * DAY;
 const LIVE_AHEAD = 2 * DAY;
@@ -193,6 +195,9 @@ function route(path: string, query: Query, context: Context): Answer | Promise<A
   const [first, second, third, fourth] = parts;
   if (first === 'flights' && second !== undefined && parts.length === 2) {
     return flights(second, query, context);
+  }
+  if (first === 'flights' && second !== undefined && third === 'track' && parts.length === 3) {
+    return track(second, query, context);
   }
   if (first === 'schedules' && second !== undefined && third !== undefined && parts.length === 3) {
     return schedules(second, third, query, context);

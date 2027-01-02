@@ -1,13 +1,21 @@
 import { addDays, isoSeconds, utcWindowOf, zonedToUtc } from '../../time.js';
 import type { Observed } from '../observation.js';
-import type { AirlineInfo, AirportInfo, CallContext, FlightProvider, LegRef } from '../provider.js';
+import type {
+  AirlineInfo,
+  AirportInfo,
+  CallContext,
+  FlightProvider,
+  LegRef,
+  Position,
+} from '../provider.js';
 import type { AeroApiClient } from './client.js';
-import { fromFlight, fromTimetable, withPlannedDestinations } from './mapping.js';
+import { fromFlight, fromTimetable, fromTrack, withPlannedDestinations } from './mapping.js';
 import {
   AirportResponse,
   FlightsResponse,
   OperatorResponse,
   SchedulesResponse,
+  TrackResponse,
 } from './schemas.js';
 import { hasTimetableAt, liveWindowOf, recentWindow, sameFlight, type Window } from './windows.js';
 
@@ -198,6 +206,22 @@ export class AeroApiProvider implements FlightProvider {
 
   byExternalId(externalId: string, context: CallContext): Promise<Observed[]> {
     return this.flights(externalId, { ident_type: 'fa_flight_id' }, context);
+  }
+
+  /**
+   * /flights/{id}/track, with its surface positions: the only endpoint that's
+   * right on the ground (/flights/{id}/position gives the last one in the air).
+   */
+  async groundTrack(externalId: string, context: CallContext): Promise<Position[]> {
+    const body = await this.client.get({
+      endpoint: '/flights/{id}/track',
+      path: `/flights/${encodeURIComponent(externalId)}/track`,
+      query: { include_surface_positions: true },
+      schema: TrackResponse,
+      context,
+      about: { ident: externalId },
+    });
+    return (body?.positions ?? []).map((position) => fromTrack(position));
   }
 
   /** /flights/{ident} by designator over past bounds (windows.ts's recentWindow); one page. */

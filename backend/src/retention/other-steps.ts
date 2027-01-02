@@ -5,6 +5,7 @@ import {
   auditEvents,
   flightLegs,
   flightPositions,
+  groundTracks,
   liveActivities,
   providerCalls,
   pushOutbox,
@@ -40,6 +41,27 @@ export function clearPositions(db: Writer, before: Date): Promise<number> {
             ),
           );
       }
+    },
+  );
+}
+
+/** Where flights were seen taxiing, received before `before`. */
+export function clearGroundTracks(db: Writer, before: Date): Promise<number> {
+  const live = sourced(db, LIVE);
+  return inBatches(
+    (limit) =>
+      live
+        .select({ legId: groundTracks.legId })
+        .from(groundTracks)
+        .where(lt(groundTracks.receivedAt, before))
+        .limit(limit),
+    async (rows) => {
+      await live.delete(groundTracks).where(
+        inArray(
+          groundTracks.legId,
+          rows.map((row) => row.legId),
+        ),
+      );
     },
   );
 }

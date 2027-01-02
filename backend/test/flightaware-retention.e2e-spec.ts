@@ -229,6 +229,18 @@ describe('FlightAware’s raw data past its time (e2e, against a stub)', () => {
     expect(await x.rows(usual)).toEqual([{ status: 'found', departure: null, arrival: null }]);
   });
 
+  it('deletes where a flight was seen taxiing 25 days after it came', async () => {
+    await x.run(sql`insert into ground_tracks (leg_id, data_source, positions, received_at)
+      select id, 'live', '[]'::jsonb, ${new Date(POLLED)} from flight_legs where data_source = 'live'`);
+    const tracks = sql`select 1 from ground_tracks`;
+    x.at(POLLED + days(25) - minutes(1));
+    expect((await x.retention.sweep()).counts).toMatchObject({ groundTracks: 0 });
+    expect(await x.count(tracks)).toBe(1);
+    x.at(POLLED + days(25) + minutes(1));
+    expect((await x.retention.sweep()).counts).toMatchObject({ groundTracks: 1 });
+    expect(await x.count(tracks)).toBe(0);
+  });
+
   it('leaves Preview’s made-up flights and the AeroAPI mock’s alone', async () => {
     await x.t.preview(`mutation { addFlight(id: "${FLIGHT}") { id } }`);
     const others = sql`select data_source, payload is not null as raw from flight_observations where data_source <> 'live' order by id`;

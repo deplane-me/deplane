@@ -80,6 +80,9 @@ export const priceOf = (path: string) => {
   if (path.startsWith('/schedules/')) {
     return 0.02;
   }
+  if (path.endsWith('/track')) {
+    return 0.012;
+  }
   return path.startsWith('/flights/') ? 0.005 : 0.015;
 };
 

@@ -57,6 +57,7 @@ describe('live’s provider', () => {
         byRoute: call,
         leg: call,
         byExternalId: call,
+        groundTrack: call,
         recentByNumber: call,
         aircraftLegs: call,
         airline: () => Promise.resolve(null),

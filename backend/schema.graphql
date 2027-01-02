@@ -225,6 +225,11 @@ type Flight {
   """
   position: Position
 
+  """
+  Added: where it has been seen on the ground since it left the gate (or landed), oldest first, as its last poll found it, about every 5 minutes. Empty when it isn’t taxiing, or hasn’t been seen: not every airport has coverage. Each has its own time, so the last may be minutes old; asks the provider nothing.
+  """
+  groundTrack: [Position!]!
+
   """The flight the same aircraft flies in on, while this one hasn’t left."""
   inbound: Flight
 

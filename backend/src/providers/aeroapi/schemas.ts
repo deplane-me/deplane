@@ -69,6 +69,21 @@ const pages = { num_pages: z.number().int().nullish() };
 
 export const FlightsResponse = z.object({ flights: z.array(FlightSchema), ...pages });
 
+/** Where a flight was at an instant, as /flights/{id}/track lists them. */
+const TrackPositionSchema = z.object({
+  timestamp: z.iso.datetime({ offset: true }),
+  latitude: z.number(),
+  longitude: z.number(),
+  /** In hundreds of feet. */
+  altitude: z.number().nullish(),
+  /** In knots. */
+  groundspeed: z.number().nullish(),
+  heading: z.number().nullish(),
+});
+export type AeroTrackPosition = z.infer<typeof TrackPositionSchema>;
+
+export const TrackResponse = z.object({ positions: z.array(TrackPositionSchema) });
+
 /** A timetable entry, from /schedules. */
 export const ScheduledSchema = z.object({
   ident: z.string(),

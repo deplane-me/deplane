@@ -24,6 +24,7 @@ export const switchedOff: FlightProvider = {
   byRoute: refused,
   leg: refused,
   byExternalId: refused,
+  groundTrack: refused,
   recentByNumber: refused,
   aircraftLegs: refused,
   airline: refused,

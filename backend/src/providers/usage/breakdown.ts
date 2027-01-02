@@ -22,7 +22,7 @@ const PURPOSE_LABELS: Record<string, PurposeLabel> = {
   },
   position: {
     label: 'Live positions',
-    description: 'Where a flight in the air is, for its map.',
+    description: 'Where a plane taxiing out or in is, for its airport’s map.',
   },
   reference: {
     label: 'Airline and airport details',
